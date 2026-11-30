@@ -206,8 +206,18 @@ trasera, y del lado derecho en B y V90). `visibilidad_v3.json` regenerado, con e
 
 **El tramo ciego crece un 50 %, y la llegada casi no cambia**: todos los montajes siguen con 0 de 48 fuera de ±4.5 cm,
 con marcas en cada poste o cada dos. Entre marca y marca manda la odometría, y la prueba de tiza dice cuánto se corre.
-`visibilidad.py` (v1) también tiene `FOV_SEGUNDA` en `montajes()`, pero **no se volvió a correr** (tarda más de 10 min);
-su `visibilidad_resultados.json` sigue siendo el de dos C920.
+`visibilidad.py` (v1) también tiene `FOV_SEGUNDA` en `montajes()`. **Se corrió el 30-nov (21 min) y sus números no
+sirven para medir el FOV:** el montaje **C**, cuyas cámaras no cambiaron, también empeoró (de «hasta 2 bahías» a «ni
+media bahía», 10.8 cm). La v1 usa las rutas del 05-nov (`XPIV` 1.50, entre ejes 1.562) con el `odometria.py`/`ekf.py`
+de hoy (1.688, motriz corrida): mezcla el cambio de modelo del 24-nov con el del FOV. Además la corrida cortó al dibujar
+(sin `matplotlib` en el contenedor), así que `visibilidad_resultados.json` sigue siendo el del 05-nov. **Para el FOV
+manda `visibilidad_v3.py`**, que usa las rutas y el modelo vigentes.
+
+| v1 corrida el 30-nov, error al llegar con marcas cada 0.5 bahía | 05-nov | 30-nov |
+|---|---|---|
+| A2 (cambió la trasera) | 1.42 cm | 4.08 cm |
+| B (cambió la lateral der.) | 1.30 cm | 5.01 cm |
+| **C (no cambió nada)** | 1.76 cm | **10.76 cm** ← el modelo, no el FOV |
 
 ### Segunda cámara («trasera») — 30-nov-2026, en maquinon (Windows)
 
