@@ -17,6 +17,7 @@ Uso:
     python detector_aruco.py --camara 1 --fov 70     # otra camara, FOV horizontal 70 deg
     python detector_aruco.py --calib calib.npz       # con calibracion real (recomendado)
     python detector_aruco.py --log corrida.csv       # guarda cada deteccion a CSV
+    python detector_aruco.py --camara 1 --calib calib_trasera_640x480.npz   # abre a la resolucion de la calibracion
 
 Teclas (en la ventana):  q = salir   ·   s = guardar cuadro PNG
 
@@ -30,8 +31,13 @@ import argparse
 import sys
 import time
 
+import os
+
 import numpy as np
 import cv2
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from camara import abrir, parse_res   # noqa: E402
 
 DICCIONARIOS = {
     "4x4_50": cv2.aruco.DICT_4X4_50, "4x4_100": cv2.aruco.DICT_4X4_100,
@@ -49,7 +55,8 @@ def intrinsecos_desde_fov(w, h, fov_deg):
 
 def cargar_calib(path):
     d = np.load(path)
-    return d["camera_matrix"].astype(float), d["dist_coeffs"].astype(float).ravel()
+    tam = tuple(int(v) for v in d["image_size"]) if "image_size" in d else None
+    return d["camera_matrix"].astype(float), d["dist_coeffs"].astype(float).ravel(), tam
 
 
 def obj_points(lado):
@@ -66,22 +73,25 @@ def main():
     ap.add_argument("--fov", type=float, default=70.0, help="FOV horizontal en grados (si no hay --calib)")
     ap.add_argument("--calib", default=None, help=".npz con camera_matrix y dist_coeffs")
     ap.add_argument("--log", default=None, help="ruta de un CSV donde guardar cada deteccion")
+    ap.add_argument("--res", default=None, help="ancho x alto (ej. 640x480); con --calib, por defecto la de la calibracion")
     a = ap.parse_args()
 
     if not hasattr(cv2.aruco, "ArucoDetector"):
         sys.exit("Esta OpenCV es vieja (<4.7). Instala: pip install -U opencv-contrib-python")
 
-    cam = int(a.camara) if a.camara.isdigit() else a.camara
-    cap = cv2.VideoCapture(cam)
-    if not cap.isOpened():
-        sys.exit(f"No pude abrir la camara {a.camara}")
-    ok, frame = cap.read()
-    if not ok:
-        sys.exit("La camara no entrega cuadros")
-    h, w = frame.shape[:2]
+    K = dist = tam_calib = None
+    if a.calib:
+        K, dist, tam_calib = cargar_calib(a.calib)
+    res = parse_res(a.res) or tam_calib
+    cap, tam = abrir(a.camara, res)
+    if cap is None:
+        sys.exit(f"No pude abrir la camara {a.camara} (python camara.py --listar)")
+    w, h = tam
 
     if a.calib:
-        K, dist = cargar_calib(a.calib)
+        if tam_calib and (w, h) != tam_calib:
+            sys.exit(f"La calibracion es de {tam_calib[0]}x{tam_calib[1]} y la camara da {w}x{h}: "
+                     f"la distancia saldria mal. Calibrar a {w}x{h} o pasar --res {tam_calib[0]}x{tam_calib[1]}")
         fuente = f"calib {a.calib}"
     else:
         K, dist = intrinsecos_desde_fov(w, h, a.fov)

@@ -8,6 +8,10 @@ interiores). Imprimir al 100 %, MEDIR un cuadro con regla y pasar lo medido en -
 Pegarlo PLANO sobre cartón duro: un tablero curvo calibra mal.
 
 Uso:
+    python camara.py --listar                         # qué índice es cada cámara
+    python calibrar_camara.py --camara 1 --nombre trasera --res 640x480 --solo-ver   # mirar cuál es
+    python calibrar_camara.py --camara 1 --nombre trasera --res 640x480 --cuadro-mm 22.0
+                                                      # → calib_trasera_640x480.npz
     python calibrar_camara.py                         # webcam 0, en vivo
     python calibrar_camara.py --camara 1 --cuadro-mm 21.9
     python calibrar_camara.py --carpeta fotos/        # con fotos ya tomadas
@@ -18,6 +22,11 @@ En vivo: ESPACIO captura cuando el tablero sale detectado (esquinas de colores);
 en las esquinas de la imagen. Todas de frente y a la misma distancia calibran mal.
 
 Calidad: el error RMS de reproyección debería quedar < 0.5 px. Arriba de 1 px, repetir.
+
+30-nov-2026: --res (la calibración vale solo para esa resolución; el detector tiene que abrir igual), --nombre
+(cada cámara su archivo: calib_<nombre>_<ancho>x<alto>.npz), Windows con DirectShow (camara.py), no acepta dos
+capturas casi iguales, pinta en la imagen dónde ya hay esquinas capturadas (para llenar toda la imagen), y
+--prueba: calibra con imágenes sintéticas de una cámara conocida y tiene que devolver su fx (con control).
 """
 import argparse
 import glob
@@ -26,6 +35,9 @@ import sys
 
 import numpy as np
 import cv2
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from camara import abrir, parse_res   # noqa: E402
 
 ESQ = (9, 6)            # esquinas interiores (columnas, filas)
 
@@ -74,18 +86,77 @@ def buscar(gris):
     if not ok:
         return None
     crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 1e-3)
-    return cv2.cornerSubPix(gris, esq, (11, 11), (-1, -1), crit)
+    # la ventana del refinado tiene que ser menor que medio cuadro: con 11 (23 px) y cuadros de ~13 px (640x480,
+    # tablero lejos) el refinado se va a la esquina de al lado y el RMS sube a ~0.9 (30-nov, --prueba)
+    paso = float(np.median(np.linalg.norm(np.diff(esq.reshape(ESQ[1], ESQ[0], 2), axis=1), axis=2)))
+    w = int(max(3, min(11, paso * 0.4)))
+    return cv2.cornerSubPix(gris, esq, (w, w), (-1, -1), crit)
 
 
-def calibrar(lista_esq, tam, cuadro_m, salida):
+def calibrar(lista_esq, tam, cuadro_m, salida, nombre=""):
     objp = puntos_objeto(cuadro_m)
     rms, K, dist, _, _ = cv2.calibrateCamera([objp] * len(lista_esq), lista_esq, tam, None, None)
-    np.savez(salida, camera_matrix=K, dist_coeffs=dist, rms=rms, image_size=np.array(tam))
+    if salida:
+        np.savez(salida, camera_matrix=K, dist_coeffs=dist, rms=rms, image_size=np.array(tam), nombre=nombre,
+                 cuadro_mm=cuadro_m * 1000)
     fov = 2 * np.degrees(np.arctan(tam[0] / (2 * K[0, 0])))
+    fovv = 2 * np.degrees(np.arctan(tam[1] / (2 * K[1, 1])))
     print(f"\n{len(lista_esq)} vistas · RMS {rms:.3f} px  ({'bien' if rms < 0.5 else 'aceptable' if rms < 1 else 'MALO: repetir'})")
-    print(f"fx {K[0,0]:.1f}  fy {K[1,1]:.1f}  cx {K[0,2]:.1f}  cy {K[1,2]:.1f}  · FOV horizontal {fov:.1f}°")
-    print(f"guardado: {salida}   →   python detector_aruco.py --calib {salida}")
+    print(f"{tam[0]}x{tam[1]} · fx {K[0,0]:.1f}  fy {K[1,1]:.1f}  cx {K[0,2]:.1f}  cy {K[1,2]:.1f}  · FOV horizontal "
+          f"{fov:.1f}°, vertical {fovv:.1f}°")
+    print(f"   cx, cy deberían quedar cerca del centro ({tam[0] / 2:.0f}, {tam[1] / 2:.0f}); fx ≈ fy")
+    if salida:
+        print(f"guardado: {salida}   →   python detector_aruco.py --calib {salida} --res {tam[0]}x{tam[1]}")
     return rms, K, dist
+
+
+def sinteticas(K, tam, cuadro_m, n=20, semilla=0):
+    """Imágenes del tablero vistas por una cámara conocida K (sin distorsión), en poses variadas."""
+    rng = np.random.default_rng(semilla)
+    ppm = 4000                                         # píxeles por metro de la textura
+    nx, ny = ESQ[0] + 1, ESQ[1] + 1
+    borde = 1.0 * cuadro_m
+    tw, th = int((nx * cuadro_m + 2 * borde) * ppm), int((ny * cuadro_m + 2 * borde) * ppm)
+    tex = np.full((th, tw), 255, np.uint8)
+    for j in range(ny):
+        for i in range(nx):
+            if (i + j) % 2 == 0:
+                x0, y0 = int((borde + i * cuadro_m) * ppm), int((borde + j * cuadro_m) * ppm)
+                tex[y0:int(y0 + cuadro_m * ppm), x0:int(x0 + cuadro_m * ppm)] = 0
+    # textura (px) → plano del tablero (m), con el origen en la primera esquina interior
+    S = np.array([[1 / ppm, 0, -(borde + cuadro_m)], [0, 1 / ppm, -(borde + cuadro_m)], [0, 0, 1]])
+    out = []
+    while len(out) < n:
+        rv = rng.uniform([-0.5, -0.5, -0.3], [0.5, 0.5, 0.3])
+        R, _ = cv2.Rodrigues(rv)
+        z = rng.uniform(0.35, 0.9)
+        c = np.array([ESQ[0] - 1, ESQ[1] - 1, 0]) * cuadro_m / 2
+        t = np.array([rng.uniform(-0.12, 0.12) * z, rng.uniform(-0.08, 0.08) * z, z]) - R @ c
+        K2 = K.copy(); K2[:2] *= 2; K2[:2, 2] += 0.5          # se dibuja al doble y se achica (sin serrucho)
+        H = K2 @ np.column_stack([R[:, 0], R[:, 1], t]) @ S
+        img = cv2.warpPerspective(tex, H, (2 * tam[0], 2 * tam[1]), borderValue=128)
+        img = cv2.resize(img, tam, interpolation=cv2.INTER_AREA)
+        e = buscar(img)
+        if e is not None:
+            out.append(e)
+    return out
+
+
+def prueba():
+    """Una cámara sintética con fx conocido tiene que salir con ese fx (±1 %). Control: otra cámara (fx distinto)
+    tiene que dar SU fx, no el de la primera: la calibración mide la cámara, no devuelve un número fijo."""
+    ok = True
+    for nombre, tam, f in (("1080p a 1280x720", (1280, 720), 1000.0), ("control, otro foco", (1280, 720), 700.0),
+                           ("640x480", (640, 480), 600.0)):
+        K = np.array([[f, 0, tam[0] / 2 - 7], [0, f, tam[1] / 2 + 5], [0, 0, 1]])
+        vistas = sinteticas(K, tam, 0.022)
+        rms, Kc, _ = calibrar(vistas, tam, 0.022, None)
+        bien = abs(Kc[0, 0] / f - 1) < 0.01 and abs(Kc[1, 1] / f - 1) < 0.01 and rms < 0.5
+        print(f"  {nombre}: fx real {f:.0f} → calibrado {Kc[0, 0]:.1f} / {Kc[1, 1]:.1f}, RMS {rms:.2f} → "
+              f"{'bien' if bien else 'MAL'}")
+        ok &= bien
+    print("RESULTADO:", "PASA" if ok else "FALLA")
+    return 0 if ok else 1
 
 
 def main():
@@ -93,10 +164,21 @@ def main():
     ap.add_argument("--camara", default="0")
     ap.add_argument("--cuadro-mm", type=float, default=22.0, help="lado del cuadro MEDIDO, en mm")
     ap.add_argument("--carpeta", default=None, help="calibrar con fotos (.jpg/.png) en vez de en vivo")
-    ap.add_argument("--salida", default="calib.npz")
+    ap.add_argument("--salida", default=None, help="por defecto calib_<nombre>_<ancho>x<alto>.npz")
+    ap.add_argument("--nombre", default="camara", help="lateral, trasera… va en el nombre del archivo")
+    ap.add_argument("--res", default="640x480", help="resolución a la que se va a USAR la cámara (ancho x alto)")
+    ap.add_argument("--solo-ver", action="store_true", help="solo mostrar la imagen (para saber qué cámara es)")
     ap.add_argument("--minimo", type=int, default=15)
     ap.add_argument("--generar-tablero", action="store_true")
+    ap.add_argument("--prueba", action="store_true", help="calibra imágenes sintéticas de cámaras conocidas")
     a = ap.parse_args()
+    for _f in (sys.stdout, sys.stderr):
+        try:
+            _f.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    if a.prueba:
+        sys.exit(prueba())
     cuadro_m = a.cuadro_mm / 1000.0
 
     if a.generar_tablero:
@@ -114,33 +196,50 @@ def main():
                 lista.append(e); tam = g.shape[::-1]
         if len(lista) < a.minimo:
             sys.exit(f"solo {len(lista)} vistas útiles; hacen falta {a.minimo}")
-        calibrar(lista, tam, cuadro_m, a.salida)
+        calibrar(lista, tam, cuadro_m, a.salida or f"calib_{a.nombre}_{tam[0]}x{tam[1]}.npz", a.nombre)
         return
 
-    cam = cv2.VideoCapture(int(a.camara) if a.camara.isdigit() else a.camara)
-    if not cam.isOpened():
-        sys.exit("no se pudo abrir la cámara")
+    cam, tam = abrir(a.camara, parse_res(a.res))
+    if cam is None:
+        sys.exit(f"no se pudo abrir la cámara {a.camara} (python camara.py --listar)")
+    salida = a.salida or f"calib_{a.nombre}_{tam[0]}x{tam[1]}.npz"
+    print(f"cámara {a.camara} ({a.nombre}) a {tam[0]}x{tam[1]} → {salida}")
     lista = []
     while True:
         ok, frame = cam.read()
         if not ok:
             break
+        if a.solo_ver:
+            cv2.putText(frame, f"camara {a.camara} · {tam[0]}x{tam[1]} · Q sale", (10, 25), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.6, (0, 255, 255), 2)
+            cv2.imshow("ver", frame)
+            if (cv2.waitKey(1) & 0xFF) in (ord("q"), ord("Q")):
+                break
+            continue
         g = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         e = buscar(g)
         vista = frame.copy()
+        for prev in lista:                     # dónde ya hay esquinas capturadas: llenar toda la imagen
+            for p in prev[::4]:
+                cv2.circle(vista, (int(p[0][0]), int(p[0][1])), 3, (0, 180, 0), -1)
         if e is not None:
             cv2.drawChessboardCorners(vista, ESQ, e, True)
         cv2.putText(vista, f"capturas {len(lista)}/{a.minimo}  ESPACIO captura · C calibra · Q sale",
                     (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+        cv2.putText(vista, "verde = ya capturado: mover el tablero a donde no hay verde, cerca, lejos e inclinado",
+                    (10, tam[1] - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 255), 1)
         cv2.imshow("calibrar", vista)
         k = cv2.waitKey(1) & 0xFF
         if k == ord(" ") and e is not None:
-            lista.append(e); print(f"captura {len(lista)}")
+            if lista and min(float(np.mean(np.linalg.norm(e - p, axis=2))) for p in lista) < 20:
+                print("casi igual a una captura anterior: mover el tablero")
+            else:
+                lista.append(e); print(f"captura {len(lista)}")
         elif k in (ord("c"), ord("C")):
             if len(lista) < a.minimo:
                 print(f"faltan capturas: {len(lista)}/{a.minimo}")
             else:
-                calibrar(lista, g.shape[::-1], cuadro_m, a.salida)
+                calibrar(lista, g.shape[::-1], cuadro_m, salida, a.nombre)
                 break
         elif k in (ord("q"), ord("Q")):
             break
