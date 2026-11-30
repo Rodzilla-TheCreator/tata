@@ -1,0 +1,170 @@
+{
+ "marco": "x a lo largo desde la primera marca, y a la izquierda mirando hacia +x, z arriba; theta = hacia donde mira la cara (la normal), como percepcion/ekf.py",
+ "pasillo": 3.0,
+ "lado_marca": 0.15,
+ "diccionario": "4x4_50",
+ "altura": 1.0,
+ "nota": "NOMINAL. Después de montarlas, medir cada una y corregir x/z aquí",
+ "marcas": [
+  {
+   "id": 0,
+   "x": 0.0,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo"
+  },
+  {
+   "id": 1,
+   "x": 1.0,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo"
+  },
+  {
+   "id": 2,
+   "x": 2.0,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo"
+  },
+  {
+   "id": 3,
+   "x": 3.0,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo"
+  },
+  {
+   "id": 40,
+   "x": 3.94,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo (poste)"
+  },
+  {
+   "id": 41,
+   "x": 6.41,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo (poste)"
+  },
+  {
+   "id": 7,
+   "x": 7.0,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo"
+  },
+  {
+   "id": 8,
+   "x": 8.0,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo"
+  },
+  {
+   "id": 9,
+   "x": 9.0,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo"
+  },
+  {
+   "id": 10,
+   "x": 10.0,
+   "y": 1.5,
+   "z": 1.0,
+   "theta": -1.570796,
+   "lado": "izquierdo"
+  },
+  {
+   "id": 20,
+   "x": 0.0,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho"
+  },
+  {
+   "id": 21,
+   "x": 1.0,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho"
+  },
+  {
+   "id": 22,
+   "x": 2.0,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho"
+  },
+  {
+   "id": 23,
+   "x": 3.0,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho"
+  },
+  {
+   "id": 42,
+   "x": 3.94,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho (poste)"
+  },
+  {
+   "id": 43,
+   "x": 6.41,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho (poste)"
+  },
+  {
+   "id": 27,
+   "x": 7.0,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho"
+  },
+  {
+   "id": 28,
+   "x": 8.0,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho"
+  },
+  {
+   "id": 29,
+   "x": 9.0,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho"
+  },
+  {
+   "id": 30,
+   "x": 10.0,
+   "y": -1.5,
+   "z": 1.0,
+   "theta": 1.570796,
+   "lado": "derecho"
+  }
+ ]
+}
