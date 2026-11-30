@@ -121,10 +121,13 @@ montaje A2 en todos los cálculos (`percepcion/visibilidad.py`, la sim de Gazebo
 
 | Marcas | Alguna cámara ve una marca | Hueco más largo sin ver nada | Solo la lateral |
 |---|---|---|---|
-| **en cada poste, cada 2.47 m (El Aula y RETHINK)** | **64–72 %** del recorrido | **1.05–1.35 m** | 26–42 % |
-| en uno de cada dos postes, cada 4.94 m (lo que usa la sim de Gazebo) | ~60 % | ~1.2 m | ~15 % |
+| **en cada poste, cada 2.47 m (El Aula y RETHINK)** | **58–68 %** del recorrido | **1.20–1.60 m** | 26–42 % |
+| en uno de cada dos postes, cada 4.94 m (lo que usa la sim de Gazebo) | ~55 % | ~1.6 m | ~15 % |
 
-(Rangos: con el equipo centrado o corrido 20 cm, en los dos sentidos; el eje de carga de x = 0 a 7.41.)
+(Rangos: con el equipo centrado o corrido 20 cm, en los dos sentidos; el eje de carga de x = 0 a 7.41. Con la
+**segunda cámara real** (la trasera, «GENERAL WEBCAM», FOV 42.6°, calibrada el 30-nov); antes se suponía que las dos
+eran C920 (54.3°) y daba 64–72 % con hueco de 1.35 m. Intercambiarlas (la 1080p de lateral, la C920 en la trasera
+diagonal) da 60–70 % y 1.50 m: casi lo mismo.)
 
 - **La lateral sola ve una marca menos de la mitad del tiempo**: a ~1 m de la cara, su campo cubre ~1 m del rack y los
   postes están cada 2.47. La trasera diagonal, que mira lejos, es la que cubre los huecos. **Por eso van las dos.**

@@ -37,7 +37,14 @@ L_MARCA = 0.15
 # cámaras: el montaje A2 de percepcion/visibilidad.py, con el XPIV de la batería de 539 (1.928, 23-nov)
 XPIV = 1.928
 X_CAPO, Y_CAPO = -0.75, 1.065 / 2
-W_IMG, H_IMG, FX, FY, CX, CY = 640, 480, 623.4, 623.5, 349.1, 252.4     # la C920 calibrada (03-nov)
+W_IMG, H_IMG = 640, 480
+# intrínsecos por cámara, a 640x480. Hasta el 30-nov las dos usaban los de la C920; la trasera es otra webcam
+# («GENERAL WEBCAM» 1080p), calibrada en maquinon el 30-nov: FOV 42.6°, no 54.3° (percepcion/LEEME.md)
+INTRINSECOS = {
+    'lateral': (623.4, 623.5, 349.1, 252.4),           # Logitech C920, superspeed, 03-nov
+    'trasera diag.': (820.7, 824.9, 355.9, 220.3),     # GENERAL WEBCAM, maquinon, 30-nov (calib_trasera_640x480.npz)
+}
+FX, FY, CX, CY = INTRINSECOS['lateral']
 PX_MIN, ANG_MAX = 20.0, math.radians(60)                               # SUPUESTOS de visibilidad.py
 # la bahía de giro
 BAHIA, POSTE, PROF_CUBO = 2.35, 0.12, 1.20
@@ -68,6 +75,7 @@ def marcas(largo, paso, h, bahia=None):
 def ve(cam, pose, m):
     """¿La cámara ve la marca entera, con PX_MIN y ANG_MAX? Devuelve el lado en px o None."""
     nom, cx, cy, ch, cyaw = cam
+    FX, FY, CX, CY = INTRINSECOS.get(nom, INTRINSECOS['lateral'])
     x, y, th = pose
     px = x + cx * math.cos(th) - cy * math.sin(th)
     py = y + cx * math.sin(th) + cy * math.cos(th)

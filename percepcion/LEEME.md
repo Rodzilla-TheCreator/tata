@@ -213,6 +213,9 @@ de 10 s con medianas **0.988, 0.999, 1.004, 1.007 m** (dentro de ±2 cm). Dos de
 **Control `--marca 0.30` → ~2.00 m: PENDIENTE.** La ventana se abrió pero no se puso la marca; se subió sin él a
 pedido de maje. Hasta hacerlo, que la lectura use la calibración no está comprobado.
 
+**30-nov, después:** maje da la calibración por buena sin el control («quedó perfecta»). Queda anotado: es la única
+medición de cámara de este archivo sin control de falsación. Si alguna lectura de la trasera no cuadra, es lo primero.
+
 **Arreglo en `calibrar_camara.py`:** con OpenCV 5, `cornerSubPix` devuelve (N, 2) y no (N, 1, 2); el dibujo de
 los puntos verdes reventaba en la primera captura (`IndexError`). `buscar()` normaliza la forma; `--prueba` PASA.
 
