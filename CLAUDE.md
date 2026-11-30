@@ -70,6 +70,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   de la cámara, no de la compu; **no en WSL**), tablero de 22 mm (el de la C920), `--nombre trasera --res 640x480`,
   comprobación con una ArUco a 1.00 m y su control (`--marca 0.30` → ~2.00 m). Subí el `.npz` y anotá RMS, fx, fy,
   cx, cy, **FOV horizontal** y las dos lecturas en `percepcion/LEEME.md`.
+  **◐ 30-nov, maquinon, falta el control:** «GENERAL WEBCAM» (USB `1B3F:2247`), `calib_trasera_640x480.npz`, RMS
+  0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, **FOV h 42.6°** (no 54.3°); ArUco de 15 cm a 1.00 m lee 1.00 m.
+  **Control `--marca 0.30` pendiente** (se subió sin él a pedido de maje).
 
 Al terminar cada una: esta sección con «✔» y una línea de resultado, commit + push a `main`.
 

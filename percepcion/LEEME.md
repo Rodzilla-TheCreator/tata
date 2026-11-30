@@ -2,6 +2,12 @@
 
 > **Encargo (30-nov-2026): calibrar la segunda cámara (webcam 1080p) → `CALIBRAR_CAMARA_2.md`.** En Windows (i3 o
 > maquinon, no WSL), tablero de 22 mm, `--nombre trasera --res 640x480`, y comprobar con una ArUco a 1.00 m.
+>
+> **Hecho (30-nov-2026, maquinon, falta el control):** «GENERAL WEBCAM» (USB `1B3F:2247`, sin marca visible;
+> así la nombra Windows), índice 1, **640x480**, `calib_trasera_640x480.npz`: 29 vistas, **RMS 0.151 px**,
+> **fx 820.7 · fy 824.9 · cx 355.9 · cy 220.3**, **FOV horizontal 42.6°** (vertical 32.4°). ArUco 0 de 15 cm a
+> **1.00 m** con cinta, de frente: lee **1.00 m** (tramos quietos 0.99–1.01). **Control `--marca 0.30` → ~2.00 m:
+> PENDIENTE** (no se hizo). Detalle abajo, en «Segunda cámara».
 
 **La mayor parte del kit no necesita el equipo para avanzar.** El fierro bloquea probar
 marcha/dirección y **capturar odometría real** del bus — nada más. La percepción, el filtro de
@@ -184,6 +190,31 @@ real (medida con cinta): el detector reportó **1.00 m exacto**.
 | con `--calib`, `--marca 0.30` (el doble del real) | ~2.00 m | **1.99 m** |
 
 Los dos controles cambiaron en la dirección predicha. La prueba mide lo que dice medir.
+
+### Segunda cámara («trasera») — 30-nov-2026, en maquinon (Windows)
+
+Webcam USB 1080p que Windows llama **«GENERAL WEBCAM»** (USB `1B3F:2247`, Generalplus; sin marca visible), índice 1
+en `camara.py --listar` (0 es la integrada de la laptop, 3 la virtual de NVIDIA Broadcast). Tablero 9×6, cuadro
+22.0 mm, **640x480**. OpenCV `opencv-contrib-python` 5.1.0.
+
+| Intento | Vistas | RMS | fx / fy | cx / cy | FOV h | k3 | Veredicto |
+|---|---|---|---|---|---|---|---|
+| 1 | 24 | 0.187 | 845.0 / 848.5 | 366.0 / 214.2 | 41.5° | −0.83 | cx corrido 46 px (> ~40): faltaban bordes → repetir |
+| 2 | 29 | **0.151** | **820.7 / 824.9** | **355.9 / 220.3** | **42.6°** | −0.48 | **bien** (cx +36, cy −20; fx/fy 0.5 %) |
+
+`calib_trasera_640x480.npz` es el intento 2; FOV vertical 32.4°. El centro sale corrido hacia el mismo lado
+(derecha y arriba) en los dos: parece de la cámara, no de las poses. **El FOV es 42.6°, no los 54.3° de la C920**
+que suponían Gazebo, `visibilidad.py` y `campo/aula/aula.py`: hay que pasarles este número.
+
+**Detección y escala**, ArUco 0 de 15 cm, a 1.00 m con cinta, de frente (maje confirmó la lectura): tramos quietos
+de 10 s con medianas **0.988, 0.999, 1.004, 1.007 m** (dentro de ±2 cm). Dos detecciones sueltas de IDs 16 y 17
+(una vez cada una): falsos positivos aislados.
+
+**Control `--marca 0.30` → ~2.00 m: PENDIENTE.** La ventana se abrió pero no se puso la marca; se subió sin él a
+pedido de maje. Hasta hacerlo, que la lectura use la calibración no está comprobado.
+
+**Arreglo en `calibrar_camara.py`:** con OpenCV 5, `cornerSubPix` devuelve (N, 2) y no (N, 1, 2); el dibujo de
+los puntos verdes reventaba en la primera captura (`IndexError`). `buscar()` normaliza la forma; `--prueba` PASA.
 
 **Signos para el EKF — prueba de 3 pasos, marca a ~1 m, cámara C920 fija:**
 

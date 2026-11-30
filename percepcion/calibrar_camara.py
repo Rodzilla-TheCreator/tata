@@ -90,7 +90,8 @@ def buscar(gris):
     # tablero lejos) el refinado se va a la esquina de al lado y el RMS sube a ~0.9 (30-nov, --prueba)
     paso = float(np.median(np.linalg.norm(np.diff(esq.reshape(ESQ[1], ESQ[0], 2), axis=1), axis=2)))
     w = int(max(3, min(11, paso * 0.4)))
-    return cv2.cornerSubPix(gris, esq, (w, w), (-1, -1), crit)
+    # OpenCV 5 devuelve (N, 2) en vez de (N, 1, 2); el resto del script usa la forma de OpenCV 4 (30-nov)
+    return cv2.cornerSubPix(gris, esq, (w, w), (-1, -1), crit).reshape(-1, 1, 2)
 
 
 def calibrar(lista_esq, tam, cuadro_m, salida, nombre=""):
