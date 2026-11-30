@@ -57,8 +57,11 @@ REQ_LAT = 0.045           # ±4.5 cm lateral al llegar (analisis/aruco_precision
 EN_EL_CUBO = ('APROXIMA', 'EXTIENDE', 'TOMA', 'INCLINA', 'NIVELA', 'DEPOSITA', 'RETRAE', 'RETROCEDE')
 
 # ── las cámaras (montaje A2) para el ArUco geométrico (sin Gazebo) ────────────────────────────────────────────
-HFOV = math.radians(54.3)
-FX = 320 / math.tan(HFOV / 2)            # 623.4 px
+# FOV horizontal por cámara, a 640x480. La lateral es la C920 (54.3°, superspeed 03-nov); la trasera es la «GENERAL
+# WEBCAM» 1080p (42.6°, maquinon 30-nov, percepcion/calib_trasera_640x480.npz). Hasta el 30-nov las dos eran 54.3°.
+HFOV_CAM = {'cam_lateral': math.radians(54.3), 'cam_trasera': math.radians(42.6)}
+FX_CAM = {k: 320 / math.tan(v / 2) for k, v in HFOV_CAM.items()}     # 623.4 y 820.6 px
+HFOV, FX = HFOV_CAM['cam_lateral'], FX_CAM['cam_lateral']          # (lo que usaba todo antes del 30-nov)
 L_MARCA = 0.15
 PX_MIN = 20.0
 ANG_MAX = math.radians(60)
@@ -392,9 +395,10 @@ def aruco_geometrico(pose, M, cams, rng):
     for nom, mon in cams.items():
         for mid, mk in M.items():
             dist, lat, yaw = marca_vista_desde(pose, mk, mon)
-            if dist <= 0.2 or abs(math.atan2(lat, dist)) > HFOV / 2 - 0.02 or abs(yaw) > ANG_MAX:
+            hfov, fx = HFOV_CAM.get(nom, HFOV), FX_CAM.get(nom, FX)
+            if dist <= 0.2 or abs(math.atan2(lat, dist)) > hfov / 2 - 0.02 or abs(yaw) > ANG_MAX:
                 continue
-            if FX * L_MARCA * math.cos(yaw) / dist < PX_MIN:
+            if fx * L_MARCA * math.cos(yaw) / dist < PX_MIN:
                 continue
             Rm = R_medida(dist)
             ruido = rng.multivariate_normal(np.zeros(3), Rm)

@@ -191,6 +191,24 @@ real (medida con cinta): el detector reportó **1.00 m exacto**.
 
 Los dos controles cambiaron en la dirección predicha. La prueba mide lo que dice medir.
 
+### 30-nov · `visibilidad_v3.py` con el FOV real de la segunda cámara
+
+En cada par, una cámara es la C920 (54.3°) y la otra la 1080p (`visibilidad.FOV_SEGUNDA` = 42.6°; va donde va la
+trasera, y del lado derecho en B y V90). `visibilidad_v3.json` regenerado, con el EKF:
+
+| A2 (lateral izq. + trasera diagonal) | Decía (dos C920) | Es (trasera 42.6°) |
+|---|---|---|
+| marcas en cada poste: tramo ciego más largo | 2.37 m de rueda, 75° de giro | **3.67 m, 122°** |
+| marcas en cada poste: error al llegar con el EKF | máx 1.40 cm, p95 1.36 | **máx 1.64 cm, p95 1.13** |
+| cada dos postes: tramo ciego | 4.58 m, 155° | 6.52 m, 203° |
+| cada dos postes: error al llegar | máx 2.82 cm, p95 2.11 | **máx 2.58 cm, p95 2.11** |
+| control (una sola marca por cara) | falla como debe (25 cm) | falla como debe (25.2 cm, 12/48 fuera) |
+
+**El tramo ciego crece un 50 %, y la llegada casi no cambia**: todos los montajes siguen con 0 de 48 fuera de ±4.5 cm,
+con marcas en cada poste o cada dos. Entre marca y marca manda la odometría, y la prueba de tiza dice cuánto se corre.
+`visibilidad.py` (v1) también tiene `FOV_SEGUNDA` en `montajes()`, pero **no se volvió a correr** (tarda más de 10 min);
+su `visibilidad_resultados.json` sigue siendo el de dos C920.
+
 ### Segunda cámara («trasera») — 30-nov-2026, en maquinon (Windows)
 
 Webcam USB 1080p que Windows llama **«GENERAL WEBCAM»** (USB `1B3F:2247`, Generalplus; sin marca visible), índice 1

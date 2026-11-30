@@ -7,7 +7,8 @@ Harmonic**, con:
 - **las 16 marcas ArUco** (DICT_4X4_50, 15 cm, a 1.0 m, cada 2 bahías en las dos caras), como texturas;
 - el equipo con la **geometría v4**: entre ejes 1.688, rueda motriz **corrida 0.325 bajo el timón** (gira con δ),
   culo de la ficha, uñas de 1.20, carro con pantógrafo, inclinación (4° atrás al tomar) y desplazador;
-- **las dos cámaras del montaje A2** (lateral izq. + trasera diagonal), **640×480, 54.3°** (la C920), a 1.0 m. Sus
+- **las dos cámaras del montaje A2** (lateral izq. + trasera diagonal), **640×480**: la lateral es la C920 (54.3°) y la
+  trasera la 1080p (42.6°, desde el 30-nov; antes las dos 54.3°), a 1.0 m. Sus
   imágenes se ven en vivo en la ventana de Gazebo;
 - un **fantasma azul**: dónde CREE el equipo que está.
 
@@ -72,6 +73,21 @@ Resultado del turno completo, sin vista (`python3 sim-gazebo/nucleo.py --prueba`
 |---|---|
 | visión: el equipo puesto frente a las marcas (`--prueba-vision`) | 16 lecturas, error de pose **mediana 1.9 cm, máx 5.9**; rumbo 0.2° |
 | el pedido 1 completo, odometría + ArUco (`--sin-gui --hasta 90`) | 456 lecturas aceptadas; cree vs real **1.5 cm**; uñas **0.2 cm** de lado; rumbo 3.2° |
+
+### 30-nov · con el FOV real de la segunda cámara
+
+La trasera diagonal es una «GENERAL WEBCAM» 1080p, no otra C920: **42.6° de FOV a 640x480**
+(`percepcion/calib_trasera_640x480.npz`). El mundo, el ArUco geométrico y la visión ya la usan; la lateral sigue
+siendo la C920 (54.3°).
+
+| Qué | Decía (dos C920, 54.3°) | Es (trasera 42.6°) |
+|---|---|---|
+| `nucleo.py --prueba`, odometría + ArUco | uñas máx 0.4 cm, 0 de 24 fuera, rumbo máx 2.06° | **uñas máx 0.6 cm, 0 de 24 fuera, rumbo máx 2.15°** |
+| `nucleo.py --prueba`, solo ArUco | máx 24 cm, 9 de 24 fuera | máx 10.6 cm, 13 de 24 fuera |
+| visión con Gazebo (`--prueba-vision`) | mediana 1.9 cm, máx 5.9 | **mediana 1.8 cm, máx 2.5**: la trasera, con más píxeles por marca, mide mejor de lejos |
+| pedido 1 con Gazebo (`--sin-gui --hasta 90`) | cree vs real 1.5 cm, uñas 0.2, rumbo 3.2° | cree vs real 0.7 cm, uñas 0.1, rumbo 2.2°; un roce de 1.2 cm |
+
+Ve menos, pero mide mejor: la llegada a la bahía no cambia. Lo de arriba (la tabla del 24-nov) queda como estaba.
 
 ## Instalar y correr
 

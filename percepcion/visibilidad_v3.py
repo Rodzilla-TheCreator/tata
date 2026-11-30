@@ -2,7 +2,7 @@
 
 Usa el turno de sim/sim_datos_v3b.json (24-nov: era sim_datos.json; rutas del planificador v3b: 2.91 m, culo de la ficha, timón a 90°,
 pasillo B con 13 bahías por lado, zonas de descarga y carga en las puntas, lado R) y el mismo modelo de
-cámara de visibilidad.py (C920, FOV 54.3°, PX_MIN, ANG_MAX). Compara montajes, incluidos los pares a 90°
+cámara de visibilidad.py (C920, FOV 54.3°; desde el 30-nov la segunda cámara de cada par es la 1080p, 42.6°; PX_MIN, ANG_MAX). Compara montajes, incluidos los pares a 90°
 que no se habían probado, y marcas sobre los postes cada 1 o 2 bahías.
 
     python percepcion/visibilidad_v3.py          # escribe percepcion/visibilidad_v3.json
@@ -38,28 +38,32 @@ def montajes(xpiv):
     a_torre = 1.71 - xpiv + 0.30                    # la cara de la torre (LCH_V3 − XPIV) y un poco adelante
     lat_i = C('lateral izq.', Xc, Yc, 1.0, 90)
     lat_d = C('lateral der.', Xc, -Yc, 1.0, -90)
+    # 30-nov: en cada par, una es la C920 (54.3°) y la otra la «GENERAL WEBCAM» 1080p (V.FOV_SEGUNDA = 42.6°,
+    # calibrada en maquinon). La segunda va donde va la trasera; en B y V90, del lado derecho. Antes: las dos C920
+    f2 = V.FOV_SEGUNDA
+    lat_d2 = C('lateral der.', Xc, -Yc, 1.0, -90, fov_deg=f2)
     return {
         'A2': ('lateral izq. + trasera diagonal a la derecha (−135°): el de la simulación',
-               [lat_i, C('trasera diag. der.', -xpiv, 0.0, 1.0, -135)]),
+               [lat_i, C('trasera diag. der.', -xpiv, 0.0, 1.0, -135, fov_deg=f2)]),
         'A2-esp': ('lateral izq. + trasera diagonal a la izquierda (+135°)',
-                   [lat_i, C('trasera diag. izq.', -xpiv, 0.0, 1.0, 135)]),
+                   [lat_i, C('trasera diag. izq.', -xpiv, 0.0, 1.0, 135, fov_deg=f2)]),
         'A': ('lateral izq. + trasera recta (180°): 90° entre sí, la idea original de maje',
-              [lat_i, C('trasera', -xpiv, 0.0, 1.0, 180)]),
+              [lat_i, C('trasera', -xpiv, 0.0, 1.0, 180, fov_deg=f2)]),
         'A-der': ('lateral DER. + trasera recta (180°): 90° entre sí, la lateral del lado de las zonas',
-                  [lat_d, C('trasera', -xpiv, 0.0, 1.0, 180)]),
-        'B': ('dos laterales (±90°): 180° entre sí', [lat_i, lat_d]),
+                  [lat_d, C('trasera', -xpiv, 0.0, 1.0, 180, fov_deg=f2)]),
+        'B': ('dos laterales (±90°): 180° entre sí', [lat_i, lat_d2]),
         'V90': ('dos traseras en V, ±135° desde el culo: 90° entre sí',
-                [C('trasera diag. izq.', -xpiv, 0.0, 1.0, 135), C('trasera diag. der.', -xpiv, 0.0, 1.0, -135)]),
+                [C('trasera diag. izq.', -xpiv, 0.0, 1.0, 135), C('trasera diag. der.', -xpiv, 0.0, 1.0, -135, fov_deg=f2)]),
         'A2-der': ('lateral DER. + trasera diagonal a la izquierda (+135°): A2 en espejo',
-                   [lat_d, C('trasera diag. izq.', -xpiv, 0.0, 1.0, 135)]),
+                   [lat_d, C('trasera diag. izq.', -xpiv, 0.0, 1.0, 135, fov_deg=f2)]),
         'D': ('frontal (2.2 m, −10°) + lateral izq.: 90° entre sí (docs/03)',
-              [C('frontal', B.LCH - xpiv, 0.0, 2.2, 0, -10), lat_i]),
+              [C('frontal', B.LCH - xpiv, 0.0, 2.2, 0, -10, fov_deg=f2), lat_i]),
         # una tercera cámara para la alineación: en la torre, a 1.0 m, mirando a las uñas (la ficha
         # ofrece cámara en las horquillas). Con la óptica de la C920 y con un gran angular de 90°
         'A2+F': ('A2 + frontal en la torre (1.0 m, 0°, 54°)',
-                 [lat_i, C('trasera diag. der.', -xpiv, 0.0, 1.0, -135), C('frontal torre', a_torre, 0.0, 1.0, 0)]),
+                 [lat_i, C('trasera diag. der.', -xpiv, 0.0, 1.0, -135, fov_deg=f2), C('frontal torre', a_torre, 0.0, 1.0, 0)]),
         'A2+F90': ('A2 + frontal en la torre gran angular (1.0 m, 0°, 90°)',
-                   [lat_i, C('trasera diag. der.', -xpiv, 0.0, 1.0, -135),
+                   [lat_i, C('trasera diag. der.', -xpiv, 0.0, 1.0, -135, fov_deg=f2),
                     C('frontal torre 90°', a_torre, 0.0, 1.0, 0, 0.0, 90.0)]),
     }
 

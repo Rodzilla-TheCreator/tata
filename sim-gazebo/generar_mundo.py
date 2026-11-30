@@ -13,7 +13,7 @@ zonas de carga y descarga, la silueta del equipo (culo de la ficha, uñas), las 
     python3 sim-gazebo/generar_mundo.py
 
 Modelos que se mueven (los mueve correr.py con /world/pasillo/set_pose_vector, cinemática propia):
-    edr        el chasis, la torre y las dos cámaras (A2: lateral izq. + trasera diagonal), 640×480, 54.3°
+    edr        el chasis, la torre y las dos cámaras (A2: lateral izq. C920 54.3° + trasera diagonal 1080p 42.6°), 640×480
     rueda      la rueda motriz, corrida 0.325 bajo el timón, gira con δ
     carro      el carro y las uñas (altura, pantógrafo, inclinación)
     ibc_unas   el cubo cuando va en las uñas
@@ -36,7 +36,8 @@ L_MARCA = 0.15            # lado del cuadro negro (percepcion/visibilidad.py)
 BORDE = 0.03              # margen blanco alrededor (la zona quieta que pide el detector)
 H_MARCA = 1.00            # centro de la marca sobre el poste
 H_CAM = 1.00              # las cámaras A2 (visibilidad_v3.montajes)
-HFOV = math.radians(54.3)  # C920 (visibilidad.py)
+HFOV = {'cam_lateral': math.radians(54.3),    # C920 (visibilidad.py)
+        'cam_trasera': math.radians(42.6)}    # «GENERAL WEBCAM» 1080p, calibrada el 30-nov (antes: 54.3 también)
 W_IMG, H_IMG = 640, 480
 H_PLAT = 0.115            # grosor de plataforma (CLAUDE.md, el rack)
 PROF_POSTE = 0.08
@@ -250,7 +251,7 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2'):
         vis.append(caja(f"c_{top}", 0.08, 0.10, 0.06, cam['cx'], cam['cy'], H_CAM, negro, yaw=cam['yaw']))
         sensores.append(f"""<sensor name='{top}' type='camera'>{pose(cam['cx'], cam['cy'], H_CAM, 0, 0, cam['yaw'])}
       <topic>/tata/{top}</topic><update_rate>10</update_rate><always_on>true</always_on>
-      <camera><horizontal_fov>{f(HFOV)}</horizontal_fov><image><width>{W_IMG}</width><height>{H_IMG}</height><format>R8G8B8</format></image>
+      <camera><horizontal_fov>{f(HFOV[top])}</horizontal_fov><image><width>{W_IMG}</width><height>{H_IMG}</height><format>R8G8B8</format></image>
       <clip><near>0.05</near><far>30</far></clip></camera></sensor>""")
     p0 = D['S'][0]
     m.append(modelo_movil('edr', ''.join(vis) + ''.join(sensores), p0[1], p0[2], 0, p0[3]))

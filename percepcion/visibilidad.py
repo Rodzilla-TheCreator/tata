@@ -73,18 +73,23 @@ class Camara:
         return (self.cx, self.cy, self.yaw)
 
 
+# FOV de la SEGUNDA cámara (la que va atrás, o la lateral derecha en B): «GENERAL WEBCAM» 1080p, calibrada el 30-nov
+# en maquinon a 640x480 (percepcion/calib_trasera_640x480.npz). Antes del 30-nov se suponía otra C920 (54.3°).
+FOV_SEGUNDA = 42.6
 X_CAPO = -0.75                  # SUPUESTO: a media capota
 Y_CAPO = 1.065 / 2             # costado de la capota (W_CAPO / 2)
 def montajes(xpiv=B.XPIV):
     """Las cámaras van atornilladas al CHASIS: si cambia el XPIV (el pivote), la trasera queda en
     −xpiv respecto del eje de carga y la frontal en LCH − xpiv."""
+    f2 = FOV_SEGUNDA
     return {
         'A': ('lateral + trasera (la idea de maje)',
-              [Camara('lateral', X_CAPO, Y_CAPO, 1.0, 90), Camara('trasera', -xpiv, 0.0, 1.0, 180)]),
+              [Camara('lateral', X_CAPO, Y_CAPO, 1.0, 90), Camara('trasera', -xpiv, 0.0, 1.0, 180, fov_deg=f2)]),
         'A2': ('lateral + trasera en diagonal (135°)',
-               [Camara('lateral', X_CAPO, Y_CAPO, 1.0, 90), Camara('trasera diag.', -xpiv, 0.0, 1.0, -135)]),
+               [Camara('lateral', X_CAPO, Y_CAPO, 1.0, 90), Camara('trasera diag.', -xpiv, 0.0, 1.0, -135, fov_deg=f2)]),
         'B': ('dos laterales (lo de sim_sintetico.py)',
-              [Camara('lateral izq.', X_CAPO, Y_CAPO, 1.0, 90), Camara('lateral der.', X_CAPO, -Y_CAPO, 1.0, -90)]),
+              [Camara('lateral izq.', X_CAPO, Y_CAPO, 1.0, 90),
+               Camara('lateral der.', X_CAPO, -Y_CAPO, 1.0, -90, fov_deg=f2)]),
         'C': ('dos laterales altas en la jaula, hacia abajo',
               [Camara('alta izq.', X_CAPO, 0.40, 2.2, 90, -47), Camara('alta der.', X_CAPO, -0.40, 2.2, -90, -47)]),
         'D': ('frontal + lateral (docs/03)',

@@ -67,7 +67,7 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
 
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
-  buena. Pendiente: pasar el FOV a `sim-gazebo/` y `visibilidad.py` (El Aula ya lo usa).** Lo que se pidió:
+  buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:
   **`percepcion/CALIBRAR_CAMARA_2.md`** con maje: en Windows (la i3 sirve igual que maquinon: la calibración depende
   de la cámara, no de la compu; **no en WSL**), tablero de 22 mm (el de la C920), `--nombre trasera --res 640x480`,
   comprobación con una ArUco a 1.00 m y su control (`--marca 0.30` → ~2.00 m). Subí el `.npz` y anotá RMS, fx, fy,

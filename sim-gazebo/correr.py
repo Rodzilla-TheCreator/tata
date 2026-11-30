@@ -11,7 +11,7 @@ TaTa · correr.py — el turno del EDR18N2 en Gazebo, en 3D, con las llaves de l
 
 Qué hace: la lógica está en nucleo.py (el plan, la planta con sus errores, el EKF, el ejecutor). Esto la corre en
 tiempo real, mueve los modelos en Gazebo (/world/pasillo/set_pose_vector), toma las imágenes de las dos cámaras
-(montaje A2, 640×480, 54.3°), detecta ArUco con OpenCV (DICT_4X4_50, 15 cm), saca la pose de cada marca con
+(montaje A2, 640×480: lateral C920 54.3°, trasera 1080p 42.6°), detecta ArUco con OpenCV (DICT_4X4_50, 15 cm), saca la pose de cada marca con
 solvePnP y se la da al EKF. El fantasma azul es dónde CREE el equipo que está; el amarillo es dónde está.
 Las llaves se pueden cambiar en plena corrida.
 """
@@ -32,7 +32,7 @@ import nucleo as N                                  # noqa: E402
 
 MUNDO = os.path.join(AQUI, 'mundo', 'pasillo.sdf')
 W_IMG, H_IMG = 640, 480
-K_CAM = np.array([[N.FX, 0, W_IMG / 2], [0, N.FX, H_IMG / 2], [0, 0, 1]], float)
+K_CAM = {c: np.array([[f, 0, W_IMG / 2], [0, f, H_IMG / 2], [0, 0, 1]], float) for c, f in N.FX_CAM.items()}
 OBJ = np.array([[-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0]], float) * N.L_MARCA / 2   # TL TR BR BL
 HZ_POSES = 30.0
 
@@ -71,7 +71,7 @@ class Vision:
             px = float(np.mean([np.linalg.norm(c[k] - c[(k + 1) % 4]) for k in range(4)]))
             if px < N.PX_MIN:
                 continue
-            ok, rvec, tvec = cv2.solvePnP(OBJ, c, K_CAM, None, flags=cv2.SOLVEPNP_IPPE_SQUARE)
+            ok, rvec, tvec = cv2.solvePnP(OBJ, c, K_CAM[cam], None, flags=cv2.SOLVEPNP_IPPE_SQUARE)
             if not ok:
                 continue
             R, _ = cv2.Rodrigues(rvec)
