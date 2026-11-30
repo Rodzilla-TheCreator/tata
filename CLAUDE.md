@@ -52,9 +52,9 @@ Proyecto interno de **Montasa** (distribuidor de montacargas en San Pedro Sula, 
 | `campo/aula/` | **El Aula / Pasillo 0 de taller (30-nov):** pasillo de 3.00 m con tiza, **10 m de largo**: postes cada 2.47 m como en RETHINK (3 bahías, x = 0–7.41, 1.30 m de sobra en cada punta) con **un ArUco de 15 cm en cada poste, el centro a la altura de las cámaras (1.00 m, montaje A2)**, de los dos lados (IDs 0–3 izquierda, 20–23 derecha), y la **bahía del medio** de giro con piso libre detrás de las dos líneas. ~~Cada 1 m, 16 m~~ (corregidos el mismo día). `aula.py` genera plano, mapa (formato `ekf.py`) y las 8 hojas, y la cobertura: alguna cámara ve marca el 64–72 % del recorrido, hueco máx 1.35 m; la lateral sola, 26–42 %. Falta la cámara de las uñas. Leer `LEEME.md` |
 | `percepcion/` | **El stack de percepción/localización que corre en maquinón, SIN montacargas.** `detector_aruco.py` mide ArUco en vivo con una webcam (el par de campo de `analisis/aruco_precision.py`). **EKF odometría+ArUco HECHO y validado en sintético (02-nov, 31/31 con control)**, y la **FSM de coordinación A/B** (reserva, deadlock, falla; `sim_coordinacion.py`): `ekf.py` estima también el sesgo de dirección y la escala de velocidad; la colocación de marcas se trata como error correlacionado. Clase interactiva de lo que falló y funcionó: `clases/ekf.html`. Sigue el lazo en Isaac. Ver `LEEME.md`. **El fierro solo bloquea marcha/dirección y capturar odometría real**. **Visibilidad de ArUco por montaje (05-nov, `visibilidad.py`):** con marcas solo en las caras, lateral + trasera **en diagonal** llega a ±4.5 cm con marcas cada 3 bahías; la trasera recta no ve nada en el tránsito; la frontal de `docs/03` es el peor montaje; en la alineación final ninguna cámara ve marcas ~90 % del tiempo. Depende de `PX_MIN`/`ANG_MAX`, que mide maje. **Con las rutas v2 (por el eje, giro casi en el lugar) baja: A2 cada 2 bahías, B cada 1** (cada 2 alternando las marcas entre caras); cada 1 bahía cumplen los dos. **09-nov (`visibilidad_v3.py`, turno v3b del DXF): los pares a 90° no ganan (A y D, de los peores); A2 sigue siendo el mejor balance; ningún par ve marcas en la alineación ni en la toma (0 %): solo una tercera cámara gran angular en la torre ve el 25 % de la toma. Y `ekf.py`/`odometria.py` usaban tan(δ): con el timón a 90° no integran.** **Hecho el mismo día: `rueda=True` (velocidad de la rueda motriz), validado con controles (`prueba_ekf_rueda.py`); `sim_sintetico.py` da idéntico. Con eso, al llegar a la bahía todos los montajes cumplen ±4.5 cm con marcas cada 1 o 2 bahías (A2 máx 2.8 cm; control con una marca por cara: 25 cm). El montaje deja de decidir la precisión**. **24-nov: `odometria.py` y `ekf.py` con `WB` 1.688 y la motriz corrida 0.325 (rota en el lugar con 79.1°, no 90°), y `de_bus()` para los crudos del 0x188/0x184. Ignorar el corrimiento cuesta 46 cm por giro. `LADO_MOTRIZ` +1 (timón a la izquierda mirando hacia las uñas), confirmado por maje** |
 
-## Tarea nueva (24-nov-2026) — Gazebo en superspeed, y giros con odometría y tiza
+## Tarea nueva (24-nov-2026; C del 30-nov) — Gazebo en superspeed, giros con tiza, calibrar la segunda cámara
 
-Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **dos, independientes**; la A no necesita el equipo.
+Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, independientes**; la A y la C no necesitan el equipo.
 
 - **A · Gazebo en superspeed (sin equipo, cualquier momento).** Seguí **`sim-gazebo/ENCARGO_CAMPO.md`**: por ssh desde la
   i3, `instalar.sh`, las tres pruebas sin pantalla, y que maje lo abra con `lanzar.sh` en el escritorio de superspeed.
@@ -64,6 +64,12 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **dos, indepe
   un arco), cada una con tiza antes y después y seis distancias, comparadas con `herramientas/rig/odometria_log.py`.
   Mide la recta del `0x184`, la escala de la marcha y el corrimiento `e` de la motriz, y contesta si la vuelta del
   pasillo sale con odometría sola. **maje en el pedal real; nadie a menos de 2.5 m.** Anotá en `resultados.md`.
+
+- **C · Calibrar la segunda cámara (la webcam 1080p; la primera es la C920). Sin equipo.** Seguí
+  **`percepcion/CALIBRAR_CAMARA_2.md`** con maje: en Windows (la i3 sirve igual que maquinon: la calibración depende
+  de la cámara, no de la compu; **no en WSL**), tablero de 22 mm (el de la C920), `--nombre trasera --res 640x480`,
+  comprobación con una ArUco a 1.00 m y su control (`--marca 0.30` → ~2.00 m). Subí el `.npz` y anotá RMS, fx, fy,
+  cx, cy, **FOV horizontal** y las dos lecturas en `percepcion/LEEME.md`.
 
 Al terminar cada una: esta sección con «✔» y una línea de resultado, commit + push a `main`.
 

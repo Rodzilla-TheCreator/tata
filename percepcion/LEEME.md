@@ -1,5 +1,8 @@
 # Percepción y localización — el stack que corre en maquinón, sin montacargas
 
+> **Encargo (30-nov-2026): calibrar la segunda cámara (webcam 1080p) → `CALIBRAR_CAMARA_2.md`.** En Windows (i3 o
+> maquinon, no WSL), tablero de 22 mm, `--nombre trasera --res 640x480`, y comprobar con una ArUco a 1.00 m.
+
 **La mayor parte del kit no necesita el equipo para avanzar.** El fierro bloquea probar
 marcha/dirección y **capturar odometría real** del bus — nada más. La percepción, el filtro de
 pose, la planificación y la simulación se construyen y se validan en **maquinón** (RTX 4070 8 GB,

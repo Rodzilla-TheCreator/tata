@@ -1,11 +1,14 @@
-# Calibrar la segunda cámara (la webcam 1080p) en maquinon · 30-nov-2026
+# Calibrar la segunda cámara (la webcam 1080p) · 30-nov-2026
 
 La primera cámara es la **Logitech C920**, calibrada el 03-nov en superspeed (`fx 623.4`, FOV 54.3°, RMS 0.724;
 `percepcion/LEEME.md`). La segunda es **otra webcam 1080p**, sin calibrar. Hasta ahora todos los cálculos (la sim de
 Gazebo, `visibilidad.py`, `campo/aula/aula.py`) suponían que las dos eran C920. **Esta calibración da el número de
 verdad de la segunda.**
 
-Se corre en **maquinon con Windows**, en **PowerShell**, **no en WSL**: WSL2 no ve las webcams USB.
+Se corre en **Windows, en PowerShell, no en WSL** (WSL2 no ve las webcams USB): en **maquinon** o en la **i3** da lo
+mismo, la calibración depende de la cámara, no de la compu. En la i3 el repo ya está en `C:\Users\rodm_\Desktop\tata_repo`
+(`git pull origin main` y seguir desde el paso 1 con `cd percepcion`). Si la corre el Claude de campo desde la i3,
+la cámara va enchufada a la i3: por ssh a maquinon las ventanas no aparecen en su escritorio.
 
 ## 0 · Antes
 
