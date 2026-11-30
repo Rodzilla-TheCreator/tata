@@ -5,7 +5,7 @@ TaTa · aula.py — El Aula (Pasillo 0) en el taller: el pasillo de 3.00 m con t
 altura de las cámaras, uno en cada poste (cada 2.47 m, como RETHINK) de los dos lados, y una bahía para girar
 (30-nov-2026; el primer día decía «cada 1 m»: era un número por decir, se cambió a los postes de RETHINK).
 
-    python campo/aula/aula.py                    # 4 bahías (9.88 m), una marca por poste, a 1.00 m de alto
+    python campo/aula/aula.py                    # 10 m: 3 bahías (7.41 m) + 1.30 en cada punta, a 1.00 m de alto
     python campo/aula/aula.py --largo 12 --h 1.00
     python campo/aula/aula.py --marcas           # además genera los PDF carta para imprimir
 
@@ -125,10 +125,10 @@ def cobertura(ms, largo, h, y0=0.0, sentido=+1):
     return out
 
 
-def svg(ms, largo, bahia_x, h, ruta):
+def svg(ms, largo, bahia_x, h, ruta, punta=1.30):
     """Vista de arriba, 1 m = 60 px."""
-    S, MX, MY = 60, 90, 60
-    x0, x1 = -3.0, largo + 3.0
+    x0, x1 = -punta, largo + punta
+    S, MX, MY = max(60, min(110, 1100 / (x1 - x0))), 90, 60
     W = int((x1 - x0) * S + 2 * MX)
     Y0, Y1 = -1.5 - PROF_CUBO - 0.4, 1.5 + PROF_CUBO + 0.4
     Hh = int((Y1 - Y0) * S + 2 * MY) + 40
@@ -137,7 +137,7 @@ def svg(ms, largo, bahia_x, h, ruta):
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{Hh}" font-family="sans-serif" font-size="12">',
          f'<rect width="{W}" height="{Hh}" fill="#f4f1ea"/>',
          f'<text x="{MX}" y="24" font-size="16" font-weight="bold">El Aula · Pasillo 0 · vista de arriba · '
-         f'ArUco 15 cm con el centro a {h:.2f} m · una en cada poste, cada {PASO_POSTE:.2f} m (como RETHINK)</text>']
+         f'ArUco 15 cm, centro a {h:.2f} m · uno por poste, cada {PASO_POSTE:.2f} m</text>']
     # zona libre detrás de las líneas en la bahía de giro (el culo entra en la luz de enfrente)
     bx0 = bahia_x * PASO_POSTE + POSTE / 2           # bahia_x = número de hueco entre postes (0 = el primero)
     bx1 = bx0 + BAHIA
@@ -175,8 +175,8 @@ def svg(ms, largo, bahia_x, h, ruta):
     o.append(f'<text x="{X(x0) + 4}" y="{Y(1.5) - 44}" fill="#333">lado IZQUIERDO (mirando hacia +x): '
              f'ID = número de poste</text>')
     o.append(f'<text x="{X(x0) + 4}" y="{Y(-1.5) + 60}" fill="#333">lado DERECHO: ID = 20 + número de poste</text>')
-    o.append(f'<text x="{X(x0) + 4}" y="{Hh - 10}" fill="#555">zonas de entrada y salida: 3 m libres antes de x = 0 '
-             f'y después de x = {largo:g} (el equipo mide 2.91 m)</text>')
+    o.append(f'<text x="{X(x0) + 4}" y="{Hh - 10}" fill="#555">largo total {largo + 2 * punta:.2f} m: {punta:.2f} m antes de '
+             f'x = 0 y después de x = {largo:g}. El equipo (2.91 m) arranca y termina adentro del pasillo</text>')
     o.append('</svg>')
     with open(ruta, 'w', encoding='utf-8') as fh:
         fh.write('\n'.join(o))
@@ -184,7 +184,8 @@ def svg(ms, largo, bahia_x, h, ruta):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--largo', type=float, default=4 * PASO_POSTE, help='largo del tramo con postes, m (4 bahías)')
+    ap.add_argument('--largo', type=float, default=3 * PASO_POSTE, help='de la primera a la última marca, m (3 bahías)')
+    ap.add_argument('--punta', type=float, default=1.30, help='piso de sobra antes de la primera y después de la última, m')
     ap.add_argument('--paso', type=float, default=PASO_POSTE, help='entre postes (marcas), m')
     ap.add_argument('--h', type=float, default=1.00, help='altura del centro de las marcas = la de las cámaras, m')
     ap.add_argument('--bahia', type=int, default=1, help='cuál bahía (hueco entre postes) es la de giro, desde 0')
@@ -209,7 +210,7 @@ def main():
         for m in ms:
             w.writerow([m['id'], m['lado'], f"{m['x']:.2f}", f"{m['y']:+.2f}", f"{m['z']:.2f}",
                         f"{math.degrees(m['theta']):+.0f}", '', '', ''])
-    svg(ms, a.largo, a.bahia, a.h, os.path.join(AQUI, 'plano_aula.svg'))
+    svg(ms, a.largo, a.bahia, a.h, os.path.join(AQUI, 'plano_aula.svg'), a.punta)
     print(f"{len(ms)} marcas ({len(ms) // 2} por lado), una por poste, x = 0…{ms[len(ms) // 2 - 1]['x']:g} m cada "
           f"{a.paso:g} m, centro a {a.h:.2f} m")
 

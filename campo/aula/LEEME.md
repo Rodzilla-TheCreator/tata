@@ -19,58 +19,59 @@ Lo que **no** prueba: la altura (uñas en N3, cubos tapando marcas) ni la toma d
 | `plano_aula.svg` / `.png` | el plano de arriba, con cotas: para marcar la tiza |
 | `mapa_aula.csv` | **la lista de marcas para llenar en el piso**: id, lado, x, y, altura, y columnas para lo medido |
 | `mapa_aula.json` | el mismo mapa, en el formato de `percepcion/ekf.py` (x, y, θ de cada marca) |
-| `marcas/*.pdf` | las 10 marcas, una por hoja carta, a tamaño real |
-| `aula.py` | lo que genera todo esto (`--largo`, `--h`, `--bahia`, `--marcas`) |
+| `marcas/*.pdf` | las 8 marcas, una por hoja carta, a tamaño real |
+| `aula.py` | lo que genera todo esto (`--largo`, `--punta`, `--h`, `--bahia`, `--marcas`) |
 
 ## El plano
 
 ```
-        lado IZQUIERDO (mirando hacia +x)
-   0              1    bahía de giro    2              3              4      ← ID
-   ▪              ▪│ luz 2.35, piso    │▪              ▪              ▪      ← poste 12 cm + marca
-                   │ libre 1.30 m      │
- ─────────────────────────────────────────────────────────────────────────  ← tiza
+          lado IZQUIERDO (mirando hacia +x)
+        0              1    bahía de giro    2              3            ← ID (0–3 ya impresas)
+        ▪              ▪│ luz 2.35, piso    │▪              ▪            ← poste 12 cm + marca
+                        │ libre 1.30 m      │
+ ├1.30┤──────────────────────────────────────────────────────┤1.30┤   ← tiza
                             pasillo 3.00 m
- ─────────────────────────────────────────────────────────────────────────  ← tiza
-                   │ luz de enfrente:  │
-   ▪              ▪│ libre (el culo)   │▪              ▪              ▪
-  20             21                   22             23             24
-  x=0           2.47                 4.94           7.41           9.88
+ ─────────────────────────────────────────────────────────────────    ← tiza
+                        │ luz de enfrente:  │
+        ▪              ▪│ libre (el culo)   │▪              ▪
+       20             21                   22             23
+       x=0           2.47                 4.94           7.41
+ └──────────────────────────── 10.0 m ─────────────────────────────┘
 ```
 
-- **Postes cada 2.47 m** (centro a centro): 2.35 de luz de bahía + 12 cm de poste, lo de RETHINK
-  (`analisis/bahias.py`). Cuatro bahías: x = 0 a 9.88 m.
-- **Una marca en la cara de cada poste**, que da al pasillo. En las bahías (entre postes) no va nada: por ahí entran
-  las uñas.
-- **Largo:** 9.88 m de postes, más **3 m libres antes de x = 0 y después de x = 9.88** para entrar y salir: unos
-  **16 m** en total.
-- **Ancho:** las dos líneas a 3.00 m. En la bahía de giro (la segunda, x = 2.53–4.88), además, **1.30 m de piso
-  libre detrás de cada línea**: 5.6 m de ancho ahí. Por la izquierda entran las uñas; por la derecha el culo, que al
-  girar entra a la luz de la bahía de enfrente.
-- **IDs:** lado izquierdo = número de poste (**0–4: los 0–3 ya están impresos**); lado derecho = 20 + número de poste
-  (20–24).
-- Si el lugar no da, `python campo/aula/aula.py --largo 7.41` (tres bahías) y se regenera todo.
+- **10 m de largo:** postes cada **2.47 m** (2.35 de luz de bahía + 12 cm de poste, lo de RETHINK,
+  `analisis/bahias.py`), 4 por lado de x = 0 a 7.41, y **1.30 m de piso antes del primero y después del último**.
+- **Una marca en la cara de cada poste**, la que da al pasillo. Entre postes no va nada: por ahí entran las uñas.
+- **Tres bahías. La de giro es la del medio** (entre los postes 1 y 2, x = 2.53–4.88), con una bahía de recorrido a cada
+  lado: el equipo llega a la bahía desde un tramo, gira, y sale por el otro, como en RETHINK.
+- **Ancho:** las dos líneas a 3.00 m. En la bahía de giro, además, **1.30 m de piso libre detrás de cada línea**: 5.6 m
+  de ancho ahí. Por la izquierda entran las uñas; por la derecha el culo, que al girar entra a la luz de enfrente.
+- **El equipo (2.91 m) arranca y termina adentro del pasillo**: con 1.30 m en las puntas no sale. Dejarlo encarado desde
+  el principio.
+- **IDs:** lado izquierdo = número de poste, **0–3 (ya impresas)**; lado derecho = 20 + número de poste, **20–23**.
+- Otro largo: `python campo/aula/aula.py --largo 4.94 --punta 1.03 --marcas` (7 m, 3 por lado) y se regenera todo.
 
 | Decía (30-nov, primera versión) | Es | Por qué |
 |---|---|---|
 | una marca cada 1 m, 20 marcas, bahía con marcas en sus postes (IDs 40–43) | **una en cada poste, cada 2.47 m: 10 marcas** | el «1 m» fue un número por decir (maje); lo que hay que probar es lo de RETHINK |
+| 16 m: 4 bahías (x = 0–9.88) + 3 m libres en cada punta para entrar y salir | **10 m: 3 bahías (x = 0–7.41) + 1.30 m en cada punta; la de giro en el medio. 8 marcas** | el espacio del taller (maje). Se pierde poder sacar el equipo del pasillo; la cobertura casi no cambia (68 % contra 66–79 %, el mismo hueco de 1.2 m) |
 
 ## Armarlo
 
 **Lo que lleva:**
 - tiza, flexómetro de 5 m o más (mejor 8), cinta de enmascarar, plumón;
 - un nivel de burbuja o una plomada;
-- las 10 hojas impresas (las 0–3 ya están);
+- las 8 hojas impresas (las 0–3 ya están; faltan la 20–23);
 - cartón grueso o foamboard;
-- 10 soportes, que hacen de postes (ver el paso 3).
+- 8 soportes, que hacen de postes (ver el paso 3).
 
 1. **Las líneas.**
-   - Una línea recta de 16 m (cuerda tensada y tiza).
+   - Una línea recta de 10 m (cuerda tensada y tiza).
    - La segunda paralela a 3.00 m: medí en tres puntos y comprobá la escuadra con el **3-4-5** (3 m sobre la línea,
      4 m perpendicular, la diagonal tiene que dar 5 m).
-   - Marcá los postes en las dos líneas: un cuadro de 12 × 12 cm centrado en x = 0, 2.47, 4.94, 7.41 y 9.88 m,
-     pegado a la línea por fuera del pasillo, con su número.
-   - La bahía de giro es la segunda (entre los postes 1 y 2): detrás de las dos líneas, ese tramo queda libre.
+   - Marcá x = 0 a 1.30 m de una punta. Los postes, en las dos líneas: un cuadro de 12 × 12 cm centrado en x = 0,
+     2.47, 4.94 y 7.41 m, pegado a la línea por fuera del pasillo, con su número.
+   - La bahía de giro es la del medio (entre los postes 1 y 2): detrás de las dos líneas, ese tramo queda libre.
 2. **Las marcas.**
    - Imprimí al **100 %, sin «ajustar a página»**.
    - Con regla, **medí el lado negro: tiene que dar 15.0 cm**. Si da otra cosa, anotalo; ese número va en el detector.
@@ -120,10 +121,10 @@ montaje A2 en todos los cálculos (`percepcion/visibilidad.py`, la sim de Gazebo
 
 | Marcas | Alguna cámara ve una marca | Hueco más largo sin ver nada | Solo la lateral |
 |---|---|---|---|
-| **en cada poste, cada 2.47 m (El Aula y RETHINK)** | **66–79 %** del recorrido | **1.05–1.40 m** | 26–42 % |
-| en uno de cada dos postes, cada 4.94 m (lo que usa la sim de Gazebo) | 57–61 % | 1.05–1.40 m | 13–21 % |
+| **en cada poste, cada 2.47 m (El Aula y RETHINK)** | **64–72 %** del recorrido | **1.05–1.35 m** | 26–42 % |
+| en uno de cada dos postes, cada 4.94 m (lo que usa la sim de Gazebo) | ~60 % | ~1.2 m | ~15 % |
 
-(Rangos: con el equipo centrado o corrido 20 cm, en los dos sentidos; tramo de 9.88 m.)
+(Rangos: con el equipo centrado o corrido 20 cm, en los dos sentidos; el eje de carga de x = 0 a 7.41.)
 
 - **La lateral sola ve una marca menos de la mitad del tiempo**: a ~1 m de la cara, su campo cubre ~1 m del rack y los
   postes están cada 2.47. La trasera diagonal, que mira lejos, es la que cubre los huecos. **Por eso van las dos.**
