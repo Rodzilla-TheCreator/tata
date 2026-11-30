@@ -2,9 +2,10 @@
 # -*- coding: utf-8 -*-
 """
 TaTa · aula.py — El Aula (Pasillo 0) en el taller: el pasillo de 3.00 m con tiza, los ArUco a la
-altura de las cámaras, cada 1 m de los dos lados, y una bahía para girar (30-nov-2026).
+altura de las cámaras, uno en cada poste (cada 2.47 m, como RETHINK) de los dos lados, y una bahía para girar
+(30-nov-2026; el primer día decía «cada 1 m»: era un número por decir, se cambió a los postes de RETHINK).
 
-    python campo/aula/aula.py                    # largo 10 m, marcas cada 1 m, a 1.00 m de alto
+    python campo/aula/aula.py                    # 4 bahías (9.88 m), una marca por poste, a 1.00 m de alto
     python campo/aula/aula.py --largo 12 --h 1.00
     python campo/aula/aula.py --marcas           # además genera los PDF carta para imprimir
 
@@ -15,11 +16,11 @@ Escribe en campo/aula/:
     marcas/*.pdf                     con --marcas: una hoja carta por marca, a tamaño real
 
 Y comprueba lo que ven las cámaras del montaje A2 (percepcion/visibilidad.py: lateral izquierda a media capota y
-trasera en diagonal, las dos a 1.00 m) recorriendo el pasillo, con 1 m y con lo que se va a usar en RETHINK.
+trasera en diagonal, las dos a 1.00 m) recorriendo el pasillo, con una marca en cada poste y en uno de cada dos.
 
 MARCO DEL PASILLO: x a lo largo, desde la línea de arranque (x = 0, donde está la primera marca); y a la izquierda
 mirando hacia +x; z hacia arriba. Las caras del rack (las líneas de tiza) en y = ±1.50.
-IDs: lado izquierdo (y = +1.5) = metro de x (0, 1, 2…); lado derecho (y = −1.5) = 20 + metro de x. DICT_4X4_50.
+IDs: lado izquierdo (y = +1.5) = número de poste (0, 1, 2…); lado derecho (y = −1.5) = 20 + número de poste. DICT_4X4_50.
 """
 import argparse
 import csv
@@ -48,24 +49,19 @@ def camaras(h):
             ('trasera diag.', -XPIV, 0.0, h, math.radians(-135))]
 
 
+PASO_POSTE = BAHIA + POSTE          # 2.47 m entre centros de poste, como en RETHINK (analisis/bahias.py)
+
+
 def marcas(largo, paso, h, bahia=None):
-    """Cada `paso` m de los dos lados. Con `bahia` (x donde empieza la luz): no van soportes en la boca de la bahía
-    (por ahí entran las uñas) ni enfrente (por ahí barre el culo al girar); en cambio van en las caras de los dos
-    postes, de los dos lados, como en el rack de verdad: IDs 40, 41 (izquierdo) y 42, 43 (derecho)."""
+    """Una marca en la cara de cada poste, de los dos lados, como en RETHINK: postes cada `paso` (2.47 m), el
+    primero en x = 0. IDs: izquierdo = número de poste (0, 1, 2…), derecho = 20 + número de poste. En las bahías
+    (entre postes) no va nada: por ahí entran las uñas. `bahia` no cambia las marcas (queda por compatibilidad)."""
     out = []
     n = int(math.floor(largo / paso + 1e-9))
     for k in range(n + 1):
         x = round(k * paso, 3)
-        if bahia is not None and bahia - POSTE - 0.10 < x < bahia + BAHIA + POSTE + 0.10:
-            continue
-        out.append(dict(id=int(round(x)) if paso == 1.0 else k, x=x, y=+PASILLO / 2, z=h, theta=-math.pi / 2,
-                        lado='izquierdo'))
-        out.append(dict(id=20 + (int(round(x)) if paso == 1.0 else k), x=x, y=-PASILLO / 2, z=h, theta=+math.pi / 2,
-                        lado='derecho'))
-    if bahia is not None:
-        for i, xp in enumerate((bahia - POSTE / 2, bahia + BAHIA + POSTE / 2)):
-            out.append(dict(id=40 + i, x=round(xp, 3), y=+PASILLO / 2, z=h, theta=-math.pi / 2, lado='izquierdo (poste)'))
-            out.append(dict(id=42 + i, x=round(xp, 3), y=-PASILLO / 2, z=h, theta=+math.pi / 2, lado='derecho (poste)'))
+        out.append(dict(id=k, x=x, y=+PASILLO / 2, z=h, theta=-math.pi / 2, lado='izquierdo'))
+        out.append(dict(id=20 + k, x=x, y=-PASILLO / 2, z=h, theta=+math.pi / 2, lado='derecho'))
     return sorted(out, key=lambda m: (m['y'] < 0, m['x']))
 
 
@@ -141,20 +137,21 @@ def svg(ms, largo, bahia_x, h, ruta):
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{Hh}" font-family="sans-serif" font-size="12">',
          f'<rect width="{W}" height="{Hh}" fill="#f4f1ea"/>',
          f'<text x="{MX}" y="24" font-size="16" font-weight="bold">El Aula · Pasillo 0 · vista de arriba · '
-         f'ArUco 15 cm con el centro a {h:.2f} m · cada 1 m</text>']
+         f'ArUco 15 cm con el centro a {h:.2f} m · una en cada poste, cada {PASO_POSTE:.2f} m (como RETHINK)</text>']
     # zona libre detrás de las líneas en la bahía de giro (el culo entra en la luz de enfrente)
-    bx0, bx1 = bahia_x, bahia_x + BAHIA
+    bx0 = bahia_x * PASO_POSTE + POSTE / 2           # bahia_x = número de hueco entre postes (0 = el primero)
+    bx1 = bx0 + BAHIA
     for sgn, txt in ((+1, 'bahía de giro: piso LIBRE 1.30 m detrás de la línea'),
                      (-1, 'luz de enfrente: piso LIBRE (el culo entra al girar)')):
         ya, yb = sgn * 1.5, sgn * (1.5 + 1.30)
         o.append(f'<rect x="{X(bx0)}" y="{min(Y(ya), Y(yb))}" width="{BAHIA * S}" height="{1.30 * S}" '
                  f'fill="#dbeedd" stroke="#4a8" stroke-dasharray="5 4"/>')
         o.append(f'<text x="{X(bx0) + 6}" y="{(Y(ya) + Y(yb)) / 2 + 4}" fill="#275">{txt}</text>')
-    # postes de la bahía
-    for sgn in (+1, -1):
-        for xp in (bx0 - POSTE, bx1):
-            o.append(f'<rect x="{X(xp)}" y="{Y(sgn * 1.5) - (POSTE * S if sgn > 0 else 0)}" width="{POSTE * S}" '
-                     f'height="{POSTE * S}" fill="#8a5a2b"/>')
+    # postes (uno por marca)
+    for m in ms:
+        sgn = 1 if m['y'] > 0 else -1
+        o.append(f'<rect x="{X(m["x"] - POSTE / 2)}" y="{Y(sgn * 1.5) - (POSTE * S if sgn > 0 else 0)}" '
+                 f'width="{POSTE * S}" height="{POSTE * S}" fill="#8a5a2b"/>')
     # líneas de tiza
     for y in (+1.5, -1.5):
         o.append(f'<line x1="{X(x0)}" y1="{Y(y)}" x2="{X(x1)}" y2="{Y(y)}" stroke="#222" stroke-width="3"/>')
@@ -174,10 +171,10 @@ def svg(ms, largo, bahia_x, h, ruta):
     o.append(f'<text x="{X(0)}" y="{Y(-1.5) + 44}" text-anchor="middle" fill="#c00">x = 0</text>')
     o.append(f'<text x="{X(largo)}" y="{Y(-1.5) + 44}" text-anchor="middle" fill="#c00">x = {largo:g} m</text>')
     o.append(f'<text x="{X(bx0)}" y="{Y(1.5 + PROF_CUBO + 0.4) + 14}" fill="#555">bahía x = {bx0:g}–{bx1:g} m '
-             f'(2.35 de luz, postes de 12 cm)</text>')
-    o.append(f'<text x="{X(x0) + 4}" y="{Y(1.5) - 44}" fill="#333">lado IZQUIERDO (mirando hacia +x): IDs = metro; '
-             f'postes 40, 41</text>')
-    o.append(f'<text x="{X(x0) + 4}" y="{Y(-1.5) + 60}" fill="#333">lado DERECHO: IDs = 20 + metro; postes 42, 43</text>')
+             f'(2.35 de luz entre postes de 12 cm, cada {PASO_POSTE:.2f} m)</text>')
+    o.append(f'<text x="{X(x0) + 4}" y="{Y(1.5) - 44}" fill="#333">lado IZQUIERDO (mirando hacia +x): '
+             f'ID = número de poste</text>')
+    o.append(f'<text x="{X(x0) + 4}" y="{Y(-1.5) + 60}" fill="#333">lado DERECHO: ID = 20 + número de poste</text>')
     o.append(f'<text x="{X(x0) + 4}" y="{Hh - 10}" fill="#555">zonas de entrada y salida: 3 m libres antes de x = 0 '
              f'y después de x = {largo:g} (el equipo mide 2.91 m)</text>')
     o.append('</svg>')
@@ -187,10 +184,10 @@ def svg(ms, largo, bahia_x, h, ruta):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--largo', type=float, default=10.0, help='largo del tramo con marcas, m')
-    ap.add_argument('--paso', type=float, default=1.0)
+    ap.add_argument('--largo', type=float, default=4 * PASO_POSTE, help='largo del tramo con postes, m (4 bahías)')
+    ap.add_argument('--paso', type=float, default=PASO_POSTE, help='entre postes (marcas), m')
     ap.add_argument('--h', type=float, default=1.00, help='altura del centro de las marcas = la de las cámaras, m')
-    ap.add_argument('--bahia', type=float, default=4.0, help='x donde empieza la luz de la bahía de giro, m')
+    ap.add_argument('--bahia', type=int, default=1, help='cuál bahía (hueco entre postes) es la de giro, desde 0')
     ap.add_argument('--marcas', action='store_true', help='generar los PDF carta para imprimir')
     a = ap.parse_args()
     for _f in (sys.stdout, sys.stderr):
@@ -213,14 +210,14 @@ def main():
             w.writerow([m['id'], m['lado'], f"{m['x']:.2f}", f"{m['y']:+.2f}", f"{m['z']:.2f}",
                         f"{math.degrees(m['theta']):+.0f}", '', '', ''])
     svg(ms, a.largo, a.bahia, a.h, os.path.join(AQUI, 'plano_aula.svg'))
-    print(f"{len(ms)} marcas ({len(ms) // 2} por lado), x = 0…{a.largo:g} m cada {a.paso:g} m (menos la boca de la bahía, "
-          f"con una en cada poste), centro a {a.h:.2f} m")
+    print(f"{len(ms)} marcas ({len(ms) // 2} por lado), una por poste, x = 0…{ms[len(ms) // 2 - 1]['x']:g} m cada "
+          f"{a.paso:g} m, centro a {a.h:.2f} m")
 
     # lo que ven las cámaras A2 recorriendo el pasillo
     print("\nCobertura del montaje A2 (lateral izq. a media capota + trasera en diagonal, a la misma altura que las "
           "marcas), eje de carga recorriendo x = 0…largo:")
     print(f"{'marcas cada':>12} {'equipo en y':>12} {'rumbo':>6} │ {'lateral':>17} │ {'trasera diag.':>17} │ {'alguna':>17}")
-    for paso in (1.0, 2.0, 2.47):
+    for paso in (PASO_POSTE, 2 * PASO_POSTE):
         ms2 = marcas(a.largo, paso, a.h, a.bahia) if paso != a.paso else ms
         for y0 in (0.0, +0.20, -0.20):
             for sen in (+1, -1):

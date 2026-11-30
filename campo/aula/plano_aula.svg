@@ -1,64 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="532" font-family="sans-serif" font-size="12">
-<rect width="1140" height="532" fill="#f4f1ea"/>
-<text x="90" y="24" font-size="16" font-weight="bold">El Aula · Pasillo 0 · vista de arriba · ArUco 15 cm con el centro a 1.00 m · cada 1 m</text>
-<rect x="510.0" y="78.00000000000001" width="141.0" height="78.0" fill="#dbeedd" stroke="#4a8" stroke-dasharray="5 4"/>
-<text x="516.0" y="121.0" fill="#275">bahía de giro: piso LIBRE 1.30 m detrás de la línea</text>
-<rect x="510.0" y="336.0" width="141.0" height="78.0" fill="#dbeedd" stroke="#4a8" stroke-dasharray="5 4"/>
-<text x="516.0" y="379.0" fill="#275">luz de enfrente: piso LIBRE (el culo entra al girar)</text>
-<rect x="502.8" y="148.8" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
-<rect x="651.0" y="148.8" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
-<rect x="502.8" y="336.0" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
-<rect x="651.0" y="336.0" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
-<line x1="90.0" y1="156.0" x2="1050.0" y2="156.0" stroke="#222" stroke-width="3"/>
-<line x1="90.0" y1="336.0" x2="1050.0" y2="336.0" stroke="#222" stroke-width="3"/>
-<line x1="90.0" y1="246.0" x2="1050.0" y2="246.0" stroke="#c9a400" stroke-width="1.5" stroke-dasharray="10 6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1132" height="532" font-family="sans-serif" font-size="12">
+<rect width="1132" height="532" fill="#f4f1ea"/>
+<text x="90" y="24" font-size="16" font-weight="bold">El Aula · Pasillo 0 · vista de arriba · ArUco 15 cm con el centro a 1.00 m · una en cada poste, cada 2.47 m (como RETHINK)</text>
+<rect x="421.8" y="78.00000000000001" width="141.0" height="78.0" fill="#dbeedd" stroke="#4a8" stroke-dasharray="5 4"/>
+<text x="427.8" y="121.0" fill="#275">bahía de giro: piso LIBRE 1.30 m detrás de la línea</text>
+<rect x="421.8" y="336.0" width="141.0" height="78.0" fill="#dbeedd" stroke="#4a8" stroke-dasharray="5 4"/>
+<text x="427.8" y="379.0" fill="#275">luz de enfrente: piso LIBRE (el culo entra al girar)</text>
+<rect x="266.4" y="148.8" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="414.6" y="148.8" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="562.8000000000001" y="148.8" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="711.0000000000001" y="148.8" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="859.2" y="148.8" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="266.4" y="336.0" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="414.6" y="336.0" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="562.8000000000001" y="336.0" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="711.0000000000001" y="336.0" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<rect x="859.2" y="336.0" width="7.199999999999999" height="7.199999999999999" fill="#8a5a2b"/>
+<line x1="90.0" y1="156.0" x2="1042.8000000000002" y2="156.0" stroke="#222" stroke-width="3"/>
+<line x1="90.0" y1="336.0" x2="1042.8000000000002" y2="336.0" stroke="#222" stroke-width="3"/>
+<line x1="90.0" y1="246.0" x2="1042.8000000000002" y2="246.0" stroke="#c9a400" stroke-width="1.5" stroke-dasharray="10 6"/>
 <text x="94.0" y="240.0" fill="#8a7000">eje del pasillo (tiza opcional)</text>
 <rect x="265.5" y="148.0" width="9.0" height="6" fill="#000"/>
 <text x="270.0" y="142.0" text-anchor="middle" font-weight="bold">0</text>
-<rect x="325.5" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="330.0" y="142.0" text-anchor="middle" font-weight="bold">1</text>
-<rect x="385.5" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="390.0" y="142.0" text-anchor="middle" font-weight="bold">2</text>
-<rect x="445.5" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="450.0" y="142.0" text-anchor="middle" font-weight="bold">3</text>
-<rect x="501.9" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="506.4" y="142.0" text-anchor="middle" font-weight="bold">40</text>
-<rect x="650.1" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="654.6" y="142.0" text-anchor="middle" font-weight="bold">41</text>
-<rect x="685.5" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="690.0" y="142.0" text-anchor="middle" font-weight="bold">7</text>
-<rect x="745.5" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="750.0" y="142.0" text-anchor="middle" font-weight="bold">8</text>
-<rect x="805.5" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="810.0" y="142.0" text-anchor="middle" font-weight="bold">9</text>
-<rect x="865.5" y="148.0" width="9.0" height="6" fill="#000"/>
-<text x="870.0" y="142.0" text-anchor="middle" font-weight="bold">10</text>
+<rect x="413.70000000000005" y="148.0" width="9.0" height="6" fill="#000"/>
+<text x="418.20000000000005" y="142.0" text-anchor="middle" font-weight="bold">1</text>
+<rect x="561.9000000000001" y="148.0" width="9.0" height="6" fill="#000"/>
+<text x="566.4000000000001" y="142.0" text-anchor="middle" font-weight="bold">2</text>
+<rect x="710.1" y="148.0" width="9.0" height="6" fill="#000"/>
+<text x="714.6" y="142.0" text-anchor="middle" font-weight="bold">3</text>
+<rect x="858.3000000000001" y="148.0" width="9.0" height="6" fill="#000"/>
+<text x="862.8000000000001" y="142.0" text-anchor="middle" font-weight="bold">4</text>
 <rect x="265.5" y="338.0" width="9.0" height="6" fill="#000"/>
 <text x="270.0" y="360.0" text-anchor="middle" font-weight="bold">20</text>
-<rect x="325.5" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="330.0" y="360.0" text-anchor="middle" font-weight="bold">21</text>
-<rect x="385.5" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="390.0" y="360.0" text-anchor="middle" font-weight="bold">22</text>
-<rect x="445.5" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="450.0" y="360.0" text-anchor="middle" font-weight="bold">23</text>
-<rect x="501.9" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="506.4" y="360.0" text-anchor="middle" font-weight="bold">42</text>
-<rect x="650.1" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="654.6" y="360.0" text-anchor="middle" font-weight="bold">43</text>
-<rect x="685.5" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="690.0" y="360.0" text-anchor="middle" font-weight="bold">27</text>
-<rect x="745.5" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="750.0" y="360.0" text-anchor="middle" font-weight="bold">28</text>
-<rect x="805.5" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="810.0" y="360.0" text-anchor="middle" font-weight="bold">29</text>
-<rect x="865.5" y="338.0" width="9.0" height="6" fill="#000"/>
-<text x="870.0" y="360.0" text-anchor="middle" font-weight="bold">30</text>
-<line x1="1070.0" y1="156.0" x2="1070.0" y2="336.0" stroke="#c00"/>
-<text x="1076.0" y="250.0" fill="#c00">3.00 m</text>
+<rect x="413.70000000000005" y="338.0" width="9.0" height="6" fill="#000"/>
+<text x="418.20000000000005" y="360.0" text-anchor="middle" font-weight="bold">21</text>
+<rect x="561.9000000000001" y="338.0" width="9.0" height="6" fill="#000"/>
+<text x="566.4000000000001" y="360.0" text-anchor="middle" font-weight="bold">22</text>
+<rect x="710.1" y="338.0" width="9.0" height="6" fill="#000"/>
+<text x="714.6" y="360.0" text-anchor="middle" font-weight="bold">23</text>
+<rect x="858.3000000000001" y="338.0" width="9.0" height="6" fill="#000"/>
+<text x="862.8000000000001" y="360.0" text-anchor="middle" font-weight="bold">24</text>
+<line x1="1062.8000000000002" y1="156.0" x2="1062.8000000000002" y2="336.0" stroke="#c00"/>
+<text x="1068.8000000000002" y="250.0" fill="#c00">3.00 m</text>
 <text x="270.0" y="380.0" text-anchor="middle" fill="#c00">x = 0</text>
-<text x="870.0" y="380.0" text-anchor="middle" fill="#c00">x = 10 m</text>
-<text x="510.0" y="74.0" fill="#555">bahía x = 4–6.35 m (2.35 de luz, postes de 12 cm)</text>
-<text x="94.0" y="112.0" fill="#333">lado IZQUIERDO (mirando hacia +x): IDs = metro; postes 40, 41</text>
-<text x="94.0" y="396.0" fill="#333">lado DERECHO: IDs = 20 + metro; postes 42, 43</text>
-<text x="94.0" y="522" fill="#555">zonas de entrada y salida: 3 m libres antes de x = 0 y después de x = 10 (el equipo mide 2.91 m)</text>
+<text x="862.8000000000001" y="380.0" text-anchor="middle" fill="#c00">x = 9.88 m</text>
+<text x="421.8" y="74.0" fill="#555">bahía x = 2.53–4.88 m (2.35 de luz entre postes de 12 cm, cada 2.47 m)</text>
+<text x="94.0" y="112.0" fill="#333">lado IZQUIERDO (mirando hacia +x): ID = número de poste</text>
+<text x="94.0" y="396.0" fill="#333">lado DERECHO: ID = 20 + número de poste</text>
+<text x="94.0" y="522" fill="#555">zonas de entrada y salida: 3 m libres antes de x = 0 y después de x = 9.88 (el equipo mide 2.91 m)</text>
 </svg>
