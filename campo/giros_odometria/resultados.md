@@ -73,3 +73,18 @@ Notas (la rueda, el piso, si patinó, si se paró a mitad):
   la tiza de I y D con las seis distancias (T1).
 - `odometria_log.py` lee el log de `recta_auto.py` (MARCA 1 al arrancar, desde hoy): 13:48 → 306.9 cm, giro +0.01°,
   ang medio +1.20.
+
+### 01-dic · escala de la marcha con 3 m de cinta, ida y vuelta (teleop, maje manejando)
+
+Log `herramientas/rig/logs/teleop_wasd_20261201-140011.log`, `odometria_log.py`. maje llevó el culo de la marca de 3 m a
+la de 0 y de vuelta: **3.00 m en punto las dos veces**.
+
+| Tramo | Odometría (medio del eje) | Rueda recorrió | Real | Real / odometría |
+|---|---|---|---|---|
+| MARCA 1, atrás | 330.1 cm (giro −1.40°) | 3.302 m | 3.00 | 0.909 |
+| MARCA 2, adelante | 332.7 cm (giro +2.21°) | 3.324 m | 3.00 | 0.902 |
+
+**Escala de este equipo: 0.905 × 7.30e-4 = 6.61e-4 m/s por unidad del `0x188`** (igual que las dos rectas de antes,
+~0.905 y ~0.91). Decía: 7.30e-4 (equipo del 23-nov). `recta_auto.py --escala` ahora vale 0.905 por defecto; el ESP
+sigue integrando con 7.30e-4 (no se recargó). La recta del `0x184` queda pendiente: maje manejó a mano y la rueda se
+corrigió en el camino (ang −2.8…+2.8).
