@@ -48,7 +48,7 @@ const int DAC_V = 25, DAC_C = 26;
 const uint32_t ID_ANG = 0x184;
 // ---- odometría (23-nov): 0x188 b2-b3 int16 x 7.30e-4 = m/s de la rueda motriz (+ = hacia las uñas) ----
 const uint32_t ID_VEL = 0x188;
-const float ESCALA_VEL = 7.30e-4f;
+const float ESCALA_VEL = 6.61e-4f;   // 01-dic, ESTE equipo: 0.905 x 7.30e-4 (3 m de cinta ida y vuelta). El del 23-nov era 7.30e-4
 float vel = 0, dist = 0, recorrido = 0;  // m/s, m con signo, m sin signo
 uint32_t tVel = 0;
 const float ANG_MIN = -100.0f, ANG_MAX = 78.0f, BANDA = 0.5f, KP = 30.0f, RATE_MAX = 180.0f, RATE_MIN = 25.0f;

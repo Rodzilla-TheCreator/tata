@@ -46,7 +46,7 @@ ap.add_argument("--recta", type=float, default=od.CENTRO_184 * od.GRADOS_184,
 ap.add_argument("--k1", type=float, default=1.0)
 ap.add_argument("--k2", type=float, default=2.0)
 ap.add_argument("--max-delta", type=float, default=10.0)
-ap.add_argument("--escala", type=float, default=0.905,      # 01-dic, este equipo: 3.00 m reales = 3.302 y 3.324 de odometría
+ap.add_argument("--escala", type=float, default=1.0,      # 01-dic: la escala de este equipo (0.905) ya va en el ESP (6.61e-4); esto es por si cambia
                 help="multiplica el avance del 0x188 (el ESP integra con 7.30e-4 del 23-nov, OTRO equipo); "
                      "lo da odometria_log.py con la tiza")
 ap.add_argument("--culo", type=float, default=1.93,

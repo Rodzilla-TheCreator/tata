@@ -88,3 +88,7 @@ la de 0 y de vuelta: **3.00 m en punto las dos veces**.
 ~0.905 y ~0.91). Decía: 7.30e-4 (equipo del 23-nov). `recta_auto.py --escala` ahora vale 0.905 por defecto; el ESP
 sigue integrando con 7.30e-4 (no se recargó). La recta del `0x184` queda pendiente: maje manejó a mano y la rueda se
 corrigió en el camino (ang −2.8…+2.8).
+- **Cargado al ESP (01-dic, tarde):** `teleop_wasd.ino` integra con **6.61e-4**; `recta_auto.py --escala` volvió a 1.0.
+  Logs de antes de esta hora llevan 7.30e-4 (`dist` ~10 % alto); de acá en adelante, la escala de este equipo.
+  Ojo: `odometria_log.py` imprime su «escala de la marcha» contra el 7.30e-4 de `odometria.py`, pero lee el `dist`
+  del ESP: desde ahora el k que da es relativo a 6.61e-4.
