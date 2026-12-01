@@ -41,7 +41,7 @@ ap.add_argument("puerto")
 ap.add_argument("--metros", type=float, default=3.0)
 ap.add_argument("--marcha", type=int, default=100)      # de 255; 01-dic: 60 en tortuga = 0.04 m/s
 ap.add_argument("--atras", action="store_true")
-ap.add_argument("--recta", type=float, default=od.CENTRO_184 * od.GRADOS_184,
+ap.add_argument("--recta", type=float, default=-1.30,   # MT 122, 01-dic (tiza). El MT 118 (23-nov): +1.20 a ojo
                 help="ang del ESP (crudo/100) con la rueda recta; 1.20 del 23-nov")
 ap.add_argument("--k1", type=float, default=1.0)
 ap.add_argument("--k2", type=float, default=2.0)

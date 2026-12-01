@@ -115,3 +115,28 @@ con este ajuste (la pose sí: −4.6°, eje +309.5 / −12.3): revisar cómo cal
   odometría creyó 0°. Con la rueda en +1.25° de media, eso pide la **recta del `0x184` en −1.07°** (no en +1.20): la
   rueda iba 2.3° a la izquierda de la recta real. El modelo lo reproduce solo: −4.25° y −12.1 cm.
 - Pendiente el control: una recta con `--recta -1.07`, con tortuga, tiene que terminar con I1-I2 ≈ D1-D2.
+
+### 01-dic 15:10 · el control con `--recta -1.07`, tortuga (`recta_auto_20261201-150946.log`) — **la recta del MT 122**
+
+**Los equipos:** el 23-nov fue el **MT 118**; hoy es el **MT 122**. Lo del 118 no se descarta: es de otro equipo.
+
+Tiza (cm): I1-D1 120 · I2-D2 120 · I1-I2 300–302 · D1-D2 299–300 · I1-D2 323 · D1-I2 323. Odometría: cortó en 3.005
+(una línea T cada 100 ms a 0.117 m/s = hasta 1.2 cm de pasada), frenó 4.6 cm, 3.051 al parar.
+
+| | 14:14 (`--recta` +1.20, 0.40 m/s) | **15:10 (`--recta` −1.07, 0.12 m/s)** |
+|---|---|---|
+| giro según la tiza | −4.5° | **−0.5 a −1.0°** (lo que da ±1 cm de cinta en los lados) |
+| medio del eje, de lado | −12.3 cm | **−1.2 a −2.5 cm** |
+| recta del `0x184` que cierra el giro | −1.07° | **−1.31 a −1.58°** |
+| tiza / log (avance) | 0.93 | **0.98–0.99** |
+
+**La recta del MT 122 está en −1.3° (±0.3)**, contra +1.20 a ojo en el 118. `recta_auto.py --recta` vale −1.30 por
+defecto. Lo que queda (≤ 1° en 3 m) está en lo que resuelve la cinta. Ojo: el centrado propio del equipo al arrancar
+deja la rueda en `ang` 0.4–0.9, no en −1.3. `odometria_log.py` sigue dando «cierre» de 1.8 cm con medidas que un
+ajuste propio cierra mejor: revisar.
+
+| Parámetro | MT 118 (23-nov) | MT 122 (01-dic) |
+|---|---|---|
+| escala del `0x188` | 7.30e-4 (3.443 contra ~3.4) | **6.61e-4** a 0.12–0.14 m/s (a 0.40 m/s da ~7 % alto) |
+| recta del `0x184` | +1.20 (a ojo) | **−1.3 ± 0.3** (tiza) |
+| frenado | — | 29 cm desde 0.38 m/s · 4.6 cm desde 0.12 m/s |

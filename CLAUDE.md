@@ -64,6 +64,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   un arco), cada una con tiza antes y después y seis distancias, comparadas con `herramientas/rig/odometria_log.py`.
   Mide la recta del `0x184`, la escala de la marcha y el corrimiento `e` de la motriz, y contesta si la vuelta del
   pasillo sale con odometría sola. **maje en el pedal real; nadie a menos de 2.5 m.** Anotá en `resultados.md`.
+  **◐ 01-dic, en el MT 122 (el 23-nov fue el MT 118):** T1 hecha con `herramientas/rig/recta_auto.py` (recta con
+  corrección por odometría): escala del `0x188` **6.61e-4** (no 7.30e-4) y recta del `0x184` en **−1.3°** (no +1.20); con
+  eso 3 m terminan con < 1° de giro. Faltan T2–T6 (los giros). Detalle en `campo/giros_odometria/resultados.md`.
 
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
