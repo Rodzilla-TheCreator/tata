@@ -303,6 +303,11 @@ class Ventana:
                 self.obj = None
             self.lCan.configure(text="CAN: %s%s" % (can, "" if kv.get("arm") == "1" else " (sin armar)"),
                                 fg="#4caf50" if can == "OPERACIONAL" else "#f0b429")
+            # 01-dic: el ESP puede venir armado de otro programa (recta_auto.py): no hace falta volver a armar
+            if kv.get("arm") == "1":
+                self.bArmar.configure(text="ARMADO", bg="#555", state="disabled")
+            else:
+                self.bArmar.configure(text="ARMAR (llave en OFF)", bg="#2e7d32", state="normal")
             try:
                 self.lOdo.configure(text="distancia %+.3f m · camino %.3f m · %+.2f m/s" % (
                     float(kv["dist"]), float(kv["camino"]), float(kv["vel"])))
@@ -318,7 +323,8 @@ class Ventana:
     def cerrar(self):
         global vivo
         mandar("L m=0 y=0 p=0 b=0 h=0 r=-")
-        mandar("X")
+        # 01-dic: ya NO se manda X al cerrar. El ESP sigue armado como nodo 2 (con el 0x182 en cero por el watchdog de
+        # 200 ms) para que otro programa (recta_auto.py) o esta misma ventana lo retomen sin ciclar la llave.
         vivo = False
         try:
             ser.close()

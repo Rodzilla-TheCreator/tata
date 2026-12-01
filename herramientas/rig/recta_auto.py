@@ -18,7 +18,7 @@ campo/giros_odometria/LEEME.md): tiza al principio y al final, y comparar con la
 
 El operador va PARADO EN EL PEDAL: el pedal es el paro. Este script además para (marcha 0) si:
   Enter · llega a los metros · se desvía más de 30 cm o 10° · la rueda se va más de 14° de la recta · el timón
-  reporta falla · se corta el ESP (sin línea T 0.5 s) · el CAN deja de estar OPERACIONAL · 8 s sin moverse · 40 s.
+  reporta falla · se corta el ESP (sin línea T 0.5 s) · el CAN deja de estar OPERACIONAL · 8 s sin moverse · 180 s.
 Si el script muere, el watchdog del ESP pone el 0x182 en cero a los 200 ms.
 
 Marcha + = hacia las uñas (como la W de la ventana). --atras = opuesto a las uñas.
@@ -39,16 +39,18 @@ import odometria as od  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("puerto")
 ap.add_argument("--metros", type=float, default=3.0)
-ap.add_argument("--marcha", type=int, default=60)
+ap.add_argument("--marcha", type=int, default=100)      # de 255; 01-dic: 60 en tortuga = 0.04 m/s
 ap.add_argument("--atras", action="store_true")
 ap.add_argument("--recta", type=float, default=od.CENTRO_184 * od.GRADOS_184,
                 help="ang del ESP (crudo/100) con la rueda recta; 1.20 del 23-nov")
 ap.add_argument("--k1", type=float, default=1.0)
 ap.add_argument("--k2", type=float, default=2.0)
 ap.add_argument("--max-delta", type=float, default=10.0)
+ap.add_argument("--culo", type=float, default=1.93,
+                help="medio del eje de carga -> centro del culo, m (1.93 derivado, CLAUDE.md; medirlo)")
 a = ap.parse_args()
-if not (0 < a.marcha <= 80):
-    sys.exit("marcha entre 1 y 80")
+if not (0 < a.marcha <= 120):
+    sys.exit("marcha entre 1 y 120 (de 255; tope puesto a mano para las pruebas)")
 M = -a.marcha if a.atras else a.marcha
 SIGMA = -1 if a.atras else 1
 
@@ -153,26 +155,34 @@ while not T:
     if time.time() - t0 > 3:
         sys.exit("No llegan líneas T del ESP: ¿teleop_wasd cargado? ¿la ventana del teleop sigue abierta?")
     time.sleep(0.1)
-# Siempre desde cero: con la llave apagada el ESP se queda en OPERACIONAL viejo (01-dic, hz184=0) y no volvería a
-# anunciarse como nodo 2 al prender. X lo desarma; A con la llave en OFF lo arma limpio.
-mandar("X")
-time.sleep(0.3)
-print("\n  Poné la LLAVE EN OFF y dale Enter.")
-esperar_enter()
-mandar("A")
-print("  ARMADO. Prendé la llave y esperá la pantalla.")
-print("  Esperando can=OPERACIONAL con tramas del equipo ...")
-while not (T.get("can") == "OPERACIONAL" and f("hz184") > 0):
-    latir(0, "-", 0.5)
+time.sleep(0.5)          # que lleguen un par de líneas T frescas (hz184 se cuenta por segundo)
+VIVO = T.get("arm") == "1" and T.get("can") == "OPERACIONAL" and f("hz184") > 0
+if VIVO:
+    # 01-dic: el ESP ya está armado y el equipo prendido (p. ej. recién se cerró la ventana del teleop): se sigue
+    # sin ciclar la llave. El equipo ya hizo su vuelta de centrado al prender.
+    print("\n  El ESP ya está armado y el equipo prendido (0x184 a %s Hz): sigo sin ciclar la llave." % T.get("hz184"))
+else:
+    # Armado viejo con la llave apagada (01-dic, hz184=0): no volvería a anunciarse como nodo 2 al prender.
+    # X lo desarma; A con la llave en OFF lo arma limpio.
+    mandar("X")
+    time.sleep(0.3)
+    print("\n  Poné la LLAVE EN OFF y dale Enter.")
+    esperar_enter()
+    mandar("A")
+    print("  ARMADO. Prendé la llave y esperá la pantalla.")
+    print("  Esperando can=OPERACIONAL con tramas del equipo ...")
+    while not (T.get("can") == "OPERACIONAL" and f("hz184") > 0):
+        latir(0, "-", 0.5)
+    print("  CAN OPERACIONAL.")
 t_op = time.time()
-print("  CAN OPERACIONAL.")
 
 # ---- 2. el equipo centra la rueda solo ----
 # 01-dic: 5 s después de OPERACIONAL, node 4 lleva la rueda a ~+40° y la vuelve al centro, sin mando (12:51:09,
 # 13:22:04, 13:30:43; y el 23-nov 13:13:48). Se espera a que termine, sin tocar el timón.
-print("  Esperando que el equipo centre la rueda solo (sube a ~40° y vuelve) ...")
+if not VIVO:
+    print("  Esperando que el equipo centre la rueda solo (sube a ~40° y vuelve) ...")
 ang0 = f("ang"); hubo_vuelta = False; quieto = [time.time(), f("ang")]
-while True:
+while not VIVO:
     latir(0, "-", 0.2)
     ang = f("ang")
     if abs(ang - ang0) > 10:
@@ -185,7 +195,7 @@ while True:
     if not hubo_vuelta and estable and time.time() - t_op > 15:
         print("  (no vi la vuelta de centrado en 15 s; sigo con la rueda donde está)")
         break
-print("  Rueda centrada por el equipo: ang=%s (la recta del modelo es %s)" % (T.get("ang"), RECTA))
+print("  Rueda: ang=%s (la recta del modelo es %s)" % (T.get("ang"), RECTA))
 
 # ---- 3. arranque ----
 mandar("Z")
@@ -236,8 +246,8 @@ while True:
         motivo = "CAN %s" % T.get("can")
     elif t_mov is None and time.time() - t_ini > 8:      # 23-nov: de la orden a moverse tardaba 1.7–2.0 s
         motivo = "8 s sin moverse (¿pedal?)"
-    elif time.time() - t_ini > 40:
-        motivo = "40 s"
+    elif time.time() - t_ini > 180:      # 01-dic: 40 s cortó a 1.6 m (marcha 60 en tortuga = 0.04 m/s)
+        motivo = "180 s"
     if motivo:
         break
     print("\r   x %+.3f m  y %+5.1f cm  θ %+5.2f°  rueda %+5.1f° (pido %+5.1f)  vel %+.2f m/s   " %
@@ -247,14 +257,20 @@ while True:
 x_corte = pose[0]
 log.write(">>> %s PARA (%s) x=%.3f vel=%.3f\n" % (hora(), motivo, x_corte, f("vel")))
 print("\n\n  PARO: %s · x al cortar %+.3f m a %+.3f m/s" % (motivo, x_corte, f("vel")))
-latir(0, RECTA, 3.0, lambda: abs(f("vel")) < 0.005 and time.time() - tT[0] < 0.3)
-latir(0, RECTA, 0.5)
+latir(0, "-", 3.0, lambda: abs(f("vel")) < 0.005 and time.time() - tT[0] < 0.3)
+latir(0, "-", 0.5)
 x, y, th = pose
-print("  DETENIDO (medio del eje de carga, según la odometría):")
-print("     x %+.3f m · y %+.1f cm (+ = izquierda mirando hacia las uñas) · θ %+.2f° · frenó en %.3f m" %
-      (x, y * 100, math.degrees(th), abs(x - x_corte)))
-print("  Medí con el flexómetro: cuánto avanzó cada rueda de carga (I y D) desde su tiza, y cuánto se corrió de lado.")
-log.write(">>> %s FIN x=%.3f y=%.3f th=%.2f camino=%s\n" % (hora(), x, y, math.degrees(th), T.get("camino")))
+# el centro del culo: a a.culo detrás del medio del eje de carga, sobre el eje del equipo
+cx = x - a.culo * math.cos(th) + a.culo
+cy = y - a.culo * math.sin(th)
+print("  DETENIDO, según la odometría:")
+print("     medio del eje de carga: avanzó %+.3f m · lateral %+.1f cm (+ = izquierda mirando hacia las uñas)" % (x, y * 100))
+print("     centro del culo (a %.2f m del eje): avanzó %+.3f m · lateral %+.1f cm" % (a.culo, cx, cy * 100))
+print("     rumbo %+.2f° · frenó en %.3f m · camino %s m" % (math.degrees(th), abs(x - x_corte), T.get("camino")))
+print("  Medí con el flexómetro: cuánto avanzó la marca del culo y cuánto se corrió de lado (contra un hilo o una")
+print("  línea de tiza que siga la recta de salida).")
+log.write(">>> %s FIN x=%.3f y=%.3f th=%.2f culo_x=%.3f culo_y=%.3f camino=%s\n" %
+          (hora(), x, y, math.degrees(th), cx, cy, T.get("camino")))
 mandar("L m=0 y=0 p=0 b=0 h=0 r=-")
 vivo = False
 time.sleep(0.2)
