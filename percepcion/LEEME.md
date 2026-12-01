@@ -219,6 +219,21 @@ manda `visibilidad_v3.py`**, que usa las rutas y el modelo vigentes.
 | B (cambió la lateral der.) | 1.30 cm | 5.01 cm |
 | **C (no cambió nada)** | 1.76 cm | **10.76 cm** ← el modelo, no el FOV |
 
+**01-dic, aislado:** `visibilidad.py` ahora fija el modelo del 05-nov (entre ejes 1.562 en la verdad y en el EKF,
+`WB_V1`) y se corrió dos veces. **Control** con la segunda cámara a 54.3° (`TATA_FOV_SEGUNDA=54.3`): **reproduce el
+05-nov número por número** (A2 hasta 3 bahías, 2.24 / 2.71 / 3.85 cm a 1 / 2 / 3 bahías; sin marcas 40.26 cm). Con
+**42.6°** (el `visibilidad_resultados.json` y las figuras de ahora):
+
+| Error al llegar, máx (cm) a 1 / 2 / 3 bahías | 05-nov (dos C920) | 42.6° | Máximo espaciado que cumple ±4.5 cm |
+|---|---|---|---|
+| **A2** (lateral + trasera diagonal) | 2.24 / 2.71 / 3.85 | **2.06 / 3.31 / 3.75** | **3 bahías, igual** |
+| A (lateral + trasera recta) | 2.34 / 3.99 / 5.70 | 2.41 / 3.34 / 4.94 | 2, igual |
+| B (dos laterales) | 1.89 / 2.30 / 4.73 | 1.37 / 2.14 / 5.99 | 2, igual |
+| C y D (no cambian de cámara) | — | idénticos al 05-nov | control: tienen que dar igual, y dan igual |
+
+**El FOV de la segunda cámara no cambia el espaciado de ningún montaje.** Lo que empeoraba el 30-nov era el modelo
+mezclado, no el FOV.
+
 ### Segunda cámara («trasera») — 30-nov-2026, en maquinon (Windows)
 
 Webcam USB 1080p que Windows llama **«GENERAL WEBCAM»** (USB `1B3F:2247`, Generalplus; sin marca visible), índice 1
