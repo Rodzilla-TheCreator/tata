@@ -26,7 +26,13 @@ sys.path.insert(0, AQUI)
 sys.path.insert(0, os.path.join(os.path.dirname(AQUI), 'analisis'))
 import bahias as B                                                          # noqa: E402
 from ekf import EKF, ColocacionMarcas, R_pose, envolver, marca_vista_desde, pose_desde_marca  # noqa: E402
-from odometria import avanzar                                               # noqa: E402
+from odometria import WB_SERIE, avanzar                                     # noqa: E402
+
+# 01-dic: este análisis es del 05-nov y sus rutas (rutas_densas*.json) se planearon con el entre ejes de serie,
+# 1.562. Desde el 24-nov odometria.WB es 1.688: sin fijarlo, la «verdad» se sale de la ruta planeada y el EKF
+# corre con otro modelo, y los resultados empeoran por eso y no por lo que se esté probando (el montaje C,
+# sin cámaras cambiadas, pasó de 1.8 a 10.8 cm). Se fija el modelo del 05-nov
+WB_V1 = WB_SERIE
 
 for _f in (sys.stdout, sys.stderr):
     try:
@@ -75,7 +81,7 @@ class Camara:
 
 # FOV de la SEGUNDA cámara (la que va atrás, o la lateral derecha en B): «GENERAL WEBCAM» 1080p, calibrada el 30-nov
 # en maquinon a 640x480 (percepcion/calib_trasera_640x480.npz). Antes del 30-nov se suponía otra C920 (54.3°).
-FOV_SEGUNDA = 42.6
+FOV_SEGUNDA = float(os.environ.get('TATA_FOV_SEGUNDA', 42.6))   # la variable de entorno, solo para el control
 X_CAPO = -0.75                  # SUPUESTO: a media capota
 Y_CAPO = 1.065 / 2             # costado de la capota (W_CAPO / 2)
 def montajes(xpiv=B.XPIV):
@@ -219,7 +225,7 @@ def trayectoria(ruta, dmax):
                 v = max(0.02, (vb[i] + vb[i + 1]) / 2)
                 dt = ds / v
                 d = fr * dmax
-                pose = avanzar(pose, sg * v, d, dt)
+                pose = avanzar(pose, sg * v, d, dt, wb=WB_V1)
                 t += dt
                 T.append(t); DTS.append(dt); POS.append(pose); V.append(sg * v); D.append(d)
                 PARTE.append(parte); CARGA.append(carg)
@@ -311,7 +317,7 @@ def correr_ekf(tr, camaras, M, semilla, activa=None, **kw):
               for m in M}
     p0 = tr['pose'][0]
     pose0 = p0 + rng.normal(0, [0.05, 0.05, math.radians(1.0)])
-    f = EKF(pose0, np.diag([0.10 ** 2, 0.10 ** 2, math.radians(3) ** 2]))
+    f = EKF(pose0, np.diag([0.10 ** 2, 0.10 ** 2, math.radians(3) ** 2]), wb=WB_V1)
     coloc = ColocacionMarcas(SIG_COLOCACION)
     errores, llegadas = [], set(tr['llegadas'])
     cuadros = set(tr['cuadros'].tolist())
