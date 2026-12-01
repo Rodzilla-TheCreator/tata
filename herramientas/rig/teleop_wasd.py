@@ -10,7 +10,7 @@
   Todo menos A/D vuelve a 0 al soltar. ESPACIO = PARAR (todo a 0, timón quieto). Sin foco = todo a 0.
   M       MARCA (24-nov): deja «>>> MARCA n» en el log y pone en cero la pose de la odometría en vivo (el giro, el
           avance y cuánto se movió el medio del eje de carga desde la marca: percepcion/odometria.py, motriz corrida)
-  Botones de rueda: la recta del modelo (+1.2), tope corto, tope largo y la receta del giro (analisis/giro_opciones.py).
+  Botones de rueda: la recta (RECTA, -1.3 en el MT 122), tope corto, tope largo y la receta del giro (analisis/giro_opciones.py).
   Para la prueba de giros con tiza: campo/giros_odometria/LEEME.md.
   NO reemplaza al pedal: levantar el pie es el paro.
   Arranque: llave en OFF → «ARMAR» → subir la llave → esperar «OPERACIONAL».
@@ -30,6 +30,9 @@ import serial
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "percepcion"))
 from odometria import CENTRO_184, GRADOS_184, LADO_MOTRIZ, avanzar_rueda   # noqa: E402
+# La recta de la rueda (ang del ESP = 0x184 / 100). MT 122, 01-dic, con tiza: -1.3 (+-0.3). MT 118 (23-nov): +1.20 a ojo,
+# que es el CENTRO_184 de odometria.py. Si se cambia de equipo, se cambia acá.
+RECTA = -1.30
 
 PUERTO = sys.argv[1] if len(sys.argv) > 1 else "COM6"
 ANG_MIN, ANG_MAX = -100.0, 78.0
@@ -119,7 +122,7 @@ class Ventana:
         self.wUnas = tk.BooleanVar(value=True)
         tk.Checkbutton(g, text="W = hacia las uñas", variable=self.wUnas, bg="#1e2228", fg="white",
                        selectcolor="#1e2228", activebackground="#1e2228", takefocus=0).pack(side="left")
-        tk.Button(g, text="rueda recta (0°)", command=lambda: self.ponerObj(0.0), takefocus=0).pack(side="left", padx=8)
+        tk.Button(g, text="rueda recta (%+.1f°)" % RECTA, command=lambda: self.ponerObj(RECTA), takefocus=0).pack(side="left", padx=8)
         tk.Button(g, text="invertir timón", command=lambda: mandar("S"), takefocus=0).pack(side="left")
         tk.Button(g, text="odometría a 0", command=lambda: mandar("Z"), takefocus=0).pack(side="left", padx=8)
         self.lOdo = tk.Label(g, text="distancia —", fg="#4fc3f7", bg="#1e2228", font=("Consolas", 16, "bold"))
@@ -127,8 +130,9 @@ class Ventana:
         # 24-nov: la rueda a los ángulos de las pruebas de giro (en unidades del 0x184 / 100: el centro es +1.2)
         h = tk.Frame(r, bg="#1e2228"); h.pack(fill="x", padx=10, pady=2)
         tk.Label(h, text="rueda a:", fg="#9aa4b1", bg="#1e2228").pack(side="left")
-        for txt, a in (("+1.2 recta del modelo", 1.2), ("+78 tope corto", 78.0), ("−100 tope largo", -100.0), ("receta −95.4 (δ −96.6)", -95.4),
-                       ("receta +76.1 (δ +74.9)", 76.1), ("+30 arco", 30.0)):
+        # las recetas son δ (desde la recta) de analisis/giro_opciones.py; el botón manda ang = RECTA + δ
+        for txt, a in (("%+.1f recta MT 122" % RECTA, RECTA), ("+78 tope corto", 78.0), ("−100 tope largo", -100.0),
+                       ("receta δ −96.6", RECTA - 96.6), ("receta δ +74.9", RECTA + 74.9), ("δ +30 arco", RECTA + 30.0)):
             tk.Button(h, text=txt, command=lambda a=a: self.ponerObj(a), takefocus=0).pack(side="left", padx=3)
         tk.Button(h, text="MARCA (M)", bg="#6a1b9a", fg="white", command=self.marca, takefocus=0).pack(side="left", padx=12)
         self.lPose = tk.Label(r, text="desde la marca —", fg="#ce93d8", bg="#1e2228", font=("Consolas", 14, "bold"))
@@ -213,7 +217,7 @@ class Ventana:
             ds = dist - self.dist_ant
             if abs(ds) < 0.5:                                   # «odometría a 0» en el ESP: se salta
                 a = 0.5 * (ang + self.ang_ant)
-                d = LADO_MOTRIZ * math.radians(a - CENTRO_184 * GRADOS_184)
+                d = LADO_MOTRIZ * math.radians(a - RECTA)
                 self.pose = avanzar_rueda(self.pose, ds, d, 1.0)
         self.dist_ant, self.ang_ant = dist, ang
         x, y, th = self.pose
