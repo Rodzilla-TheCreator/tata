@@ -104,3 +104,14 @@ corrigió en el camino (ang −2.8…+2.8).
   escala NUEVA** (a 0.14 m/s daba 1.00). Sospechosos: el `0x188` no lineal arriba de ~0.35 m/s (el 23-nov se vio lineal
   hasta 0.35), patinaje de la motriz al arrancar o frenar fuerte. Sin confirmar.
 - Recta del `0x184` según la tiza (si los lados están bien): −1.07°. No se toma hasta que cierre.
+
+**Corrección (01-dic, misma corrida):** decía «la tiza no cierra, una medida está corrida 3–4 cm» → **es: cierra.** maje
+confirmó las medidas. Ajustando las cuatro largas con los anchos en 120, el residuo es **0.3 cm** (sacando cualquiera,
+las otras tres la predicen a 1.4 cm). Qué lo tumbó: el argumento «diagonales iguales = sin giro» es falso, porque un
+giro con corrimiento lateral también deja las diagonales iguales. El «cierre 3.6 cm» de `odometria_log.py` no coincide
+con este ajuste (la pose sí: −4.6°, eje +309.5 / −12.3): revisar cómo calcula el cierre.
+
+- **El equipo giró −4.5° (a la derecha)** y el medio del eje se corrió **12.3 cm a la derecha** en 3.09 m; la
+  odometría creyó 0°. Con la rueda en +1.25° de media, eso pide la **recta del `0x184` en −1.07°** (no en +1.20): la
+  rueda iba 2.3° a la izquierda de la recta real. El modelo lo reproduce solo: −4.25° y −12.1 cm.
+- Pendiente el control: una recta con `--recta -1.07`, con tortuga, tiene que terminar con I1-I2 ≈ D1-D2.
