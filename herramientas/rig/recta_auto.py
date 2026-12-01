@@ -161,7 +161,8 @@ if T.get("arm") != "1":
 print("  Esperando can=OPERACIONAL ...")
 while T.get("can") != "OPERACIONAL":
     latir(0, "-", 0.5)
-print("  CAN OPERACIONAL.")
+print("  CAN OPERACIONAL. Espero 8 s a que despierte la dirección (01-dic: tardó ~5 s después de la llave) ...")
+latir(0, "-", 8.0)
 
 # ---- 2. rueda recta, con el equipo quieto ----
 print("  Poniendo la rueda recta (ang %s) con el equipo quieto ..." % RECTA)
@@ -169,7 +170,7 @@ quieto_desde = [None]
 
 
 def recta():
-    if abs(f("ang", 99) - a.recta) < 0.5:
+    if abs(f("ang", 99) - a.recta) < 0.8:        # la banda del ESP es 0.5; con 0.5 justo quedaba empujando en el borde
         quieto_desde[0] = quieto_desde[0] or time.time()
         return time.time() - quieto_desde[0] > 1.0
     quieto_desde[0] = None

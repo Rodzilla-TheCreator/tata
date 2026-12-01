@@ -52,7 +52,9 @@ const float ESCALA_VEL = 7.30e-4f;
 float vel = 0, dist = 0, recorrido = 0;  // m/s, m con signo, m sin signo
 uint32_t tVel = 0;
 const float ANG_MIN = -100.0f, ANG_MAX = 78.0f, BANDA = 0.5f, KP = 30.0f, RATE_MAX = 180.0f, RATE_MIN = 25.0f;
-const uint32_t SIN184_MS = 300, SIGNO_MS = 400, STALL_MS = 1500;
+const uint32_t SIN184_MS = 300, SIGNO_MS = 600, STALL_MS = 2000, ARRANQUE_MS = 400;   // 01-dic: SIGNO 400->600, STALL 1500->2000
+const float AVANCE_MIN = 0.3f, SIGNO_GRADOS = 2.0f;                                  // 01-dic: 1° -> 2° (la inercia pasaba 1.8°)
+uint32_t tMov = 0; float angMov = 0;                                                 // último avance de la rueda
 float theta = 0, gps = 0, obj = 0, ang = NAN, angEmpuje = 0;
 int signo = +1;                        // placa soldada (01-dic): +1. Protoboard 23-nov era -1 (verde/café cruzados entre las dos)
 bool hayObj = false;
@@ -222,13 +224,18 @@ void loop() {
       if (fabsf(pedido) < RATE_MIN) pedido = pedido > 0 ? RATE_MIN : -RATE_MIN;
       estTim = "YENDO";
       int dir = pedido > 0 ? 1 : -1;
-      if (dir != dirEmpuje) { dirEmpuje = dir; tEmpuje = ahora; angEmpuje = ang; }
+      if (dir != dirEmpuje) { dirEmpuje = dir; tEmpuje = ahora; angEmpuje = ang; tMov = ahora; angMov = ang; }
+      // 01-dic: la rueda TARDA EN ARRANCAR (se oye el motor). Si el volante sigue girando mientras tanto, node 4 hace
+      // después todo lo acumulado de golpe (13:22:04: de 0.7° a 39.8° con el volante ya yendo al revés).
+      // Anti-acumulación: se empuja hasta ARRANQUE_MS sin avance; después el volante se queda QUIETO (ESPERA) hasta
+      // que la rueda avance AVANCE_MIN. El avance se cuenta desde el punto más atrasado (la rueda puede seguir un poco
+      // para el lado anterior por la inercia antes de arrancar para este).
+      if ((ang - angMov) * dir < 0) angMov = ang;
+      else if ((ang - angMov) * dir >= AVANCE_MIN) { tMov = ahora; angMov = ang; }
       float avance = (ang - angEmpuje) * dirEmpuje;
-      if (ahora - tEmpuje > SIGNO_MS && avance < -1.0f) { pararTimon("SENTIDO AL REVES (S invierte)", "SIGNO_MAL"); pedido = 0; }
-      else if (ahora - tEmpuje > STALL_MS) {
-        if (fabsf(avance) < 0.3f) { pararTimon("SIN RESPUESTA", "SIN_RESP"); pedido = 0; }
-        else { tEmpuje = ahora; angEmpuje = ang; }
-      }
+      if (ahora - tEmpuje > SIGNO_MS && avance < -SIGNO_GRADOS) { pararTimon("SENTIDO AL REVES (S invierte)", "SIGNO_MAL"); pedido = 0; }
+      else if (ahora - tMov > STALL_MS) { pararTimon("SIN RESPUESTA", "SIN_RESP"); pedido = 0; }
+      else if (ahora - tMov > ARRANQUE_MS) { pedido = 0; estTim = "ESPERA"; }
     }
   }
   gps = pedido * signo;
