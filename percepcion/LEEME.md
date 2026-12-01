@@ -175,7 +175,10 @@ cualquier máquina nueva antes de correr nada de esta carpeta.
 | 1 | 15 | 3.873 px | **malo** — poca variedad de pose, `cx` corrido 75 px del centro esperado |
 | 2 | 15 | 0.724 px | aceptable (no <0.5 ideal, pero `fx≈fy` 623.4/623.5 y `cx,cy` cerca del centro) |
 
-`calib.npz` final: fx 623.4 · fy 623.5 · cx 349.1 · cy 252.4 · FOV horizontal 54.3°. La primera
+`calib.npz` final: fx 623.4 · fy 623.5 · cx 349.1 · cy 252.4 · FOV horizontal 54.3°.
+Versionado como **`percepcion/calib_c920_640x480.npz`** (01-dic; antes vivía solo en superspeed, `calib.npz` está en
+`.gitignore`). Imagen 640×480; `dist_coeffs` (k1 k2 p1 p2 k3) = 0.04548 −0.21139 −0.00164 0.00065 0.20523.
+Uso: `python detector_aruco.py --calib calib_c920_640x480.npz`. La primera
 corrida se repitió variando más la distancia, la inclinación (~30-45°) y cubriendo las cuatro
 esquinas del cuadro — ahí bajó el RMS.
 
