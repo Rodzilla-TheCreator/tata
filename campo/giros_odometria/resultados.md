@@ -92,3 +92,15 @@ corrigió en el camino (ang −2.8…+2.8).
   Logs de antes de esta hora llevan 7.30e-4 (`dist` ~10 % alto); de acá en adelante, la escala de este equipo.
   Ojo: `odometria_log.py` imprime su «escala de la marcha» contra el 7.30e-4 de `odometria.py`, pero lee el `dist`
   del ESP: desde ahora el k que da es relativo a 6.61e-4.
+
+### 01-dic 14:14 · recta con tiza en I y D (`recta_auto_20261201-141404.log`, ESP con 6.61e-4)
+
+- Fue a **0.40 m/s** (las corridas anteriores, 0.14). Cortó a x = 3.075 a 0.38 m/s y **frenó 29 cm** (odometría 3.361).
+  El culo quedó a ~3.15–3.16 de la línea de 0 (maje).
+- Tiza (cm): I1-D1 120 · I2-D2 120 · I1-I2 314.5 · D1-D2 305 · I1-D2 331.5 · D1-I2 331.5. **Cierre 3.6 cm**: con los
+  anchos y las diagonales iguales, I1-I2 y D1-D2 tendrían que ser iguales. Una de las cuatro largas está corrida 3–4 cm.
+  Los lados dicen giro −4.5° (a la derecha); las diagonales iguales dicen sin giro. No se sabe cuál. Volver a medir.
+- Avance del eje con cualquiera de las dos lecturas: ~3.09–3.10 m contra 3.361 del log → **tiza / log ≈ 0.93 con la
+  escala NUEVA** (a 0.14 m/s daba 1.00). Sospechosos: el `0x188` no lineal arriba de ~0.35 m/s (el 23-nov se vio lineal
+  hasta 0.35), patinaje de la motriz al arrancar o frenar fuerte. Sin confirmar.
+- Recta del `0x184` según la tiza (si los lados están bien): −1.07°. No se toma hasta que cierre.
