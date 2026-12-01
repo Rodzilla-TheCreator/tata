@@ -58,7 +58,7 @@ const uint32_t WDOG_MS = 300, SIN184_MS = 300, SIGNO_MS = 400, STALL_MS = 1500;
 float theta = 0;                     // rad, posición del volante emulado
 float gps = 0;                       // grados/s del volante que se están aplicando
 float kp = KP_INI, rateMax = RATE_MAX_INI;
-int signo = -1;                      // medido 23-nov: volante + -> rueda - (con +1 las dos pruebas fueron al reves)
+int signo = +1;                      // placa soldada (01-dic): +1. Protoboard 23-nov era -1 (volante + -> rueda -)
 bool hayObj = false, manual = false;
 float obj = 0, manualGps = 0;
 float ang = NAN;                     // grados de rueda (0x184)

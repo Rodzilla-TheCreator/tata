@@ -54,7 +54,7 @@ uint32_t tVel = 0;
 const float ANG_MIN = -100.0f, ANG_MAX = 78.0f, BANDA = 0.5f, KP = 30.0f, RATE_MAX = 180.0f, RATE_MIN = 25.0f;
 const uint32_t SIN184_MS = 300, SIGNO_MS = 400, STALL_MS = 1500;
 float theta = 0, gps = 0, obj = 0, ang = NAN, angEmpuje = 0;
-int signo = -1;                        // medido 23-nov
+int signo = +1;                        // placa soldada (01-dic): +1. Protoboard 23-nov era -1 (verde/café cruzados entre las dos)
 bool hayObj = false;
 int dirEmpuje = 0;
 uint32_t tAng = 0, n184 = 0, hz184 = 0, tHz = 0, tEmpuje = 0;
