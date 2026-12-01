@@ -28,6 +28,7 @@ calibrar con un tablero de ajedrez y pasar el .npz). Ver LEEME.md.
 Requiere:  pip install opencv-contrib-python numpy   (OpenCV >= 4.7)
 """
 import argparse
+import datetime as dt
 import sys
 import time
 
@@ -105,7 +106,9 @@ def main():
 
     logf = open(a.log, "w") if a.log else None
     if logf:
-        logf.write("t,id,dist_m,lateral_m,yaw_deg,reproj_px\n")
+        # hora = el reloj de la compu (HH:MM:SS.mmm), el mismo formato que el log de teleop_wasd.py: si corren en
+        # la misma compu, las marcas y la odometría se juntan por hora (01-dic)
+        logf.write("hora,t,id,dist_m,lateral_m,yaw_deg,reproj_px\n")
 
     print(f"Camara {a.camara}  {w}x{h} · marca {a.marca * 100:.0f} cm · {a.diccionario} · {fuente}")
     print("q = salir · s = guardar cuadro")
@@ -136,7 +139,7 @@ def main():
                 cv2.putText(frame, f"id{i} {dist_m:.2f}m lat{lateral:+.2f} yaw{yaw:+.0f} e{reproj:.1f}px",
                             (px[0], px[1] - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
                 if logf:
-                    logf.write(f"{time.time() - t0:.3f},{i},{dist_m:.4f},{lateral:.4f},{yaw:.2f},{reproj:.2f}\n")
+                    logf.write(f"{dt.datetime.now().strftime('%H:%M:%S.%f')[:-3]},{time.time() - t0:.3f},{i},{dist_m:.4f},{lateral:.4f},{yaw:.2f},{reproj:.2f}\n")
         n += 1
         fps = n / (time.time() - t0 + 1e-9)
         cv2.putText(frame, f"{fuente} · {fps:.0f} fps · q sale", (10, h - 12),
