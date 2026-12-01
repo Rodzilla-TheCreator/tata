@@ -18,7 +18,7 @@ campo/giros_odometria/LEEME.md): tiza al principio y al final, y comparar con la
 
 El operador va PARADO EN EL PEDAL: el pedal es el paro. Este script además para (marcha 0) si:
   Enter · llega a los metros · se desvía más de 30 cm o 10° · la rueda se va más de 14° de la recta · el timón
-  reporta falla · se corta el ESP (sin línea T 0.5 s) · el CAN deja de estar OPERACIONAL · 4 s sin moverse · 40 s.
+  reporta falla · se corta el ESP (sin línea T 0.5 s) · el CAN deja de estar OPERACIONAL · 8 s sin moverse · 40 s.
 Si el script muere, el watchdog del ESP pone el 0x182 en cero a los 200 ms.
 
 Marcha + = hacia las uñas (como la W de la ventana). --atras = opuesto a las uñas.
@@ -229,8 +229,8 @@ while True:
         motivo = "sin líneas del ESP"
     elif T.get("can") != "OPERACIONAL":
         motivo = "CAN %s" % T.get("can")
-    elif t_mov is None and time.time() - t_ini > 4:
-        motivo = "4 s sin moverse (¿pedal?)"
+    elif t_mov is None and time.time() - t_ini > 8:      # 23-nov: de la orden a moverse tardaba 1.7–2.0 s
+        motivo = "8 s sin moverse (¿pedal?)"
     elif time.time() - t_ini > 40:
         motivo = "40 s"
     if motivo:
