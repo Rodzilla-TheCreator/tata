@@ -1,0 +1,354 @@
+# recta_auto {'puerto': 'COM6', 'metros': 3.0, 'marcha': 100, 'atras': False, 'recta': -1.07, 'k1': 1.0, 'k2': 2.0, 'max_delta': 10.0, 'escala': 1.0, 'culo': 1.93}
+15:04:18.600 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:18.600 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:18.808 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:18.843 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:19.046 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:19.046 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:19.197 X
+15:04:19.254 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:19.254 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:19.254 EV SILENCIO: LISTEN_ONLY, no transmitimos nada ('A' para rearmar)
+15:04:19.460 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:19.460 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:19.537 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:19.588 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:19.639 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:19.667 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:19.667 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:19.690 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:19.741 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:19.792 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:19.843 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:19.875 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:19.875 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:19.894 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:19.945 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:19.996 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.047 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:20.084 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:20.084 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:20.084 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:20.098 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.149 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.200 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.251 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:20.291 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:20.291 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:20.301 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.352 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.403 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.454 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:20.498 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:20.498 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:20.504 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.556 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.606 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.665 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:20.704 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:20.704 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:20.716 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.767 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.818 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.869 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:20.910 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:20.910 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:20.920 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:20.971 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.022 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.073 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:21.118 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:21.118 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:21.124 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.175 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.226 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.277 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:21.324 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:21.324 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:21.328 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.378 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.430 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.481 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:21.532 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:21.532 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:21.532 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.583 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.634 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.685 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.736 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:21.739 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:21.739 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:21.787 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.838 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.889 A
+>>> 15:04:21.889 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:21.941 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:21.947 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:21.982 T can=SIN_BOOT arm=0 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:21.982 EV ARMADO (modo normal, esperando el bus)
+>>> 15:04:21.992 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.043 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.094 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.145 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:22.187 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:22.187 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:22.187 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:22.196 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.247 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.298 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.349 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:22.395 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:22.395 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:22.400 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.451 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.502 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.553 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:22.603 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:22.603 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:22.604 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.655 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.706 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.757 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.809 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:22.811 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:22.811 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:22.860 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.911 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:22.962 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.012 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:23.020 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:23.020 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:23.063 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.114 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.165 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.216 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:23.229 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:23.229 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:23.267 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.318 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.399 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:23.437 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:23.437 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:23.450 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.501 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.551 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.602 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:23.643 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:23.643 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:23.653 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.704 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.755 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.806 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:23.850 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:23.850 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:23.857 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.908 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:23.959 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.010 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:24.058 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:24.058 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:24.061 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.112 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.163 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.214 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:24.265 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:24.265 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:24.265 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:24.317 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.368 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.419 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.470 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:24.474 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:24.474 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:24.521 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.573 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.624 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.675 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:24.681 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:24.681 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:24.726 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.777 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.828 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.879 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:24.889 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:24.889 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:24.889 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:24.930 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:24.982 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.032 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.083 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:25.096 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:25.096 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:25.134 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.185 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.236 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.287 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:25.303 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:25.303 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:25.338 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.389 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.440 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.491 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:25.510 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:25.510 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:25.542 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.593 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.643 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.694 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:25.718 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:25.718 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:25.745 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.796 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.847 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:25.898 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:25.926 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:25.926 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:25.949 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.000 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.050 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.101 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:26.133 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:26.133 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:26.152 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.203 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.254 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.305 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:26.341 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:26.341 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:26.356 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.407 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.458 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.509 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:26.550 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:26.550 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:26.560 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.611 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.662 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.713 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:26.757 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:26.757 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:26.764 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.815 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.866 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:26.917 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:26.965 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:26.965 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:26.968 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.018 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.069 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.120 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.171 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:27.172 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:27.172 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:27.222 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.272 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.323 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.374 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:27.379 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:27.379 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:27.425 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.485 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.536 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.587 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:27.588 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:27.588 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:27.588 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:27.637 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.688 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.738 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.789 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:27.794 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:27.794 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:27.840 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.891 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.941 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:27.992 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:28.000 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:28.000 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:28.043 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.094 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.145 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.196 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:28.205 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:28.205 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:28.246 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.297 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.347 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.398 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:28.410 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:28.410 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:28.449 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.500 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.550 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.601 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:28.616 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:28.616 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:28.652 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.703 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.754 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.805 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:28.821 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:28.821 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:28.855 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.906 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:28.957 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.007 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:29.028 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:29.028 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:29.058 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.109 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.160 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.211 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:29.236 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:29.236 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:29.261 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.312 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.363 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.414 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:29.445 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:29.445 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:29.465 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.516 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.567 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.618 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:29.654 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:29.654 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:29.669 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.721 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.772 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.823 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:29.862 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:29.862 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:29.874 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.925 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:29.977 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.027 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:30.069 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:30.069 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:30.078 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.129 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.180 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.231 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:30.276 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:30.276 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:30.282 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.333 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.384 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.435 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:30.483 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:30.483 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:30.486 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.537 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.588 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.638 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:30.688 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:30.688 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:30.688 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:30.689 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.739 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.790 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.841 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 15:04:30.892 L m=0 y=0 p=0 b=0 h=0 r=-
+15:04:30.894 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+15:04:30.894 T can=SIN_BOOT arm=1 m=0 x182=0000000000000000 ang=0.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=0 tec=0 rec=0 bus=ok
+>>> 15:04:30.943 L m=0 y=0 p=0 b=0 h=0 r=-

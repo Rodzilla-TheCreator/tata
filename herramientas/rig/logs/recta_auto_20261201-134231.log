@@ -1,0 +1,279 @@
+# recta_auto {'puerto': 'COMX', 'metros': 1.0, 'marcha': 100, 'atras': False, 'recta': 1.2, 'k1': 1.0, 'k2': 2.0, 'max_delta': 10.0, 'culo': 1.93}
+13:42:31.351 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+13:42:31.453 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+13:42:31.556 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+13:42:31.657 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+13:42:31.762 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+13:42:31.865 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:31.950 Z
+>>> 13:42:31.950 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:31.968 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.001 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.052 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.071 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.103 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.153 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.155 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.204 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.255 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.258 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.306 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.357 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.361 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.409 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.460 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.464 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.511 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.562 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.566 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.612 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.663 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.669 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.714 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.765 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.773 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.822 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.872 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.875 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:32.924 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:32.975 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:32.978 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.027 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.062 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.078 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.128 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.165 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.179 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.230 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.268 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.281 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.331 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.371 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.382 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.433 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.477 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.484 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.535 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.580 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.586 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.636 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.683 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.687 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.738 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.766 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.788 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.839 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.868 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.889 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:33.940 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:33.972 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:33.991 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.042 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.075 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.093 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.178 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.178 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.229 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.280 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.280 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.331 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.382 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.384 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.433 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.467 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.484 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.535 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.570 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.585 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.636 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.674 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.688 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.739 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.778 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.790 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.840 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.882 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.892 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:34.942 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:34.986 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:34.993 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.044 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.089 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.094 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.145 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.172 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.196 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.247 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.278 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.298 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.349 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.382 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.400 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.451 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.486 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.539 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.590 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.591 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.641 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.691 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.695 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.742 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.779 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.792 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.843 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.881 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.893 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:35.944 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:35.985 T can=OPERACIONAL arm=1 m=0 x182=0 ang=3.00 obj=- gps=0 tim=QUIETO vel=0.000 dist=0.000 camino=0.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:35.995 ARRANCA metros=1.00 marcha=100 recta=1.20 k1=1.00 k2=2.00
+>>> 13:42:35.995 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:35.995 x=0.000 y=0.000 th=0.00 dcmd=0.00
+>>> 13:42:36.046 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.046 x=0.000 y=0.000 th=0.00 dcmd=0.00
+13:42:36.088 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.30 obj=- gps=0 tim=QUIETO vel=0.250 dist=0.025 camino=0.025 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.097 L m=100 y=0 p=0 b=0 h=0 r=1.19
+POSE 13:42:36.097 x=0.025 y=-0.000 th=-0.00 dcmd=-0.01
+>>> 13:42:36.148 L m=100 y=0 p=0 b=0 h=0 r=1.19
+POSE 13:42:36.148 x=0.025 y=-0.000 th=-0.00 dcmd=-0.01
+13:42:36.195 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.19 obj=- gps=0 tim=QUIETO vel=0.375 dist=0.062 camino=0.062 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.199 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.199 x=0.062 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:36.249 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.249 x=0.062 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:36.297 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.438 dist=0.106 camino=0.106 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.300 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.300 x=0.106 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:36.351 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.351 x=0.106 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:36.401 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.469 dist=0.153 camino=0.153 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.403 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.403 x=0.153 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:36.453 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.453 x=0.153 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:36.484 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.484 dist=0.202 camino=0.202 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.504 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.504 x=0.202 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:36.556 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.556 x=0.202 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:36.587 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.492 dist=0.251 camino=0.251 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.606 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.606 x=0.251 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:36.658 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.658 x=0.251 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:36.691 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.496 dist=0.300 camino=0.300 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.709 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.709 x=0.300 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:36.759 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.759 x=0.300 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:36.800 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.498 dist=0.350 camino=0.350 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.810 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.810 x=0.350 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:36.861 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:36.861 x=0.350 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:36.905 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.499 dist=0.400 camino=0.400 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:36.912 L m=100 y=0 p=0 b=0 h=0 r=1.19
+POSE 13:42:36.912 x=0.400 y=-0.000 th=-0.00 dcmd=-0.01
+>>> 13:42:36.963 L m=100 y=0 p=0 b=0 h=0 r=1.19
+POSE 13:42:36.963 x=0.400 y=-0.000 th=-0.00 dcmd=-0.01
+13:42:37.007 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.19 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.450 camino=0.450 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.013 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.013 x=0.450 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.064 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.064 x=0.450 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.089 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.500 camino=0.500 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.115 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.115 x=0.500 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.166 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.166 x=0.500 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.193 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.550 camino=0.550 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.218 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.218 x=0.550 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.269 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.269 x=0.550 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.296 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.600 camino=0.600 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.320 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.320 x=0.600 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.371 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.371 x=0.600 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.400 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.650 camino=0.650 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.422 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.422 x=0.650 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.473 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.473 x=0.650 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.503 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.700 camino=0.700 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.524 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.524 x=0.700 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.575 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.575 x=0.700 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.607 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.750 camino=0.750 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.625 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.625 x=0.750 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.676 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.676 x=0.750 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.710 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.800 camino=0.800 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.727 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.727 x=0.800 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.778 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.778 x=0.800 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.813 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.850 camino=0.850 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.829 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.829 x=0.850 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.881 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.881 x=0.850 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.896 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.900 camino=0.900 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:37.932 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.932 x=0.900 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:37.983 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:37.983 x=0.900 y=-0.000 th=-0.00 dcmd=-0.00
+13:42:37.999 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=0.950 camino=0.950 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.034 L m=100 y=0 p=0 b=0 h=0 r=1.19
+POSE 13:42:38.034 x=0.950 y=-0.000 th=-0.00 dcmd=-0.01
+>>> 13:42:38.085 L m=100 y=0 p=0 b=0 h=0 r=1.19
+POSE 13:42:38.085 x=0.950 y=-0.000 th=-0.00 dcmd=-0.01
+13:42:38.101 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.19 obj=- gps=0 tim=QUIETO vel=0.500 dist=1.000 camino=1.000 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.135 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:38.135 x=1.000 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:38.186 L m=100 y=0 p=0 b=0 h=0 r=1.20
+13:42:38.205 T can=OPERACIONAL arm=1 m=100 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.500 dist=1.050 camino=1.050 hz184=50 tec=0 rec=0 bus=ok
+POSE 13:42:38.224 x=1.000 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:38.275 L m=100 y=0 p=0 b=0 h=0 r=1.20
+POSE 13:42:38.275 x=1.050 y=-0.000 th=-0.00 dcmd=-0.00
+>>> 13:42:38.275 PARA (llegó a x = 1.050 m) x=1.050 vel=0.500
+>>> 13:42:38.275 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:38.307 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.250 dist=1.075 camino=1.075 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.326 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:38.377 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:38.410 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.125 dist=1.088 camino=1.088 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.427 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:38.478 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:38.514 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.062 dist=1.094 camino=1.094 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.529 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:38.580 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:38.616 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.031 dist=1.097 camino=1.097 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.631 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:38.681 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:38.699 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.016 dist=1.098 camino=1.098 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.732 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:38.783 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:38.803 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.008 dist=1.099 camino=1.099 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.834 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:38.885 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:38.907 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.004 dist=1.100 camino=1.100 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:38.936 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:38.936 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:38.986 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:39.010 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.002 dist=1.100 camino=1.100 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:39.037 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:39.088 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:39.113 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.000 dist=1.100 camino=1.100 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:39.139 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:39.190 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:39.219 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.000 dist=1.100 camino=1.100 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:39.240 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:39.291 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:39.302 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.000 dist=1.100 camino=1.100 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:39.342 L m=0 y=0 p=0 b=0 h=0 r=-
+>>> 13:42:39.393 L m=0 y=0 p=0 b=0 h=0 r=-
+13:42:39.406 T can=OPERACIONAL arm=1 m=0 x182=0 ang=1.20 obj=- gps=0 tim=QUIETO vel=0.000 dist=1.100 camino=1.100 hz184=50 tec=0 rec=0 bus=ok
+>>> 13:42:39.444 FIN x=1.100 y=-0.000 th=-0.00 culo_x=1.100 culo_y=0.000 camino=1.100
+>>> 13:42:39.444 L m=0 y=0 p=0 b=0 h=0 r=-

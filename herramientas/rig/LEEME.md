@@ -91,3 +91,9 @@ del TJA va directo a VIA).
 - `odometria_log.py`: los tramos entre MARCAs de un log del teleop, lo que da la tiza (seis distancias), la comparación
   de las dos y lo que ajusta (recta del `0x184`, escala de la marcha, `e`). `--objetivo` dice dónde deberían caer las
   marcas antes de mover el equipo. `--prueba` se prueba con controles. Protocolo: `campo/giros_odometria/LEEME.md`.
+
+## 01-dic · MT 122: recta con odometría y calibración
+
+`recta_auto.py` (recta automática que corrige con la odometría); `teleop_wasd.py` ya no desarma al cerrar (se alterna
+con `recta_auto.py` sin ciclar la llave) y su rueda recta es −1.3 (`RECTA`, MT 122). El firmware tiene signo +1 (placa
+soldada), escala 6.61e-4 (MT 122) y anti-acumulación del timón. Todo en `campo/2026-12-01/resultados.md`.

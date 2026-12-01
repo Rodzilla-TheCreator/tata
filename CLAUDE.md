@@ -67,6 +67,8 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   **◐ 01-dic, en el MT 122 (el 23-nov fue el MT 118):** T1 hecha con `herramientas/rig/recta_auto.py` (recta con
   corrección por odometría): escala del `0x188` **6.61e-4** (no 7.30e-4) y recta del `0x184` en **−1.3°** (no +1.20); con
   eso 3 m terminan con < 1° de giro. Faltan T2–T6 (los giros). Detalle en `campo/giros_odometria/resultados.md`.
+  **02-dic, mismo MT 122: T2 primero** (tope corto +78, W hasta −90° en la ventana del teleop, M antes y después,
+  tiza I/D y seis distancias), después T3. Resumen del 01-dic: `campo/2026-12-01/resultados.md`.
 
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
@@ -81,7 +83,7 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
 
 Al terminar cada una: esta sección con «✔» y una línea de resultado, commit + push a `main`.
 
-## ✔ Hecha (23-nov-2026) — diagnóstico de tramas en el equipo funcional
+## ✔ Hecha (23-nov-2026) — diagnóstico de tramas en el equipo funcional (MT 118)
 
 **Resultado (`campo/2026-11-23/resultados.md`):** 33 pasos grabados y descifrados (joystick Y = elevación, X =
 marcha; testigo del pedal `207` b0); odometría con escala (velocidad `188` × 7.30e-4 m/s, confirmada 3.443 contra
@@ -130,6 +132,11 @@ de la ficha; vacío gira sin retranqueo, cargado con ≥ 1 cm, margen 7 / 5 cm.
 > **23-nov-2026 · TELEOP POR TECLADO.** Un ESP (`herramientas/rig/teleop_wasd.ino` + `teleop_wasd.py`): marcha,
 > uñas, pantógrafo, desplazador e inclinación por el nodo 2 falso, y el **timón con lazo cerrado** sobre el ángulo
 > real de la rueda (`0x184`). maje en el pedal real, marcha lenta: todo respondió. Odometría con escala. `docs/17`.
+
+> **01-dic-2026 · MT 122 CALIBRADO Y RECTA CON ODOMETRÍA.** (El 21/23-nov fue el **MT 118**; el 122 es otro equipo.)
+> Placa del timón soldada en el equipo (signo +1); el equipo centra la rueda solo 5 s después de arrancar; escala del
+> `0x188` **6.61e-4** y recta del `0x184` **−1.3°** en el 122 (tiza); `herramientas/rig/recta_auto.py` hace 3 m con
+> < 1° de giro. **02-dic: giros (T2–T6) en el mismo 122.** `campo/2026-12-01/resultados.md`.
 
 > **Aviso a quien lea `docs/01` a `docs/07`:** se escribieron antes de la medición de campo
 > del 24-ago-2026 y varios números quedaron desmentidos. La sección «Corregido en campo» de
