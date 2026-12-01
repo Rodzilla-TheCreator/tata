@@ -144,7 +144,7 @@ def esperar_enter():
     ev = threading.Event()
     threading.Thread(target=lambda: (input(), ev.set()), daemon=True).start()
     while not ev.is_set():
-        latir(0, RECTA if T.get("can") == "OPERACIONAL" else "-", 0.1)
+        latir(0, "-", 0.1)          # sin objetivo: el timón quieto (el equipo centra la rueda solo)
 
 
 # ---- 1. el ESP y el bus ----
@@ -153,38 +153,43 @@ while not T:
     if time.time() - t0 > 3:
         sys.exit("No llegan líneas T del ESP: ¿teleop_wasd cargado? ¿la ventana del teleop sigue abierta?")
     time.sleep(0.1)
-if T.get("arm") != "1":
-    print("\n  El ESP no está armado. Poné la LLAVE EN OFF y dale Enter.")
-    esperar_enter()
-    mandar("A")
-    print("  ARMADO. Prendé la llave y esperá la pantalla.")
-print("  Esperando can=OPERACIONAL ...")
-while T.get("can") != "OPERACIONAL":
+# Siempre desde cero: con la llave apagada el ESP se queda en OPERACIONAL viejo (01-dic, hz184=0) y no volvería a
+# anunciarse como nodo 2 al prender. X lo desarma; A con la llave en OFF lo arma limpio.
+mandar("X")
+time.sleep(0.3)
+print("\n  Poné la LLAVE EN OFF y dale Enter.")
+esperar_enter()
+mandar("A")
+print("  ARMADO. Prendé la llave y esperá la pantalla.")
+print("  Esperando can=OPERACIONAL con tramas del equipo ...")
+while not (T.get("can") == "OPERACIONAL" and f("hz184") > 0):
     latir(0, "-", 0.5)
-print("  CAN OPERACIONAL. Espero 8 s a que despierte la dirección (01-dic: tardó ~5 s después de la llave) ...")
-latir(0, "-", 8.0)
+t_op = time.time()
+print("  CAN OPERACIONAL.")
 
-# ---- 2. rueda recta, con el equipo quieto ----
-print("  Poniendo la rueda recta (ang %s) con el equipo quieto ..." % RECTA)
-quieto_desde = [None]
-
-
-def recta():
-    if abs(f("ang", 99) - a.recta) < 0.8:        # la banda del ESP es 0.5; con 0.5 justo quedaba empujando en el borde
-        quieto_desde[0] = quieto_desde[0] or time.time()
-        return time.time() - quieto_desde[0] > 1.0
-    quieto_desde[0] = None
-    return False
-
-
-if not latir(0, RECTA, 15, recta):
-    latir(0, "-", 0.3)
-    sys.exit("La rueda no llegó a la recta en 15 s (ang=%s tim=%s). No arranco." % (T.get("ang"), T.get("tim")))
-print("  Rueda recta: ang=%s" % T.get("ang"))
+# ---- 2. el equipo centra la rueda solo ----
+# 01-dic: 5 s después de OPERACIONAL, node 4 lleva la rueda a ~+40° y la vuelve al centro, sin mando (12:51:09,
+# 13:22:04, 13:30:43; y el 23-nov 13:13:48). Se espera a que termine, sin tocar el timón.
+print("  Esperando que el equipo centre la rueda solo (sube a ~40° y vuelve) ...")
+ang0 = f("ang"); hubo_vuelta = False; quieto = [time.time(), f("ang")]
+while True:
+    latir(0, "-", 0.2)
+    ang = f("ang")
+    if abs(ang - ang0) > 10:
+        hubo_vuelta = True
+    if abs(ang - quieto[1]) > 0.3:
+        quieto[:] = [time.time(), ang]
+    estable = time.time() - quieto[0] > 1.5
+    if hubo_vuelta and estable:
+        break
+    if not hubo_vuelta and estable and time.time() - t_op > 15:
+        print("  (no vi la vuelta de centrado en 15 s; sigo con la rueda donde está)")
+        break
+print("  Rueda centrada por el equipo: ang=%s (la recta del modelo es %s)" % (T.get("ang"), RECTA))
 
 # ---- 3. arranque ----
 mandar("Z")
-latir(0, RECTA, 0.5)
+latir(0, "-", 0.5)
 pose[:] = [0.0, 0.0, 0.0]; odo["dist"] = None; odo["on"] = True
 print("\n  =====================================================================")
 print("  %.2f m, marcha %d %s, siguiendo la recta con la odometría." %
@@ -197,7 +202,7 @@ parar_ya = threading.Event()
 threading.Thread(target=lambda: (input(), parar_ya.set()), daemon=True).start()
 for n in (3, 2, 1):
     print("   %d ..." % n)
-    latir(0, RECTA, 1.0)
+    latir(0, "-", 1.0)
     if parar_ya.is_set():
         latir(0, "-", 0.5); sys.exit("Cancelado antes de arrancar.")
 
@@ -223,7 +228,7 @@ while True:
         motivo = "desvío grande (y %.0f cm, θ %.1f°)" % (y * 100, math.degrees(th))
     elif abs(ang - a.recta) > 14:
         motivo = "rueda a %.1f° de la recta" % (ang - a.recta)
-    elif T.get("tim") in ("SIGNO_MAL", "SIN_RESP", "SIN_184"):
+    elif T.get("tim") in ("SIGNO_MAL", "SIN_184"):      # SIN_RESP no corta: el script vuelve a mandar el objetivo
         motivo = "timón: %s" % T.get("tim")
     elif time.time() - tT[0] > 0.5:
         motivo = "sin líneas del ESP"
