@@ -57,3 +57,19 @@ Notas (la rueda, el piso, si patinó, si se paró a mitad):
 - El sentido del timón con la placa soldada es **+1** (con el protoboard era −1).
 - `recta_auto.py`: arma siempre desde cero (llave OFF + Enter), espera la vuelta de centrado y no toca el timón
   hasta arrancar. Primer intento de marcha: 4 s con `x182=003C0000 02…` y el equipo no se movió (¿pedal?, sin confirmar).
+
+### 01-dic · rectas con `recta_auto.py` (OTRO EDR18N2, no el del 23-nov)
+
+| Corrida | Marcha | Odometría (medio del eje) | Flexómetro (maje, a ojo) | tiza / odometría |
+|---|---|---|---|---|
+| 13:31 (log `recta_auto_20261201-133146`) | 60/255, tortuga, 0.04 m/s | 1.603 m, y +0.2 cm, θ +0.05° (cortó a 40 s) | ~1.45 m | ~0.905 |
+| 13:48 (log `recta_auto_20261201-134745`) | 100/255, 0.13 m/s | 3.069 m, y +0.3 cm, θ +0.01° | 20–22 cm antes de los 3 m (~2.79) | ~0.91 |
+
+- Las dos dan la escala de la marcha ~9 % alta **en este equipo**: el 7.30e-4 es del equipo del 23-nov (3.443 contra
+  ~3.4). Sin confirmar con las seis distancias.
+- 13:48: el **culo se corrió ~11.25 cm a la izquierda** (contra una línea de referencia) y la odometría dice recto
+  (θ +0.01°). Un error de recta del `0x184` que diera eso solo con el giro haría rotar el equipo ~12° en 2.8 m, que se
+  habría visto. Más probable: la línea de referencia no salió paralela al equipo (2.3° bastan). Sin resolver: lo cierra
+  la tiza de I y D con las seis distancias (T1).
+- `odometria_log.py` lee el log de `recta_auto.py` (MARCA 1 al arrancar, desde hoy): 13:48 → 306.9 cm, giro +0.01°,
+  ang medio +1.20.

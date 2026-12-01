@@ -46,6 +46,9 @@ ap.add_argument("--recta", type=float, default=od.CENTRO_184 * od.GRADOS_184,
 ap.add_argument("--k1", type=float, default=1.0)
 ap.add_argument("--k2", type=float, default=2.0)
 ap.add_argument("--max-delta", type=float, default=10.0)
+ap.add_argument("--escala", type=float, default=1.0,
+                help="multiplica el avance del 0x188 (el ESP integra con 7.30e-4 del 23-nov, OTRO equipo); "
+                     "lo da odometria_log.py con la tiza")
 ap.add_argument("--culo", type=float, default=1.93,
                 help="medio del eje de carga -> centro del culo, m (1.93 derivado, CLAUDE.md; medirlo)")
 a = ap.parse_args()
@@ -105,7 +108,7 @@ def lector():
                     dist = ang = None
                 if odo["on"] and dist is not None and not math.isnan(ang):
                     if odo["dist"] is not None:
-                        pose[:] = od.avanzar_rueda(tuple(pose), dist - odo["dist"], delta_de(ang), 1.0)
+                        pose[:] = od.avanzar_rueda(tuple(pose), (dist - odo["dist"]) * a.escala, delta_de(ang), 1.0)
                     odo["dist"] = dist
                 T.clear(); T.update(d); tT[0] = time.time()
             elif l.startswith("EV"):
@@ -218,7 +221,9 @@ for n in (3, 2, 1):
 
 SMAX = math.sin(math.radians(a.max_delta))
 motivo = None
-log.write(">>> %s ARRANCA metros=%.2f marcha=%d recta=%.2f k1=%.2f k2=%.2f\n" % (hora(), a.metros, M, a.recta, a.k1, a.k2))
+log.write(">>> %s ARRANCA metros=%.2f marcha=%d recta=%.2f k1=%.2f k2=%.2f escala=%.4f\n" %
+          (hora(), a.metros, M, a.recta, a.k1, a.k2, a.escala))
+log.write(">>> %s MARCA 1\n" % hora())   # para odometria_log.py --marca 1 --tiza ... (el tramo va hasta el final)
 t_ini = time.time(); t_mov = None
 while True:
     x, y, th = pose
