@@ -109,6 +109,10 @@ dentro: **cuatro salidas independientes, cada una con 47 k al café**. Falta el 
 | 8 verde | | | | — | 94 k | 94 k |
 | 9 naranja | | | | | — | 94 k |
 
+**02-dic, B2 (maje):** continuidad 5 (rojo) → 7 (negro): **una lectura que flashea y después abierto**. Es el capacitor
+de la alimentación cargándose, como el café–azul del cilindro (13-nov). **5 = +, 7 = −**, con la misma confianza que en
+el cilindro. Sigue B4.
+
 **B2 · Modo diodo (10 min).** Los mismos pares, las dos polaridades. Lo que importa: **una lectura que sube y se va a
 «1» en un segundo** (en el cilindro, café–azul, ~1600 mV): es el capacitor de la alimentación, y marca el par + / −.
 Un número fijo de 0.4–0.8 V es una juntura (salida contra − o +).
