@@ -110,6 +110,32 @@ def _punto(pA, pB, dA, dB, lado):
     return pA + a * u + lado * h * n
 
 
+def _ajustar(I2, D2, medidas, it=50):
+    """Gauss-Newton sobre a (I1-D1) e I2, D2 para que las seis distancias calcen lo mejor posible.
+    Devuelve (residuo máximo en m, I2, D2) en el marco de I1 = (0, +a/2), D1 = (0, −a/2)."""
+    p = np.array([medidas[0], I2[0], I2[1], D2[0], D2[1]], float)
+
+    def res(p):
+        a, ix, iy, dx, dy = p
+        I1, D1, Ia, Da = np.array([0, a / 2]), np.array([0, -a / 2]), np.array([ix, iy]), np.array([dx, dy])
+        pares = ((I1, D1), (Ia, Da), (I1, Ia), (D1, Da), (I1, Da), (D1, Ia))
+        return np.array([np.linalg.norm(u - v) for u, v in pares]) - np.array(medidas)
+    for _ in range(it):
+        r = res(p)
+        J = np.empty((6, 5))
+        for k in range(5):
+            dp = np.zeros(5); dp[k] = 1e-6
+            J[:, k] = (res(p + dp) - r) / 1e-6
+        paso = np.linalg.lstsq(J, -r, rcond=None)[0]
+        p = p + paso
+        if np.abs(paso).max() < 1e-9:
+            break
+    r = res(p)
+    a = p[0]
+    # se vuelve a poner I1, D1 en (0, ±a/2) con el a ajustado; el marco no cambia
+    return float(np.abs(r).max()), np.array(p[1:3]), np.array(p[3:5])
+
+
 def tiza(i1d1, i2d2, i1i2, d1d2, i1d2, d1i2, adelante=0.0):
     """Las dos lecturas posibles (espejo adelante/atrás) de giro (°) y desplazamiento del medio del eje (x, y) en el
     marco del equipo al empezar: I1 = (0, +a/2), D1 = (0, −a/2). `adelante` (m): cuánto quedaron las marcas por
@@ -123,6 +149,11 @@ def tiza(i1d1, i2d2, i1i2, d1d2, i1d2, d1i2, adelante=0.0):
             D2 = _punto(I1, D1, i1d2, d1d2, ld)
             err = abs(np.linalg.norm(I2 - D2) - i2d2)
             sols.append((err, I2, D2))
+    sols.sort(key=lambda s: s[0])
+    # 02-dic: ajuste por mínimos cuadrados con las SEIS distancias (antes el «cierre» le cargaba todo el error a
+    # I2-D2: con la tiza de la recta de 14:14 del 01-dic daba 3.6 cm donde un ajuste de todas da 0.3)
+    medidas = (i1d1, i2d2, i1i2, d1d2, i1d2, d1i2)
+    sols = [_ajustar(I2, D2, medidas) for _, I2, D2 in sols]
     sols.sort(key=lambda s: s[0])
     out = []
     for err, I2, D2 in sols:
@@ -266,10 +297,16 @@ def prueba():
         bien = any(abs(((l['giro'] - giro + 180) % 360) - 180) < 0.01 and abs(l['x'] - mx) < 1e-3 and abs(l['y'] - my) < 1e-3
                    for l in ls)
         dd2 = list(dd); dd2[1] += 0.05                 # la medida redundante (I2-D2) con 5 cm de error
-        control = min(l['cierre'] for l in tiza(*dd2)) > 0.02
+        control = min(l['cierre'] for l in tiza(*dd2)) > 0.01
         print(f"  tiza · giro {giro:+.0f}°, eje ({mx:+.2f}, {my:+.2f}): {'recupera' if bien else 'NO recupera'} · "
               f"control, I2-D2 con 5 cm de error: el cierre {'lo delata' if control else 'NO lo delata'}")
         ok &= bien and control
+    # 02-dic: la tiza de la recta de 14:14 del 01-dic (maje confirmó las medidas; un ajuste a mano cerraba en 0.3 cm)
+    l = tiza(1.20, 1.20, 3.145, 3.05, 3.315, 3.315)[0]
+    bien = l['cierre'] < 0.006 and abs(abs(l['giro']) - 4.6) < 0.3
+    print(f"  tiza real del 01-dic 14:14: giro {l['giro']:+.2f}°, cierre {100 * l['cierre']:.2f} cm (antes 3.6; a mano 0.3) → "
+          f"{'bien' if bien else 'MAL'}")
+    ok &= bien
     import tempfile
     from odometria import WB, E, delta_en_el_lugar
     d = math.degrees(delta_en_el_lugar())

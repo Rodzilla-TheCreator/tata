@@ -140,3 +140,13 @@ ajuste propio cierra mejor: revisar.
 | escala del `0x188` | 7.30e-4 (3.443 contra ~3.4) | **6.61e-4** a 0.12–0.14 m/s (a 0.40 m/s da ~7 % alto) |
 | recta del `0x184` | +1.20 (a ojo) | **−1.3 ± 0.3** (tiza) |
 | frenado | — | 29 cm desde 0.38 m/s · 4.6 cm desde 0.12 m/s |
+
+### 02-dic · el «cierre» de `odometria_log.py`, corregido
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| cierre = cuánto le erra I2-D2 a lo que dan las otras cinco (le carga todo el error de cinta a una medida) | **cierre = el residuo máximo del ajuste por mínimos cuadrados de las seis distancias** | maje y el Claude de campo, 01-dic: 3.6 cm donde un ajuste de todas daba 0.3 |
+
+Con las medidas del 01-dic: **14:14 → cierre 0.3 cm** (giro −4.55°, eje −12.3 cm de lado, igual que el ajuste a mano);
+**15:10 → cierre 0.2 cm** (giro −0.7°, −1.9 cm). La pose casi no cambia; lo que cambia es que el cierre ya no da falsas
+alarmas. Sigue delatando una medida con 5 cm de error (`--prueba`, que ahora incluye la tiza real de las 14:14).
