@@ -110,8 +110,13 @@ dentro: **cuatro salidas independientes, cada una con 47 k al café**. Falta el 
 | 9 naranja | | | | | — | 94 k |
 
 **02-dic, B2 (maje):** continuidad 5 (rojo) → 7 (negro): **una lectura que flashea y después abierto**. Es el capacitor
-de la alimentación cargándose, como el café–azul del cilindro (13-nov). **5 = +, 7 = −**, con la misma confianza que en
-el cilindro. Sigue B4.
+de la alimentación cargándose, como el café–azul del cilindro (13-nov). **5 = +, 7 = −, todavía como hipótesis**
+(maje: un solo destello puede ser un mal contacto; los colores calzan). **Controles, antes de B4:**
+(1) repetir enseguida, misma polaridad → **no** tiene que destellar (el capacitor ya está cargado); (2) puentear 5 y 7
+con un cable 2 s (descarga) y repetir → **vuelve** a destellar; (3) al revés (rojo en 7, negro en 5) → destella también
+(descarga y carga al revés). Si destella siempre igual, o nunca más, no era un capacitor. (4) Lo que decide de verdad:
+**10 kΩ en las dos polaridades** (≤ 1.2 mA, no daña): la buena consume (varios voltios en la resistencia), la
+invertida casi nada o una juntura.
 
 **B2 · Modo diodo (10 min).** Los mismos pares, las dos polaridades. Lo que importa: **una lectura que sube y se va a
 «1» en un segundo** (en el cilindro, café–azul, ~1600 mV): es el capacitor de la alimentación, y marca el par + / −.
