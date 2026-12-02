@@ -139,6 +139,7 @@ contra el −:
 | R en serie | caída en R (a) | sensor 5–7 (b) | a + b | corriente | la caja «parece» | el cilindro (16-nov) |
 |---|---|---|---|---|---|---|
 | 10 kΩ | 9.6 V | 2.3 V | 11.9 | 0.96 mA | 2.4 kΩ | 9 V / 2.8 V, 0.9 mA |
+| 1 kΩ | 5.47 V | 6.60 V | 12.07 | 5.5 mA | 1.21 kΩ | 5.3 V / 6.67 V, 5.3 mA |
 
 **Consume: 5 = + y 7 = − quedan medidos**, no solo deducidos. Casi igual que el cilindro en el mismo escalón.
 
