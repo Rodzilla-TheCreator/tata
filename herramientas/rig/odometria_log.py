@@ -10,6 +10,9 @@ TaTa · odometria_log.py — los giros de la prueba de piso, desde el log del te
     py odometria_log.py --objetivo -95.4 90 --ancho 131.5 --retro 7      # dónde deberían caer I2 y D2 (para pintarlos)
     py odometria_log.py --prueba                                         # se prueba a sí mismo, con control
 
+    MT 122 (01-dic): la recta del 0x184 está en −1.3 (el +1.20 de odometria.py es del MT 118). En el 122, pasar SIEMPRE
+    --centro -1.3, también con --objetivo.
+
 LOG. Lee las líneas «T ... ang=... dist=...» que manda teleop_wasd.ino (~10 por segundo) y las «>>> ... MARCA n» que
 deja la tecla M. Integra con percepcion/odometria.py (entre ejes 1.688, motriz corrida 0.325 del lado del timón,
 LADO_MOTRIZ +1): por tramo, cuánto giró el equipo y cuánto se movió el MEDIO DEL EJE DE CARGA, en el marco del equipo
@@ -255,12 +258,13 @@ def imprimir_comparacion(t, l, r):
               f"lo que sobra es la escala del ángulo: 0.01 °/unidad)")
 
 
-def objetivo(ang, grados, ancho, retro=0.0, adelante=0.0):
+def objetivo(ang, grados, ancho, retro=0.0, adelante=0.0, centro=None):
     """Dónde deberían caer I2 y D2 (marco de I1/D1: x hacia las uñas, y a la izquierda) si el equipo retrocede
     `retro` m recto y después gira `grados` con la rueda a `ang` (0x184/100), según odometria.py. Y las seis
     distancias que se esperan."""
     from odometria import WB as wb
-    d = LADO_MOTRIZ * math.radians(ang - CENTRO_184 * GRADOS_184)
+    c = CENTRO_184 * GRADOS_184 if centro is None else centro
+    d = LADO_MOTRIZ * math.radians(ang - c)
     p = avanzar_rueda((0.0, 0.0, 0.0), -retro, 0.0, 1.0)
     paso = 0.001 * (1 if (grados > 0) == (math.sin(d) < 0) else -1)
     for _ in range(200000):
@@ -378,7 +382,7 @@ def main():
     if "--objetivo" in sys.argv:
         k = sys.argv.index("--objetivo")
         ang, grados = float(sys.argv[k + 1]), float(sys.argv[k + 2])
-        o = objetivo(ang, grados, opcion("--ancho", 131.5) / 100, opcion("--retro", 0.0) / 100, adelante)
+        o = objetivo(ang, grados, opcion("--ancho", 131.5) / 100, opcion("--retro", 0.0) / 100, adelante, opcion("--centro"))
         print(f"rueda a {ang:+.1f} (0x184/100), {'retroceder %.0f cm recto y ' % opcion('--retro', 0.0) if opcion('--retro') else ''}"
               f"girar {grados:+.0f}° con {o['marcha']}: {o['rueda_m']:.2f} m de rueda")
         print(f"  medio del eje de carga se mueve ({100 * o['eje'][0]:+.1f}, {100 * o['eje'][1]:+.1f}) cm (adelante, izquierda)")
