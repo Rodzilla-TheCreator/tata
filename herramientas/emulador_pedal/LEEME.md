@@ -5,8 +5,9 @@ el rig «pise» el hombre muerto. Es el **pie** de `docs/24` («El pie (watchdog
 misma lógica de latido, paro de hongo y rearme manual. Lo que cambia es **a qué se conecta**, porque el
 pedal resultó no ser un interruptor seco sino un sensor activo de 4 hilos (medido 13 a 16-nov, `docs/24`).
 
-**La caja** (pines 5–10) queda fuera: sería el sentido de marcha por pedal (`1.13`, válido en 0/0). Se
-comprueba en el equipo (`docs/24`, 16-nov).
+~~**La caja** (pines 5–10) queda fuera: sería el sentido de marcha por pedal (`1.13`, válido en 0/0).~~
+**02-dic: en el MT 122 no se mueve sin los dos pedales pisados**, y el manual tiene dos entradas de hombre muerto
+(`6.29.5`). La caja casi seguro también hay que emularla. Diagnóstico en **`PEDAL_DOBLE.md`**.
 
 **Foto del sensor (13-nov):** `sensor_pedal_13nov.jpg`: la caja con la tarjeta (etiqueta Jungheinrich `51297587`) y el cilindro roscado M12 con sus tuercas. Falta la foto del conector `XS160` de frente.
 

@@ -1,0 +1,104 @@
+# El pedal doble: los dos pedales, en el MT 122 (02-dic-2026)
+
+**Para el Claude de campo (i3) y maje.** En el MT 122 el equipo **no se mueve si no están pisados los dos pedales**
+(maje, 02-dic). El emulador de `LEEME.md` solo hace la mitad: emula el **cilindro** (`XS160` pines 1–4). La otra
+mitad es la **caja** (pines 5–10), que se había dejado fuera. Este documento es para diagnosticarla. Se hace solo
+**escuchando y midiendo**: no se corta ni se desenchufa nada (equipo ajeno, `docs/25`).
+
+## Qué cambia
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| «La caja (pines 5–10) queda fuera: sería el sentido de marcha por pedal (`1.13`, válido en 0/0)» (`LEEME.md`, `docs/24` del 16-nov) | **la caja también es hombre muerto, o el Master la exige igual**. El emulador tiene que «pisar» los dos | maje en el MT 122: sin los dos pisados no se mueve. Ya lo había dicho Miguel el 19-oct («hay que pisar ambos», `herramientas/componentes/LEEME.md`), y se dejó de lado por una lectura del manual |
+
+**Lo que dice el manual, releído** (`pdftotext` del manual de servicio):
+
+- **`6.29.5`**: «El parámetro *Modelo de camión* no coincide con las entradas **"Interruptor de hombre muerto 1"** y
+  **"Interruptor de hombre muerto 2"**». **El Master tiene dos entradas de hombre muerto.** Lo más probable es que
+  el cilindro sea la 1 y la caja la 2.
+- **`1.06`**: cada interruptor de seguridad es un **NC + NA**. Solo valen 0/1 y 1/0; con 0/0 o 1/1 durante 500 ms
+  salta el evento y el equipo frena. El cilindro ya cumple esto con sus dos salidas complementarias (blanco/negro).
+- **`9.18.2`**: «Prueba de encendido: interruptor de pie presionado durante el encendido → error». **Nunca encender
+  con un pedal pisado.** Vale igual para el emulador: tiene que arrancar «suelto».
+- **`1.13`** (sentido de marcha por pedal doble) **no se descarta del todo**: la parte de marcha de la prueba 1 lo
+  contesta (si los dos pedales son presencia, el sentido lo sigue dando el multipiloto).
+
+## Lo que hay que saber
+
+1. ¿Qué placa es la del **cilindro** (A) y cuál la de la **caja** (B)? Foto de cada una desde arriba y desde abajo.
+2. ¿El equipo deja **algo** con un solo pedal (elevación, marcha)? ¿Qué aviso sale con A solo y con B solo?
+3. ¿Qué tramas del bus cambian con A, con B y con los dos? (el 23-nov se pisaban juntos: `207` b0 bit `08`).
+4. **Los pines 5–10**: cuál es +, cuál es −, cuáles son salidas y qué hacen con B suelto y pisado.
+
+## Prueba 1 · el bus (escuchar, no se toca el pedal)
+
+El montaje del **23-nov**: la cadena CAN aislada al DB9 con **`escucha_can.ino`** (LISTEN_ONLY) y el **multipiloto
+real conectado normal**. El teleop no hace falta: maje maneja con el multipiloto real.
+
+```
+llave ON (sin pisar nada mientras arranca) → esperar a que la pantalla esté lista
+cd C:\Users\rodm_\Desktop\tata_repo\herramientas\can
+py grabar_can.py COM6 921600 pedal_doble
+```
+
+- Son 19 pasos, con Enter al empezar y Enter al terminar. **En cada paso, escribí lo que dice la pantalla** (texto +
+  Enter = marca libre): el aviso de hombre muerto (`E1903`), `E0106`, `E0113`, o nada.
+- Los pasos «MARCHA» y «ELEVACION» son **toques de 1 s en tortuga**, rueda recta y nadie a menos de 2.5 m. Sirven para
+  saber si un solo pedal habilita algo.
+- Después: `py descifrar.py logs\escucha_equipo_<fecha>.log` y anotar qué bits cambian con A solo, con B solo y con
+  los dos.
+
+**Control:** el paso «referencia final» tiene que dar las mismas tramas que «referencia nada». Si no, algo quedó
+enganchado: anotalo antes de seguir.
+
+## Prueba 2 · los pines del `XS160`, con el pedal conectado
+
+**Solo si se llega a los pines por detrás sin desenchufar** (puntas de retro-sondeo o una aguja fina por el sello).
+Si no se llega, no se hace: la prueba 1 ya contesta lo principal. Llave en ON, sin pedir marcha.
+
+- **Punta negra en el pin 3 (azul)**. Antes, una vez: **pin 3 contra el negativo de batería** (tiene que dar ~0 V).
+- Pisar recién con la pantalla lista: nunca encender pisando (`9.18.2`).
+
+| Pin | Color | Nada pisado | Solo A | Solo B | A + B | Lectura |
+|---|---|---|---|---|---|---|
+| 1 | café | | | | | + del cilindro |
+| 2 | blanco | | | | | salida del cilindro |
+| 4 | negro | | | | | salida del cilindro |
+| 5 | café | | | | | |
+| 6 | amarillo | | | | | |
+| 7 | negro | | | | | |
+| 8 | verde | | | | | |
+| 9 | naranja | | | | | |
+| 10 | rojo | | | | | |
+
+**Cómo se lee:**
+
+- Un pin **fijo, igual al pin 1**, en los cuatro estados: es el + de la caja.
+- Un pin **fijo en ~0 V**: es el − de la caja. Comprobar con continuidad al pin 3, llave OFF.
+- **Dos pines que se invierten con B** (uno alto y el otro bajo, y al revés): es el mismo esquema que el cilindro (NC
+  + NA). Es lo más probable por `6.29.5`.
+- **Pines que cambian con A**: entonces la caja también lee la placa A, o los dos sensores comparten algo.
+- Un pin que no cambia con nada y no es + ni −: anotarlo. Puede ser un tercer canal o una salida muerta.
+
+**Control:** en los pines 2 y 4 (el cilindro) tiene que salir lo que ya se sabe: uno alto y el otro bajo, y se
+invierten con A. Si no se invierten, la punta no está haciendo contacto y las lecturas de la caja no valen.
+
+## Qué decide
+
+| Si sale | El emulador |
+|---|---|
+| La caja es **otro NC + NA** (dos salidas que se invierten con B) | **Dos módulos de relé más**, con el mismo cableado que el cilindro, a los pines de la caja. Los cuatro `IN` juntos al GPIO27: el mismo latido, paro y watchdog. Sin bobina = los dos «sueltos». Es lo más barato |
+| La caja tiene **una sola salida** | Un módulo más. El `1.06` no aplicaría a ella: confirmar en el equipo que no salte |
+| La caja **es sentido de marcha** (A + B mueve en un solo sentido, o cambia el sentido) | Se replantea: el sentido sale hoy del multipiloto y del nodo 2 falso, y el `1.13.2` salta con dos fuentes |
+| Con un solo pedal **eleva pero no anda** | Anotarlo: no cambia el emulador, pero sí qué se puede probar con un pedal |
+
+**Lo que no se hace:** puentear la caja ni el cilindro «para ver si anda». Un puente sin el diagrama da 0/0 o 1/1, y el
+`1.06` del cilindro solo se borra reiniciando. En un equipo ajeno, eso es una falla enganchada.
+
+**El banco va después, no antes:** maje tiene en casa el `51297587` que se sacó del equipo canibalizado, con su caja.
+Con los pines 5–10 identificados en el 122, la caja se prueba en el banco igual que el cilindro (`LEEME.md`,
+«Pruebas en el banco»). Sin el pinout no se alimenta nada.
+
+## Resultados
+
+*(llenar el día de la prueba: equipo, fecha, qué placa es A, la tabla, los bits de `descifrar.py`)*

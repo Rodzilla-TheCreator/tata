@@ -109,6 +109,29 @@ PARES["marcha3m"] = [
     ("vuelta 3 m", "Enter y volvé DESPACIO a la marca de salida; ya PARADO, Enter"),
     ("quieto al final", "Quieto: Enter, contá 5, Enter"),
 ]
+# 02-dic: el pedal doble. A = la placa del CILINDRO (XS160 1-4), B = la de la CAJA (XS160 5-10). Llave ya en ON:
+# NO pisar durante el encendido (evento 9.18.2). Primera parte sin pedir marcha; la segunda con toques cortos, tortuga.
+PARES["pedal_doble"] = [
+    ("referencia nada", "NINGÚN pedal pisado. Quieto: Enter, contá 5, Enter"),
+    ("solo A", "Pisá SOLO A (el del cilindro) y quedate: Enter al pisar, contá 5, Enter. Escribí qué dice la pantalla"),
+    ("soltar A", "Soltá A: Enter, soltar, contá 3, Enter"),
+    ("solo B", "Pisá SOLO B (el de la caja) y quedate: Enter, contá 5, Enter. Escribí qué dice la pantalla"),
+    ("soltar B", "Soltá B: Enter, soltar, contá 3, Enter"),
+    ("A y despues B", "Pisá A, después B, quedate en los dos: Enter, contá 5, Enter"),
+    ("soltar solo A", "Con los dos pisados, soltá SOLO A: Enter, contá 5, Enter"),
+    ("volver a A", "Volvé a pisar A (quedan los dos): Enter, contá 5, Enter"),
+    ("soltar solo B", "Con los dos pisados, soltá SOLO B: Enter, contá 5, Enter"),
+    ("soltar los dos", "Soltá todo: Enter, contá 5, Enter"),
+    ("B y despues A", "Pisá B, después A: Enter, contá 5, Enter"),
+    ("soltar los dos (2)", "Soltá todo: Enter, contá 5, Enter"),
+    ("MARCHA solo A", "(TORTUGA, TOQUE CORTO) Solo A pisado: pedí marcha ADELANTE 1 s. ¿Se movió? Escribilo"),
+    ("MARCHA solo B", "(TORTUGA, TOQUE CORTO) Solo B pisado: pedí marcha ADELANTE 1 s. ¿Se movió? Escribilo"),
+    ("MARCHA los dos adelante", "(TORTUGA, TOQUE CORTO) Los dos pisados: marcha ADELANTE 1 s"),
+    ("MARCHA los dos atras", "(TORTUGA, TOQUE CORTO) Los dos pisados: marcha ATRÁS 1 s"),
+    ("ELEVACION solo A", "Solo A pisado: subí las uñas 1 s. ¿Subieron?"),
+    ("ELEVACION solo B", "Solo B pisado: subí las uñas 1 s. ¿Subieron?"),
+    ("referencia final", "NADA pisado: Enter, contá 5, Enter"),
+]
 if guion_nombre in PARES:
     GUIONES[guion_nombre] = [k for k, _ in PARES[guion_nombre]]
 
