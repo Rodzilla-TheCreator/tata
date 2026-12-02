@@ -92,6 +92,34 @@ Y de paso se miden los cuatro números del modelo que nadie midió directamente.
 `n` es el número de la MARCA que se apretó al empezar la prueba (la etiqueta lo dice: «desde la MARCA n»). Sin
 argumentos, `odometria_log.py <log>` lista todos los tramos.
 
+## 02-dic · Antes de los giros: calibrar el equipo, y giros cortos por tiempo
+
+**Sim:** `giros.html` (Pages: `rodzilla-thecreator.github.io/tata/campo/giros_odometria/giros.html`). Clic en una fila
+de su tabla la carga. Usa el modelo de `percepcion/odometria.py` y la calibración del 122 que haya.
+
+**Para cada equipo nuevo, antes de cualquier giro (C1–C3):**
+
+| | Qué | Cómo | En el 122 |
+|---|---|---|---|
+| **C1** | centro de la rueda (recta del `0x184`) | `recta_auto.py`, 3 m con tiza | ✔ −1.3 (01-dic) |
+| **C2** | escala de la marcha (`0x188`) | recta medida con cinta, a la velocidad de las pruebas (tortuga) | ✔ 6.61e-4 a 0.40 m/s; **repetir a 0.12** (salió 7 % alta a 0.40) |
+| **C3** | topes de la rueda | equipo quieto, timón a cada tope, leer el `0x184` | **falta**; hasta medirlo, la sim usa los del 118 (−104.4 / +79.4) |
+
+**Los giros, cortos y por tiempo** (no 90° de una): la rueda se pone con el equipo quieto, se anda N segundos a
+0.12 m/s, tiza antes y después. Lo predicho, con frenado:
+
+| | Rueda | Tiempo | Gira | Para qué |
+|---|---|---|---|---|
+| G1 / G2 | +30 / −30 | 5 s | −11.0° / +11.0° | arco suave, los dos lados: ¿es simétrico? |
+| G3 | +30 | 10 s | −21.1° | ¿el giro escala con el tiempo? |
+| G4 / G5 | +15 / −15 | 10 s | −10.9° / +11° | la escala del ángulo con poco ángulo |
+| G6 / G7 | +60 / −60 | 10 s | −36.6° / +37° | cerca del giro en el lugar |
+| G8 | tope corto | 10 s | −41.6° | `e`: el medio del eje se mueve ~1 cm |
+| G9 | tope largo | 10 s | +41.0° | `e` del otro lado |
+| G10 | tope corto | 20 s | −81.6° | casi 90°, cuando lo anterior calce |
+
+Si gira al revés del signo de la tabla: parar, `LADO_MOTRIZ` está mal. Los resultados con `odometria_log.py --centro`.
+
 ## Las pruebas, en este orden
 
 **El orden importa:** el centro de la rueda (T1) cambia el centro de giro 3 cm por grado cerca del tope, así que T2 y
