@@ -97,6 +97,18 @@ falta la punta. Y cada pedal lleva uno: el cilindro bajo uno, la caja bajo el ot
 **Predicciones que la pueden tumbar:** entre dos salidas cualesquiera (6–8, 6–9, 6–10, 8–9, 8–10, 9–10) **94 k**;
 el 7 contra todos, abierto en ohmios; en modo diodo **5–7** sube y se va a «1» (el capacitor).
 
+**02-dic, B1 completo (maje): se cumplieron las tres predicciones de ohmios.** Las seis parejas de salidas dan
+**94 k** (6–8, 6–9, 6–10, 8–9, 8–10, 9–10) y el 7 da abierto contra 6, 8, 9 y 10. No hay dos salidas unidas por
+dentro: **cuatro salidas independientes, cada una con 47 k al café**. Falta el modo diodo 5–7 y la prueba alimentada.
+
+| | 5 café | 6 amarillo | 7 negro | 8 verde | 9 naranja | 10 rojo |
+|---|---|---|---|---|---|---|
+| 5 café | — | 47 k | abierto | 47 k | 47 k | 47 k |
+| 6 amarillo | | — | abierto | 94 k | 94 k | 94 k |
+| 7 negro | | | — | abierto | abierto | abierto |
+| 8 verde | | | | — | 94 k | 94 k |
+| 9 naranja | | | | | — | 94 k |
+
 **B2 · Modo diodo (10 min).** Los mismos pares, las dos polaridades. Lo que importa: **una lectura que sube y se va a
 «1» en un segundo** (en el cilindro, café–azul, ~1600 mV): es el capacitor de la alimentación, y marca el par + / −.
 Un número fijo de 0.4–0.8 V es una juntura (salida contra − o +).
