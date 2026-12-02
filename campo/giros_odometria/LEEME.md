@@ -126,6 +126,10 @@ de la bahía; los números salen en la sim. El equipo arranca con las uñas en l
 poste. Retrocede 7 cm recto (`avance −0.070`), rueda a −96.6° quieto (centro 13 cm a la izquierda), retrocede hasta
 `giro −90.0`. Vuelta: W hasta giro 0, rueda recta, W 7 cm. Margen predicho: **8.0 cm al chasis** (igual que el
 script). Se corta por la etiqueta de odometría, así que el frenado (~4.6 cm a 0.12 m/s) se suma: medirlo o anticiparlo.
+**Soltar antes** (a 0.12 m/s el equipo sigue ~4.6 cm de rueda después de soltar): el retroceso de 7 cm, soltar en
+**avance −0.025**; el giro con la rueda a −96.6° (0.59 rad por metro de rueda), soltar en **giro −88.4** (los 4.6 cm son
+~1.6°). Vale igual para la vuelta (+88.4, y avance −0.045). **Éxito:** nada pisa un poste de tiza y nada cruza la
+línea punteada del cubo (6 cm detrás de la cara) dentro de la luz. La ida es salir de la bahía; la vuelta es entrar.
 
 Si gira al revés del signo de la tabla: parar, `LADO_MOTRIZ` está mal. Los resultados con `odometria_log.py --centro`.
 
