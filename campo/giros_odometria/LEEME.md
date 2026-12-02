@@ -129,6 +129,20 @@ script). Se corta por la etiqueta de odometría, así que el frenado (~4.6 cm a 
 
 Si gira al revés del signo de la tabla: parar, `LADO_MOTRIZ` está mal. Los resultados con `odometria_log.py --centro`.
 
+## 02-dic · ¿Alcanza la odometría sola? (`presupuesto_error.py`)
+
+Decisión de maje: por ahora las pruebas autónomas van **con maje en el pedal real** (el pedal no pasa al ESP todavía) y
+**con odometría sola**. Cuánto error se espera en 5 m recto + la receta del pasillo, cortando por lo que cree la odometría:
+
+| Incertidumbre | Medio del eje p50 / p95 | Rumbo p50 / p95 | Punta de uñas p50 / p95 |
+|---|---|---|---|
+| calibrado: recta ±0.3°, escala ±1 %, `e` ±2 cm | **5 / 11 cm** | 0.8 / 2.5° | 5 / 11 cm |
+| sin medir la escala en giro ni `e`: ±0.3°, ±3 %, ±5 cm | 13 / 30 cm | 1.9 / 5.4° | 10 / 24 cm |
+
+Una fuente a la vez (+1σ calibrado): escala +1 % → 4.9 cm y 0.9° (el giro de 90° sale 0.9° largo); recta +0.3° →
+2.9 cm (3.9 cm de lado en los 5 m); `e` +2 cm → 2.8 cm. **Sirve para hacer la maniobra en El Aula, no para entrar a
+la bahía a ±4.5 cm**: eso sigue pidiendo ArUco. Lo que más pesa es **la escala en giro**, y la miden G8, G9 y G11.
+
 ## Las pruebas, en este orden
 
 **El orden importa:** el centro de la rueda (T1) cambia el centro de giro 3 cm por grado cerca del tope, así que T2 y
