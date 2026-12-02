@@ -16,7 +16,7 @@ header p{margin:0;color:var(--sub)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:12px 16px 24px;max-width:1300px;margin:0 auto}
 @media (max-width:900px){main{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--linea);border-radius:10px;padding:12px}
-canvas{width:100%;height:auto;display:block;border-radius:8px;background:var(--bg);touch-action:none}
+canvas{width:100%;max-width:640px;margin:0 auto;height:auto;cursor:crosshair;display:block;border-radius:8px;background:var(--bg);touch-action:none}
 .fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
 label{color:var(--sub);font-size:13px}
 input[type=range]{flex:1;min-width:140px}
@@ -35,6 +35,7 @@ tr.sel{background:color-mix(in srgb,var(--acento) 18%,transparent)}
 .A{color:var(--tiza1);border-color:var(--tiza1)}.B{color:var(--sub)}
 .lectura{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-variant-numeric:tabular-nums}
 .lectura div:nth-child(odd){color:var(--sub)}
+input[type=number]{width:64px;font:inherit;padding:3px 4px;border:1px solid var(--linea);border-radius:6px;background:var(--panel);color:var(--tx)}
 .aviso{color:var(--malo);font-size:13px;min-height:1.2em}
 h2{font-size:16px;margin:16px 0 6px}
 .ley{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:6px}
@@ -50,18 +51,23 @@ ol li{margin:4px 0}
 </header>
 <main>
 <section class="card">
-<canvas id="cv" width="1200" height="820" aria-label="vista de arriba del equipo girando"></canvas>
+<canvas id="cv" width="900" height="1080" aria-label="vista de arriba del equipo girando"></canvas>
 <div class="ley">
-<span style="--c:var(--eq2)">antes</span><span style="--c:var(--eq)">ahora</span><span style="--c:var(--rueda)">rueda motriz</span><span style="--c:var(--centro)">centro de giro</span><span style="--c:var(--tiza1)">tiza antes (I1, D1)</span><span style="--c:var(--tiza2)">tiza después (I2, D2)</span>
+<span style="--c:var(--eq2)">antes</span><span style="--c:var(--eq)">ahora</span><span style="--c:var(--rueda)">rueda motriz</span><span style="--c:var(--centro)">centro de giro</span><span style="--c:var(--tiza1)">tiza antes (I1, D1)</span><span style="--c:var(--tiza2)">tiza después (I2, D2)</span><span style="--c:var(--malo)">se sale del espacio</span>
 </div>
 <div class="fila">
 <button class="prim" id="play">▶ Andar</button><button id="reset">↺ Volver</button>
 <span class="seg" id="vel"><button data-v="1" class="on">×1</button><button data-v="4">×4</button><button data-v="10">×10</button></span>
 <span class="seg" id="sent"><button data-s="1" class="on">W (hacia las uñas)</button><button data-s="-1">S</button></span>
 </div>
-<div class="fila"><label for="delta">rueda, desde la recta</label><input id="delta" type="range" min="-105" max="82" step="0.5" value="30"><span class="val" id="vdelta"></span></div>
+<div class="fila"><label for="delta">rueda, desde la recta</label><input id="delta" type="range" min="-105" max="82" step="0.1" value="30"><span class="val" id="vdelta"></span></div>
 <div class="fila"><label for="tiempo">tiempo andando</label><input id="tiempo" type="range" min="1" max="45" step="1" value="10"><span class="val" id="vtiempo"></span></div>
 <div class="fila"><label for="v">marcha</label><input id="v" type="range" min="0.05" max="0.40" step="0.01" value="0.12"><span class="val" id="vv"></span></div>
+<div class="fila"><label>espacio</label> X <input id="esX" type="number" step="0.1" min="2" value="4.5"> m × Y <input id="esY" type="number" step="0.1" min="2" value="6.0"> m
+<label style="margin-left:8px"><input type="checkbox" id="conUnas" checked> contar las uñas</label></div>
+<div class="fila"><label>inicio: medio del eje de carga en</label> X <input id="x0" type="number" step="0.05"> Y <input id="y0" type="number" step="0.05">
+<label><input type="checkbox" id="auto" checked> el que deja más margen</label></div>
+<div class="fila" style="font-size:13px;color:var(--sub)">Clic en el dibujo para poner el inicio ahí. El equipo arranca alineado al eje Y, uñas hacia +Y.</div>
 <div class="fila"><label><input type="checkbox" id="fren" checked> sumar el frenado (4.6 cm desde 0.12 m/s; 29 cm desde 0.38)</label></div>
 <div class="aviso" id="aviso"></div>
 </section>
@@ -84,7 +90,7 @@ ol li{margin:4px 0}
 </ol>
 <h2>1 · Los giros, por tramos cortos</h2>
 <p style="margin:0 0 6px;color:var(--sub);font-size:13px">Con tortuga (0.12 m/s). Cada uno: rueda al ángulo quieto → tiza I1/D1 → <b>M</b> → W el tiempo indicado → soltar → tiza I2/D2 → seis distancias → <code>odometria_log.py … --centro -1.3</code>. Tocá una fila para verla arriba. <span class="chip A">A</span> = primero.</p>
-<div style="overflow-x:auto"><table id="tabla"><thead><tr><th>#</th><th></th><th>Rueda</th><th class="num">Tiempo</th><th class="num">Rueda recorre</th><th class="num">Gira</th><th class="num">Medio del eje se mueve</th><th class="num">Radio que barre</th><th>Qué mide</th></tr></thead><tbody></tbody></table></div>
+<div style="overflow-x:auto"><table id="tabla"><thead><tr><th>#</th><th></th><th>Rueda</th><th class="num">Tiempo</th><th class="num">Rueda recorre</th><th class="num">Gira</th><th class="num">Medio del eje se mueve</th><th class="num">Radio que barre</th><th class="num">Margen en el espacio</th><th class="num">Inicio X, Y</th><th>Qué mide</th></tr></thead><tbody></tbody></table></div>
 <h2>Por qué estos</h2>
 <ul>
 <li><b>Ángulos chicos (±15°, ±30°)</b>: el giro depende de sin δ, que ahí cambia rápido. Delatan un centro corrido y la escala del ángulo (0.01 °/unidad).</li>
@@ -141,25 +147,45 @@ function radioBarrido(d){ // distancia máx de un punto del equipo al centro de 
   let m=0; for (const q of G.cuerpo.concat(...G.unas)) m=Math.max(m, Math.hypot(q[0], q[1]-yc));
   return m;
 }
+function espacio(){ return [Math.max(1,+$('#esX').value||4.5), Math.max(1,+$('#esY').value||6)]; }
+function barrido(delta,T,v,sent,fren){ // puntos del equipo (marco del inicio) a lo largo de todo el movimiento
+  const r=simular(delta,T,v,sent,fren,200), polys=$('#conUnas').checked?[G.cuerpo,...G.unas]:[G.cuerpo], pts=[];
+  const poses=r.tr.filter((_,i)=>i%4===0 || i===r.tr.length-1);
+  for (const pose of poses) for (const poly of polys) for (const q of poly) pts.push(aMundo(pose,q));
+  return pts;
+}
+// del marco del inicio (x hacia las uñas, y a la izquierda) al espacio (X a la derecha, Y hacia adelante)
+const aEsp = (q,X0,Y0) => [X0 - q[1], Y0 + q[0]];
+function mejorInicio(pts){ // traslación que deja más margen a los cuatro bordes
+  const [W,L]=espacio(); let xmin=1e9,xmax=-1e9,ymin=1e9,ymax=-1e9;
+  for (const q of pts){ xmin=Math.min(xmin,q[0]); xmax=Math.max(xmax,q[0]); ymin=Math.min(ymin,q[1]); ymax=Math.max(ymax,q[1]); }
+  return {X0:(ymax+W+ymin)/2, Y0:(L-xmax-xmin)/2, margen: Math.min((W+ymin-ymax)/2, (L-xmax+xmin)/2)};
+}
+function margenEn(pts,X0,Y0){ const [W,L]=espacio(); let m=1e9; for (const q of pts){ const [X,Y]=aEsp(q,X0,Y0); m=Math.min(m,X,W-X,Y,L-Y); } return m; }
 function deltaDe(p){ return typeof p==='string' ? TOPE[p] : p; }
 
 // ── tabla
-const tb = $('#tabla tbody');
+function tabla(){
+const tb = $('#tabla tbody'); tb.innerHTML='';
 PRUEBAS.forEach((p,i)=>{
   const d = deltaDe(p[2]); const r = simular(d, p[3], 0.12, 1, true); const f = r.tr[r.tr.length-1];
   const tr = document.createElement('tr'); tr.className='prueba'; tr.dataset.i=i;
   const rb = radioBarrido(R(d));
   tr.innerHTML = '<td>'+p[0]+'</td><td><span class="chip '+p[1]+'">'+p[1]+'</span></td><td>'+(typeof p[2]==='string'?'tope '+p[2]+' ('+(d>0?'+':'')+d+'°)':(d>0?'+':'')+d+'°')+'</td>'+
     '<td class="num">'+p[3]+' s</td><td class="num">'+r.s.toFixed(2)+' m</td><td class="num">'+(D(f[2])>0?'+':'')+D(f[2]).toFixed(1)+'°</td>'+
-    '<td class="num">'+(100*Math.hypot(f[0],f[1])).toFixed(0)+' cm</td><td class="num">'+(isFinite(rb)?rb.toFixed(2)+' m':'—')+'</td><td>'+p[4]+'</td>';
+    '<td class="num">'+(100*Math.hypot(f[0],f[1])).toFixed(0)+' cm</td><td class="num">'+(isFinite(rb)?rb.toFixed(2)+' m':'—')+'</td>'+
+    (()=>{const b=mejorInicio(barrido(d,p[3],0.12,1,true)); return '<td class="num"'+(b.margen<0?' style="color:var(--malo)"':'')+'>'+(b.margen<0?'no cabe ('+(100*b.margen).toFixed(0)+' cm)':(100*b.margen).toFixed(0)+' cm')+'</td><td class="num">'+(b.margen<0?'—':b.X0.toFixed(2)+', '+b.Y0.toFixed(2))+'</td>';})()+
+    '<td>'+p[4]+'</td>';
   tr.onclick = ()=>{ cargar(i); window.scrollTo({top:0,behavior:'smooth'}); };
   tb.appendChild(tr);
 });
+document.querySelectorAll('#tabla tr').forEach(r=>r.classList.toggle('sel', r.dataset.i==sel));
+}
 function cargar(i){
   sel=i; const p=PRUEBAS[i];
   $('#delta').value = deltaDe(p[2]); $('#tiempo').value = p[3]; $('#v').value = 0.12;
   document.querySelectorAll('#tabla tr').forEach(r=>r.classList.toggle('sel', r.dataset.i==i));
-  reiniciar();
+  tabla(); reiniciar();
 }
 
 // ── estado de la animación
@@ -170,6 +196,13 @@ document.querySelectorAll('#sent button').forEach(b=>b.onclick=()=>{document.que
 $('#play').onclick=()=>{ if (anim.t>=+$('#tiempo').value) anim.t=0; anim.corre=!anim.corre; $('#play').textContent = anim.corre?'❚❚ Pausa':'▶ Andar'; };
 $('#reset').onclick=reiniciar;
 ['#delta','#tiempo','#v','#fren'].forEach(s=>$(s).addEventListener('input', ()=>{ reiniciar(); }));
+['#esX','#esY','#conUnas'].forEach(s=>$(s).addEventListener('input', ()=>{ tabla(); reiniciar(); }));
+['#x0','#y0'].forEach(s=>$(s).addEventListener('input', ()=>{ $('#auto').checked=false; reiniciar(); }));
+$('#auto').addEventListener('input', reiniciar);
+let vista=null;
+cv.addEventListener('pointerdown', ev=>{ if(!vista) return; const r=cv.getBoundingClientRect();
+  const px=(ev.clientX-r.left)*cv.width/r.width, py=(ev.clientY-r.top)*cv.height/r.height;
+  $('#x0').value=((px-vista.ox)/vista.k).toFixed(2); $('#y0').value=((vista.oy-py)/vista.k).toFixed(2); $('#auto').checked=false; reiniciar(); });
 function reiniciar(){ anim.t=0; anim.corre=false; $('#play').textContent='▶ Andar'; dibujar(); }
 
 function dibujar(){
@@ -180,20 +213,32 @@ function dibujar(){
   const cur = simular(delta, tt, v, sentido, fren && anim.t>=T);
   const p = cur.tr[cur.tr.length-1], pf = fin.tr[fin.tr.length-1];
   const d = R(delta);
-  // escala: que entren el equipo al inicio, al final y el centro de giro
-  const pts=[]; for (const pose of [[0,0,0],pf]) for (const q of G.cuerpo.concat(...G.unas)) pts.push(aMundo(pose,q));
   const yc = Math.abs(Math.sin(d))>1e-6 ? E - WB/Math.tan(d) : null;
-  if (yc!==null && Math.abs(yc)<6) pts.push([0,yc]);
-  let xmin=Math.min(...pts.map(q=>q[0])), xmax=Math.max(...pts.map(q=>q[0])), ymin=Math.min(...pts.map(q=>q[1])), ymax=Math.max(...pts.map(q=>q[1]));
-  const m=0.6; xmin-=m;xmax+=m;ymin-=m;ymax+=m;
-  const Wc=cv.width, Hc=cv.height; const k=Math.min(Wc/(ymax-ymin), Hc/(xmax-xmin));
-  // pantalla: uñas hacia ARRIBA (x del equipo → arriba), izquierda del equipo → izquierda
-  const P = q => [Wc/2 - (q[1]-(ymin+ymax)/2)*k, Hc/2 - (q[0]-(xmin+xmax)/2)*k];
+  const [W,L]=espacio(); const pts=barrido(delta,T,v,sentido,fren);
+  if ($('#auto').checked){ const b=mejorInicio(pts); $('#x0').value=b.X0.toFixed(2); $('#y0').value=b.Y0.toFixed(2); }
+  const X0=+$('#x0').value, Y0=+$('#y0').value, marg=margenEn(pts,X0,Y0);
+  const Wc=cv.width, Hc=cv.height, pad=0.45; const k=Math.min(Wc/(W+2*pad), Hc/(L+2*pad));
+  const ox=(Wc-W*k)/2, oy=(Hc+L*k)/2; vista={ox,oy,k};
+  const PE = R2 => [ox + R2[0]*k, oy - R2[1]*k];
+  const P = q => PE(aEsp(q,X0,Y0));
   cx.clearRect(0,0,Wc,Hc);
-  // cuadrícula de 1 m
-  cx.strokeStyle=css('--linea'); cx.lineWidth=1;
-  for (let gx=Math.floor(xmin); gx<=xmax; gx++){ const a=P([gx,ymin]), b=P([gx,ymax]); cx.beginPath(); cx.moveTo(a[0],a[1]); cx.lineTo(b[0],b[1]); cx.stroke(); }
-  for (let gy=Math.floor(ymin); gy<=ymax; gy++){ const a=P([xmin,gy]), b=P([xmax,gy]); cx.beginPath(); cx.moveTo(a[0],a[1]); cx.lineTo(b[0],b[1]); cx.stroke(); }
+  // el espacio y su cuadrícula de 1 m (0.5 m tenue)
+  cx.fillStyle=css('--panel'); const e0=PE([0,L]); cx.fillRect(e0[0],e0[1],W*k,L*k);
+  for (let g=0; g<=Math.max(W,L)*2; g++){ const m=g/2, fuerte=g%2===0; cx.strokeStyle=css('--linea'); cx.lineWidth=fuerte?1.2:0.5; cx.globalAlpha=fuerte?1:.6;
+    if (m<=W){ const a=PE([m,0]), b=PE([m,L]); cx.beginPath(); cx.moveTo(a[0],a[1]); cx.lineTo(b[0],b[1]); cx.stroke(); }
+    if (m<=L){ const a=PE([0,m]), b=PE([W,m]); cx.beginPath(); cx.moveTo(a[0],a[1]); cx.lineTo(b[0],b[1]); cx.stroke(); } }
+  cx.globalAlpha=1; cx.fillStyle=css('--sub'); cx.font='14px system-ui';
+  for (let m=0; m<=W+1e-9; m++){ const a=PE([m,0]); cx.fillText(m+' m', a[0]-10, a[1]+18); }
+  for (let m=0; m<=L+1e-9; m++){ const a=PE([0,m]); cx.fillText(m+' m', a[0]-38, a[1]+5); }
+  { if (W%1){ const a=PE([W,0]); cx.fillText(W.toFixed(1)+' m', a[0]-10, a[1]+18); } if (L%1){ const b=PE([0,L]); cx.fillText(L.toFixed(1)+' m', b[0]-38, b[1]+5); } }
+  cx.strokeStyle=marg<0?css('--malo'):css('--tx'); cx.lineWidth=2.5; cx.strokeRect(e0[0],e0[1],W*k,L*k);
+  cx.fillStyle=css('--sub'); { const a=PE([W/2-0.1,-0.38]); cx.fillText('X →',a[0],a[1]); const b=PE([-0.38,L/2]); cx.save(); cx.translate(b[0],b[1]); cx.rotate(-Math.PI/2); cx.fillText('Y →',0,0); cx.restore(); }
+  // fantasmas del movimiento
+  const todo=simular(delta,T,v,sentido,fren,200).tr; cx.strokeStyle=css('--eq2'); cx.lineWidth=1; cx.globalAlpha=.6;
+  for (let j=1;j<6;j++){ const pose=todo[Math.round(j*(todo.length-1)/6)]; for (const poly of [G.cuerpo,...G.unas]){ cx.beginPath(); poly.forEach((q,i)=>{const s2=P(aMundo(pose,q)); i?cx.lineTo(s2[0],s2[1]):cx.moveTo(s2[0],s2[1]);}); cx.closePath(); cx.stroke(); } }
+  cx.globalAlpha=1;
+  // puntos que se salen
+  cx.fillStyle=css('--malo'); for (const q of pts){ const [X,Y]=aEsp(q,X0,Y0); if (X<0||X>W||Y<0||Y>L){ const s2=PE([X,Y]); cx.fillRect(s2[0]-2,s2[1]-2,4,4); } }
   // círculo que barre
   if (yc!==null){
     const rb=radioBarrido(d); const c=P([0,yc]);
@@ -236,6 +281,10 @@ function dibujar(){
     ['medio del eje, adelante', (100*f[0]).toFixed(1)+' cm'],
     ['medio del eje, de lado', (100*f[1]).toFixed(1)+' cm (+ izquierda)'],
     ['centro de giro', yc===null?'en el infinito (recta)': (Math.abs(yc)>50?'muy lejos':(100*yc).toFixed(0)+' cm '+(yc>0?'a la izquierda':'a la derecha')+' del medio del eje')],
+    ['inicio (medio del eje)', 'X '+X0.toFixed(2)+' · Y '+Y0.toFixed(2)+' m'],
+    ['tiza I1 / D1', 'X '+(X0-W_TIZA).toFixed(2)+' / '+(X0+W_TIZA).toFixed(2)+' · Y '+Y0.toFixed(2)],
+    ['culo al inicio', 'Y '+(Y0+Math.min(...G.cuerpo.map(q=>q[0]))).toFixed(2)+' · uñas Y '+(Y0+Math.max(...G.unas.flat().map(q=>q[0]))).toFixed(2)],
+    ['margen al borde', marg<0?'<b style="color:var(--malo)">se sale '+(-100*marg).toFixed(0)+' cm</b>':(100*marg).toFixed(0)+' cm (todo el movimiento)'],
     ['radio que barre', isFinite(rb)?rb.toFixed(2)+' m (piso libre alrededor del centro)':'—'],
   ].map(([a,b])=>'<div>'+a+'</div><div>'+b+'</div>').join('');
   $('#anchoTxt').textContent=(200*W_TIZA).toFixed(1)+' cm';
@@ -250,7 +299,7 @@ function bucle(ts){
   requestAnimationFrame(bucle);
 }
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', dibujar);
-cargar(0);
+tabla(); cargar(0);
 requestAnimationFrame(bucle);
 </script>
 </body>
