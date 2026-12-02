@@ -23,6 +23,42 @@ mitad es la **caja** (pines 5–10), que se había dejado fuera. Este documento 
 - **`1.13`** (sentido de marcha por pedal doble) **no se descarta del todo**: la parte de marcha de la prueba 1 lo
   contesta (si los dos pedales son presencia, el sentido lo sigue dando el multipiloto).
 
+## El día del taller — la lista corta (03-dic)
+
+Tres lugares, en este orden. **Todo es mirar, escuchar y medir voltajes**: no se desenchufa nada del 122 y no se
+puentea nada en ningún equipo. **Nunca encender con un pedal pisado** (`9.18.2`).
+
+**Llevar:** multímetro, agujas finas o puntas de retro-sondeo, caimanes, cinta y marcador (etiquetas A / B), **un
+imán** (de refrigeradora sirve), linterna, el celular, y **el `51297587` de la casa** (cilindro + caja).
+
+### 1 · En el 122, con el pedal que funciona (~30 min)
+
+1. **Mirar debajo de las dos placas** con la linterna y foto de cada una: ¿qué tiene la placa frente al cilindro?
+   ¿Una chapa de acero, **un imán**, un reflector, nada? Eso contesta qué detecta el cilindro, y por qué el de la
+   casa no reaccionó al destornillador (16-nov). Lo mismo frente a la caja.
+2. Etiquetar **A** (la placa del cilindro) y **B** (la de la caja).
+3. **Escuchar el bus**: flashear `escucha_can.ino` en el ESP (después se vuelve a `teleop_wasd`), multipiloto real
+   conectado, `py grabar_can.py COM6 921600 pedal_doble` (prueba 1 de abajo). Escribir en cada paso lo que dice la
+   pantalla.
+4. **Voltajes del `XS160`** por detrás, si se llega (prueba 2 de abajo). Si no se llega, no se fuerza.
+
+### 2 · En el EDR del taller (el de El Aula, fuera de operación), con el `XS160` suelto (~15 min)
+
+Es nuestro: acá sí se enchufa.
+
+1. **Conector suelto, llave ON, sin nada enchufado:** los 10 pines contra el **negativo de batería** y contra el
+   pin 3. Es el paso 1 de `LEEME.md` («En el equipo — orden») que quedó pendiente: dice qué pines alimenta el equipo
+   (¿12, 24, ~40 V?) y si las salidas tienen voltaje propio (→ 47 k) o 0 V (→ directo).
+2. **El `51297587` de la casa enchufado**, llave ON **sin pisar**, sin pedir movimiento: anotar los eventos de la
+   pantalla. Después, el imán (o lo que tenga la placa del 122) frente al cilindro y frente a la caja: ¿cambia algo?
+3. Si se puede escuchar el bus de este equipo (mismo DB9), el mismo guion `pedal_doble` usando el imán como «pie».
+
+### 3 · El sensor de la casa, en la mano (~10 min)
+
+Con el 122 visto, repetir la prueba alimentada del 16-nov (12 V, 100 Ω en el café, negra en el azul) **con lo que
+tenga la placa del 122**: si es un imán, por los dos polos. Si el blanco y el negro se invierten, el cilindro **no
+estaba roto**: le faltaba su objetivo (la placa). La caja, **solo si el paso 2.1 dijo qué pines son + y −**.
+
 ## Lo que hay que saber
 
 1. ¿Qué placa es la del **cilindro** (A) y cuál la de la **caja** (B)? Foto de cada una desde arriba y desde abajo.
