@@ -105,8 +105,10 @@ de su tabla la carga. Usa el modelo de `percepcion/odometria.py` y la calibraci�
 | **C2** | escala de la marcha (`0x188`) | recta medida con cinta, a la velocidad de las pruebas (tortuga) | ✔ 6.61e-4 a 0.40 m/s; **repetir a 0.12** (salió 7 % alta a 0.40) |
 | **C3** | topes de la rueda | equipo quieto, timón a cada tope, leer el `0x184` | **falta**; hasta medirlo, la sim usa los del 118 (−104.4 / +79.4) |
 
-**Los giros, cortos y por tiempo** (no 90° de una): la rueda se pone con el equipo quieto, se anda N segundos a
-0.12 m/s, tiza antes y después. Lo predicho, con frenado:
+**Los giros, cortos y por tiempo** (no 90° de una), **todos desde la misma marca, ida y vuelta**: la rueda se pone con
+el equipo quieto, tiza I1/D1, W N segundos a 0.12 m/s, tiza I2/D2, **S los mismos N segundos sin tocar la rueda**, tiza
+I3/D3. La vuelta repasa el mismo arco: I3/D3 tienen que caer sobre I1/D1. La sim pone el espacio (4.5 × 6 m por
+defecto) con grid de metros y el inicio que deja más margen; en todas sobran ≥ 74 cm. Lo predicho, con frenado:
 
 | | Rueda | Tiempo | Gira | Para qué |
 |---|---|---|---|---|
@@ -117,6 +119,13 @@ de su tabla la carga. Usa el modelo de `percepcion/odometria.py` y la calibraci�
 | G8 | tope corto | 10 s | −41.6° | `e`: el medio del eje se mueve ~1 cm |
 | G9 | tope largo | 10 s | +41.0° | `e` del otro lado |
 | G10 | tope corto | 20 s | −81.6° | casi 90°, cuando lo anterior calce |
+| **G11** | recta → −96.6 | S 7 cm; S hasta giro −90 | −90.0° | **la vuelta del pasillo** (receta de `analisis/giro_opciones.py`) |
+
+**G11, la vuelta del pasillo:** se marcan con tiza las dos caras de un pasillo de 3.00 m (a lo largo de X) y los postes
+de la bahía; los números salen en la sim. El equipo arranca con las uñas en la bahía, la punta 3 cm pasada la cara del
+poste. Retrocede 7 cm recto (`avance −0.070`), rueda a −96.6° quieto (centro 13 cm a la izquierda), retrocede hasta
+`giro −90.0`. Vuelta: W hasta giro 0, rueda recta, W 7 cm. Margen predicho: **8.0 cm al chasis** (igual que el
+script). Se corta por la etiqueta de odometría, así que el frenado (~4.6 cm a 0.12 m/s) se suma: medirlo o anticiparlo.
 
 Si gira al revés del signo de la tabla: parar, `LADO_MOTRIZ` está mal. Los resultados con `odometria_log.py --centro`.
 

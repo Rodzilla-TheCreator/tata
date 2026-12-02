@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Giros a probar</title>
 <style>
-:root{--bg:#f6f4ef;--panel:#ffffff;--tx:#1f2328;--sub:#5c6570;--linea:#d9d4c7;--eq:#3b6ea8;--eq2:#9db8d8;--rueda:#c0392b;--tiza1:#2e7d32;--tiza2:#c77700;--centro:#8e44ad;--acento:#1f6feb;--malo:#b3261e}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--tiza1:#66bb6a;--tiza2:#ffb74d;--centro:#c58af0;--acento:#58a6ff;--malo:#ff8a80}}
-:root[data-theme="dark"]{--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--tiza1:#66bb6a;--tiza2:#ffb74d;--centro:#c58af0;--acento:#58a6ff;--malo:#ff8a80}
+:root{--bg:#f6f4ef;--panel:#ffffff;--tx:#1f2328;--sub:#5c6570;--linea:#d9d4c7;--eq:#3b6ea8;--eq2:#9db8d8;--rueda:#c0392b;--tiza1:#2e7d32;--tiza2:#c77700;--centro:#8e44ad;--tiza3:#6a1b9a;--pasillo:#7a5c2e;--acento:#1f6feb;--malo:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--tiza1:#66bb6a;--tiza2:#ffb74d;--centro:#c58af0;--tiza3:#e1a6ff;--pasillo:#d9b97a;--acento:#58a6ff;--malo:#ff8a80}}
+:root[data-theme="dark"]{--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--tiza1:#66bb6a;--tiza2:#ffb74d;--centro:#c58af0;--tiza3:#e1a6ff;--pasillo:#d9b97a;--acento:#58a6ff;--malo:#ff8a80}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{padding:16px 16px 4px;max-width:1300px;margin:0 auto}
@@ -53,10 +53,10 @@ ol li{margin:4px 0}
 <section class="card">
 <canvas id="cv" width="900" height="1080" aria-label="vista de arriba del equipo girando"></canvas>
 <div class="ley">
-<span style="--c:var(--eq2)">antes</span><span style="--c:var(--eq)">ahora</span><span style="--c:var(--rueda)">rueda motriz</span><span style="--c:var(--centro)">centro de giro</span><span style="--c:var(--tiza1)">tiza antes (I1, D1)</span><span style="--c:var(--tiza2)">tiza después (I2, D2)</span><span style="--c:var(--malo)">se sale del espacio</span>
+<span style="--c:var(--eq2)">antes</span><span style="--c:var(--eq)">ahora</span><span style="--c:var(--rueda)">rueda motriz</span><span style="--c:var(--centro)">centro de giro</span><span style="--c:var(--tiza1)">tiza antes (I1, D1)</span><span style="--c:var(--tiza2)">tiza después de la ida (I2, D2)</span><span style="--c:var(--tiza3)">después de la vuelta (I3, D3)</span><span style="--c:var(--pasillo)">pasillo (G11)</span><span style="--c:var(--malo)">se sale del espacio</span>
 </div>
 <div class="fila">
-<button class="prim" id="play">▶ Andar</button><button id="reset">↺ Volver</button>
+<button class="prim" id="play">▶ Andar</button><button id="reset">↺ Volver</button><button id="fin">⇥ Al final</button>
 <span class="seg" id="vel"><button data-v="1" class="on">×1</button><button data-v="4">×4</button><button data-v="10">×10</button></span>
 <span class="seg" id="sent"><button data-s="1" class="on">W (hacia las uñas)</button><button data-s="-1">S</button></span>
 </div>
@@ -68,6 +68,7 @@ ol li{margin:4px 0}
 <div class="fila"><label>inicio: medio del eje de carga en</label> X <input id="x0" type="number" step="0.05"> Y <input id="y0" type="number" step="0.05">
 <label><input type="checkbox" id="auto" checked> el que deja más margen</label></div>
 <div class="fila" style="font-size:13px;color:var(--sub)">Clic en el dibujo para poner el inicio ahí. El equipo arranca alineado al eje Y, uñas hacia +Y.</div>
+<div class="fila"><label><input type="checkbox" id="vuelta" checked> ida y vuelta (misma rueda, sentido contrario, mismo tiempo: tiene que volver a I1/D1)</label></div>
 <div class="fila"><label><input type="checkbox" id="fren" checked> sumar el frenado (4.6 cm desde 0.12 m/s; 29 cm desde 0.38)</label></div>
 <div class="aviso" id="aviso"></div>
 </section>
@@ -89,8 +90,9 @@ ol li{margin:4px 0}
 <li><b>Ángulos máximos de la rueda</b> (los topes): equipo quieto, rueda con A/D despacio hasta que el <code>0x184</code> deje de avanzar, a cada lado; anotar el número y la recta. En el 118: −104.4 / +79.4 (desde su recta). <b>En el 122, sin medir.</b> El deslizador de arriba llega a −105 / +82; los giros «tope» usan el que salga.</li>
 </ol>
 <h2>1 · Los giros, por tramos cortos</h2>
-<p style="margin:0 0 6px;color:var(--sub);font-size:13px">Con tortuga (0.12 m/s). Cada uno: rueda al ángulo quieto → tiza I1/D1 → <b>M</b> → W el tiempo indicado → soltar → tiza I2/D2 → seis distancias → <code>odometria_log.py … --centro -1.3</code>. Tocá una fila para verla arriba. <span class="chip A">A</span> = primero.</p>
-<div style="overflow-x:auto"><table id="tabla"><thead><tr><th>#</th><th></th><th>Rueda</th><th class="num">Tiempo</th><th class="num">Rueda recorre</th><th class="num">Gira</th><th class="num">Medio del eje se mueve</th><th class="num">Radio que barre</th><th class="num">Margen en el espacio</th><th class="num">Inicio X, Y</th><th>Qué mide</th></tr></thead><tbody></tbody></table></div>
+<p style="margin:0 0 6px;color:var(--sub);font-size:13px">Con tortuga (0.12 m/s). Todos <b>desde la misma marca, ida y vuelta</b>: rueda al ángulo quieto → tiza I1/D1 → <b>M</b> → W el tiempo indicado → soltar → tiza I2/D2 → <b>M</b> → S el mismo tiempo, <b>sin tocar la rueda</b> → soltar → tiza I3/D3 → distancias → <code>odometria_log.py … --centro -1.3</code>. La vuelta repasa el mismo arco: I3/D3 tienen que caer sobre I1/D1, y lo que no cae es error de la odometría de ida + vuelta (el frenado de cada lado se compensa casi solo). Tocá una fila para verla arriba. <span class="chip A">A</span> = primero.</p>
+<p style="margin:0 0 6px;color:var(--sub);font-size:13px"><b>G11, la vuelta del pasillo</b> (receta de <code>analisis/giro_opciones.py</code>): se marcan con tiza las dos caras del pasillo de 3.00 m y los postes de la bahía (los números salen arriba, en «Lo que debería dar»). El equipo arranca <b>con las uñas en la bahía</b>, la punta 3 cm pasada la cara del poste (a 3 cm de donde estaría el cubo). Retrocede <b>7 cm recto</b>, pone la rueda a <b>−96.6°</b> quieto y retrocede hasta que la odometría diga <b>giro −90°</b>. Vuelta: W hasta giro 0, rueda recta, W 7 cm. En el pasillo deja <b>8 cm</b> al chasis. Los dos tramos se cortan por la etiqueta de odometría, no por tiempo: el frenado (~4.6 cm a 0.12 m/s) se suma y conviene medirlo aparte.</p>
+<div style="overflow-x:auto"><table id="tabla"><thead><tr><th>#</th><th></th><th>Rueda</th><th>Ida</th><th>Vuelta</th><th class="num">Gira (ida)</th><th class="num">Medio del eje se mueve</th><th class="num">Radio que barre</th><th class="num">Margen en el espacio</th><th class="num">Inicio X, Y</th><th>Qué mide</th></tr></thead><tbody></tbody></table></div>
 <h2>Por qué estos</h2>
 <ul>
 <li><b>Ángulos chicos (±15°, ±30°)</b>: el giro depende de sin δ, que ahí cambia rápido. Delatan un centro corrido y la escala del ángulo (0.01 °/unidad).</li>
@@ -106,12 +108,18 @@ const G = {"cuerpo": [[-1.738, 0.532], [-0.219, 0.532], [-0.219, 0.657], [0.261,
 const WB = G.wb, E = G.e;
 const W_TIZA = G.w_max/2;            // I y D: en el costado de las patas, sobre el eje de carga
 const $ = s => document.querySelector(s);
-const cv = $('#cv'), cx = cv.getContext('2d');
-const R = rad => rad*Math.PI/180, D = r => r*180/Math.PI;
+const R = g => g*Math.PI/180, D = r => r*180/Math.PI;
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+const cv = $('#cv'), cx = cv.getContext('2d');
+const sg = x => (x>0?'+':'')+x;
+const fmtG = x => (x>0?'+':'')+x.toFixed(1)+'°';
 
-// pruebas: [id, prioridad, delta (desde la recta, ° o 'corto'/'largo'), tiempo s, qué mide]
 const TOPE = {corto: 79.4, largo: -104.4};   // los del 118: el 122 se mide en C3
+const FRENO = v => 0.046*Math.pow(v/0.12,1.6);   // 4.6 cm desde 0.12 m/s; ~29 cm desde 0.38 (01-dic)
+// La receta del pasillo (analisis/giro_opciones.py, 24-nov): desde la bahía (punta a 3 cm del cubo), retroceder 7 cm
+// recto, rueda a −96.6° (centro de giro 13 cm a la izquierda del medio del eje) y girar −90° marcha atrás.
+const RECETA = {atras: 0.07, d: -96.6, giro: -90, eje_a_centro_pasillo: 0.549, x_mundo: 11.147, poste0: 10.41,
+                paso: 2.47, poste: 0.12, media: 1.50, rec: 0.06};
 const PRUEBAS = [
  ['G1','A',  30, 5,'centro y escala del ángulo'],
  ['G2','A', -30, 5,'el otro lado: simetría'],
@@ -123,104 +131,146 @@ const PRUEBAS = [
  ['G8','A','corto',10,'tope corto: e de la motriz'],
  ['G9','A','largo',10,'tope largo: e otra vez'],
  ['G10','B','corto',20,'tope corto, el doble: ~80°'],
+ ['G11','A','receta',null,'la vuelta del pasillo, con odometría sola'],
 ];
-let sel = 0;
+function deltaDe(p){ return typeof p==='string' ? (p==='receta' ? RECETA.d : TOPE[p]) : p; }
 
-function simular(delta, t, v, sentido, fren, n=400){
-  // pose del MEDIO DEL EJE DE CARGA (x hacia las uñas, y a la izquierda); devuelve la traza
-  const d = R(delta);
-  let s = sentido*v*t;
-  if (fren) s += sentido*0.046*Math.pow(v/0.12,1.6);
-  let x=0,y=0,th=0; const tr=[[0,0,0]];
-  for (let i=0;i<n;i++){
-    const ds = s/n, dth = -(ds/WB)*Math.sin(d), dse = ds*(Math.cos(d)-(E/WB)*Math.sin(d));
-    const thm = th+dth/2; x += dse*Math.cos(thm); y += dse*Math.sin(thm); th += dth; tr.push([x,y,th]);
-  }
-  return {tr, s, d};
+// ── tramos: {d (°), sen (±1), t (s, con frenado al soltar) | s (m de rueda) | giro (°)}
+function tramosLibre(delta, T, sen, fren, vuelta){
+  const ida=[{d:delta, sen, t:T, fren, txt:(sen>0?'W ':'S ')+T+' s'}];
+  return {ida, vuelta: vuelta ? [{d:delta, sen:-sen, t:T, fren, txt:(sen>0?'S ':'W ')+T+' s, misma rueda'}] : []};
 }
-function aMundo(p, q){ // punto q del equipo (marco del equipo) a mundo, con la pose p
-  const c=Math.cos(p[2]), s=Math.sin(p[2]); return [p[0]+q[0]*c-q[1]*s, p[1]+q[0]*s+q[1]*c];
+function tramosReceta(vuelta){
+  const ida=[{d:0, sen:-1, s:RECETA.atras, txt:'rueda recta, S hasta avance −0.070'},
+             {d:RECETA.d, sen:-1, giro:RECETA.giro, txt:'rueda a '+RECETA.d+'° quieto, S hasta giro −90.0'}];
+  return {ida, vuelta: vuelta ? [{d:RECETA.d, sen:1, giro:-RECETA.giro, txt:'W hasta giro 0.0 (+90)'},
+                                {d:0, sen:1, s:RECETA.atras, txt:'rueda recta quieto, W hasta avance 0.000'}] : []};
 }
-function radioBarrido(d){ // distancia máx de un punto del equipo al centro de giro
-  if (Math.abs(Math.sin(d))<1e-6) return Infinity;
-  const yc = E - WB/Math.tan(d);
-  let m=0; for (const q of G.cuerpo.concat(...G.unas)) m=Math.max(m, Math.hypot(q[0], q[1]-yc));
-  return m;
+function largo(tr, v){ // metros de rueda (con signo) y segundos
+  const d=R(tr.d);
+  if (tr.t!=null){ const s=v*tr.t+(tr.fren?FRENO(v):0); return [tr.sen*s, tr.t+(tr.fren?2*FRENO(v)/v:0)]; }
+  if (tr.s!=null) return [tr.sen*tr.s, tr.s/v];
+  const s=Math.abs(R(tr.giro))*WB/Math.abs(Math.sin(d)); return [tr.sen*s, s/v];
 }
+function simSeq(tramos, v){
+  let x=0,y=0,th=0,t=0; const poses=[[0,0,0,0,0]], fins=[];
+  tramos.forEach((tr,k)=>{
+    const [s,dur]=largo(tr,v), d=R(tr.d), n=Math.max(20,Math.ceil(Math.abs(s)/0.005)), ds=s/n;
+    for (let i=0;i<n;i++){
+      const dth=-(ds/WB)*Math.sin(d), dse=ds*(Math.cos(d)-(E/WB)*Math.sin(d)), thm=th+dth/2;
+      x+=dse*Math.cos(thm); y+=dse*Math.sin(thm); th+=dth; t+=dur/n; poses.push([x,y,th,t,k]);
+    }
+    fins.push([x,y,th]); tr._s=s;
+  });
+  return {poses, fins, T:t};
+}
+function poseEn(seq, t){ const p=seq.poses; let lo=0, hi=p.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if (p[m][3]<=t) lo=m; else hi=m; } return t>=seq.T ? p[p.length-1] : p[lo]; }
+function aMundo(p, q){ const c=Math.cos(p[2]), s=Math.sin(p[2]); return [p[0]+q[0]*c-q[1]*s, p[1]+q[0]*s+q[1]*c]; }
+function centroDe(d){ return Math.abs(Math.sin(d))>1e-6 ? E - WB/Math.tan(d) : null; }
+function radioBarrido(d){
+  const yc=centroDe(d); if (yc===null) return Infinity;
+  let m=0; for (const q of G.cuerpo.concat(...G.unas)) m=Math.max(m, Math.hypot(q[0], q[1]-yc)); return m;
+}
+function densa(poly, paso=0.02){ const out=[]; for (let i=0;i<poly.length;i++){ const a=poly[i], b=poly[(i+1)%poly.length], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/paso)); for (let j=0;j<n;j++) out.push([a[0]+(b[0]-a[0])*j/n, a[1]+(b[1]-a[1])*j/n]); } return out; }
+const CUERPO_D = densa(G.cuerpo), UNAS_D = G.unas.map(u=>densa(u));
+
+// ── el espacio
 function espacio(){ return [Math.max(1,+$('#esX').value||4.5), Math.max(1,+$('#esY').value||6)]; }
-function barrido(delta,T,v,sent,fren){ // puntos del equipo (marco del inicio) a lo largo de todo el movimiento
-  const r=simular(delta,T,v,sent,fren,200), polys=$('#conUnas').checked?[G.cuerpo,...G.unas]:[G.cuerpo], pts=[];
-  const poses=r.tr.filter((_,i)=>i%4===0 || i===r.tr.length-1);
-  for (const pose of poses) for (const poly of polys) for (const q of poly) pts.push(aMundo(pose,q));
+const aEsp = (q,X0,Y0) => [X0 - q[1], Y0 + q[0]];   // marco del inicio → espacio (X a la derecha, Y hacia adelante)
+function barrido(seq){
+  const polys=$('#conUnas').checked?[G.cuerpo,...G.unas]:[G.cuerpo], pts=[];
+  seq.poses.forEach((pose,i)=>{ if (i%4===0 || i===seq.poses.length-1) for (const poly of polys) for (const q of poly) pts.push(aMundo(pose,q)); });
   return pts;
 }
-// del marco del inicio (x hacia las uñas, y a la izquierda) al espacio (X a la derecha, Y hacia adelante)
-const aEsp = (q,X0,Y0) => [X0 - q[1], Y0 + q[0]];
-function mejorInicio(pts){ // traslación que deja más margen a los cuatro bordes
+function mejorInicio(pts, extra=[]){
   const [W,L]=espacio(); let xmin=1e9,xmax=-1e9,ymin=1e9,ymax=-1e9;
-  for (const q of pts){ xmin=Math.min(xmin,q[0]); xmax=Math.max(xmax,q[0]); ymin=Math.min(ymin,q[1]); ymax=Math.max(ymax,q[1]); }
+  for (const q of pts.concat(extra)){ xmin=Math.min(xmin,q[0]); xmax=Math.max(xmax,q[0]); ymin=Math.min(ymin,q[1]); ymax=Math.max(ymax,q[1]); }
   return {X0:(ymax+W+ymin)/2, Y0:(L-xmax-xmin)/2, margen: Math.min((W+ymin-ymax)/2, (L-xmax+xmin)/2)};
 }
 function margenEn(pts,X0,Y0){ const [W,L]=espacio(); let m=1e9; for (const q of pts){ const [X,Y]=aEsp(q,X0,Y0); m=Math.min(m,X,W-X,Y,L-Y); } return m; }
-function deltaDe(p){ return typeof p==='string' ? TOPE[p] : p; }
+
+// ── el pasillo de la receta, en el marco del inicio (x hacia la bahía, y a la izquierda)
+const XC = -RECETA.eje_a_centro_pasillo;            // eje del pasillo
+const xMundo = y => RECETA.x_mundo - y;             // a lo largo del pasillo, en el mundo de bahias.py
+function enLuz(y){ const o=((xMundo(y)-RECETA.poste0)%RECETA.paso+RECETA.paso)%RECETA.paso; return o>=RECETA.poste; }
+function margenPasillo(seq){ // regla del Mundo v2: fuera de la luz, cara del poste (1.50); en la luz, cara del cubo (1.56)
+  let mc=1e9, mu=1e9;
+  seq.poses.forEach((pose,i)=>{ if (i%2) return;
+    const lim = q => (enLuz(q[1]) ? RECETA.media+RECETA.rec : RECETA.media) - Math.abs(q[0]-XC);
+    for (const q of CUERPO_D) mc=Math.min(mc, lim(aMundo(pose,q)));
+    for (const u of UNAS_D) for (const q of u) mu=Math.min(mu, lim(aMundo(pose,q)));
+  });
+  return [mc, mu];
+}
+
+// ── estado
+let sel=0, modo='libre', sentido=1, anim={t:0, corre:false, x1:1}, ult=0, vista=null;
+function plan(){
+  const v=+$('#v').value, vuelta=$('#vuelta').checked;
+  const tt = modo==='receta' ? tramosReceta(vuelta) : tramosLibre(+$('#delta').value, +$('#tiempo').value, sentido, $('#fren').checked, vuelta);
+  const todos=tt.ida.concat(tt.vuelta), seq=simSeq(todos, v), nIda=tt.ida.length;
+  const principal = tt.ida.reduce((a,b)=>Math.abs(Math.sin(R(b.d)))>Math.abs(Math.sin(R(a.d)))?b:a);
+  return {tt, todos, seq, nIda, v, principal, finIda: seq.fins[nIda-1], finVuelta: tt.vuelta.length?seq.fins[seq.fins.length-1]:null};
+}
 
 // ── tabla
 function tabla(){
-const tb = $('#tabla tbody'); tb.innerHTML='';
-PRUEBAS.forEach((p,i)=>{
-  const d = deltaDe(p[2]); const r = simular(d, p[3], 0.12, 1, true); const f = r.tr[r.tr.length-1];
-  const tr = document.createElement('tr'); tr.className='prueba'; tr.dataset.i=i;
-  const rb = radioBarrido(R(d));
-  tr.innerHTML = '<td>'+p[0]+'</td><td><span class="chip '+p[1]+'">'+p[1]+'</span></td><td>'+(typeof p[2]==='string'?'tope '+p[2]+' ('+(d>0?'+':'')+d+'°)':(d>0?'+':'')+d+'°')+'</td>'+
-    '<td class="num">'+p[3]+' s</td><td class="num">'+r.s.toFixed(2)+' m</td><td class="num">'+(D(f[2])>0?'+':'')+D(f[2]).toFixed(1)+'°</td>'+
-    '<td class="num">'+(100*Math.hypot(f[0],f[1])).toFixed(0)+' cm</td><td class="num">'+(isFinite(rb)?rb.toFixed(2)+' m':'—')+'</td>'+
-    (()=>{const b=mejorInicio(barrido(d,p[3],0.12,1,true)); return '<td class="num"'+(b.margen<0?' style="color:var(--malo)"':'')+'>'+(b.margen<0?'no cabe ('+(100*b.margen).toFixed(0)+' cm)':(100*b.margen).toFixed(0)+' cm')+'</td><td class="num">'+(b.margen<0?'—':b.X0.toFixed(2)+', '+b.Y0.toFixed(2))+'</td>';})()+
-    '<td>'+p[4]+'</td>';
-  tr.onclick = ()=>{ cargar(i); window.scrollTo({top:0,behavior:'smooth'}); };
-  tb.appendChild(tr);
-});
-document.querySelectorAll('#tabla tr').forEach(r=>r.classList.toggle('sel', r.dataset.i==sel));
+  const tb=$('#tabla tbody'); tb.innerHTML='';
+  const guarda=[modo,+$('#delta').value,+$('#tiempo').value,+$('#v').value,sentido];
+  PRUEBAS.forEach((p,i)=>{
+    const d=deltaDe(p[2]);
+    let tt; if (p[2]==='receta') tt=tramosReceta(true); else tt=tramosLibre(d,p[3],1,true,true);
+    const seq=simSeq(tt.ida.concat(tt.vuelta),0.12), f=seq.fins[tt.ida.length-1], b=mejorInicio(barrido(seq), p[2]==='receta'?pasilloPts():[]);
+    const rb=radioBarrido(R(d));
+    const tr=document.createElement('tr'); tr.className='prueba'; tr.dataset.i=i;
+    tr.innerHTML='<td>'+p[0]+'</td><td><span class="chip '+p[1]+'">'+p[1]+'</span></td><td>'+(p[2]==='receta'?'recta → '+d+'°':typeof p[2]==='string'?'tope '+p[2]+' ('+sg(d)+'°)':sg(d)+'°')+'</td>'+
+      '<td>'+tt.ida.map(x=>x.txt).join('; ')+'</td><td>'+tt.vuelta.map(x=>x.txt).join('; ')+'</td>'+
+      '<td class="num">'+fmtG(D(f[2]))+'</td><td class="num">'+(100*Math.hypot(f[0],f[1])).toFixed(0)+' cm</td><td class="num">'+(isFinite(rb)?rb.toFixed(2)+' m':'—')+'</td>'+
+      '<td class="num"'+(b.margen<0?' style="color:var(--malo)"':'')+'>'+(b.margen<0?'no cabe ('+(100*b.margen).toFixed(0)+' cm)':(100*b.margen).toFixed(0)+' cm')+'</td>'+
+      '<td class="num">'+(b.margen<0?'—':b.X0.toFixed(2)+', '+b.Y0.toFixed(2))+'</td><td>'+p[4]+'</td>';
+    tr.onclick=()=>{ cargar(i); window.scrollTo({top:0,behavior:'smooth'}); };
+    tb.appendChild(tr);
+  });
+  document.querySelectorAll('#tabla tr').forEach(r=>r.classList.toggle('sel', r.dataset.i==sel));
 }
+function pasilloPts(){ return [[XC+RECETA.media,0],[XC-RECETA.media,0]]; }   // las dos caras tienen que caber en Y
 function cargar(i){
   sel=i; const p=PRUEBAS[i];
-  $('#delta').value = deltaDe(p[2]); $('#tiempo').value = p[3]; $('#v').value = 0.12;
+  modo = p[2]==='receta' ? 'receta' : 'libre';
+  $('#delta').value=deltaDe(p[2]); if (p[3]) $('#tiempo').value=p[3]; $('#v').value=0.12;
+  if (modo==='libre'){ sentido=1; marcarSentido(); }
   document.querySelectorAll('#tabla tr').forEach(r=>r.classList.toggle('sel', r.dataset.i==i));
-  tabla(); reiniciar();
+  reiniciar();
 }
+function marcarSentido(){ document.querySelectorAll('#sent button').forEach(x=>x.classList.toggle('on', +x.dataset.s===sentido)); }
+function aLibre(){ if (modo!=='libre'){ modo='libre'; sel=-1; document.querySelectorAll('#tabla tr').forEach(r=>r.classList.remove('sel')); } }
 
-// ── estado de la animación
-let anim = {t:0, corre:false, x1:1}, ult=0;
 document.querySelectorAll('#vel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#vel button').forEach(x=>x.classList.remove('on'));b.classList.add('on');anim.x1=+b.dataset.v;});
-let sentido=1;
-document.querySelectorAll('#sent button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#sent button').forEach(x=>x.classList.remove('on'));b.classList.add('on');sentido=+b.dataset.s;reiniciar();});
-$('#play').onclick=()=>{ if (anim.t>=+$('#tiempo').value) anim.t=0; anim.corre=!anim.corre; $('#play').textContent = anim.corre?'❚❚ Pausa':'▶ Andar'; };
+document.querySelectorAll('#sent button').forEach(b=>b.onclick=()=>{ aLibre(); sentido=+b.dataset.s; marcarSentido(); reiniciar(); });
+$('#play').onclick=()=>{ const T=plan().seq.T; if (anim.t>=T) anim.t=0; anim.corre=!anim.corre; $('#play').textContent=anim.corre?'❚❚ Pausa':'▶ Andar'; };
 $('#reset').onclick=reiniciar;
-['#delta','#tiempo','#v','#fren'].forEach(s=>$(s).addEventListener('input', ()=>{ reiniciar(); }));
+$('#fin').onclick=()=>{ anim.t=1e9; anim.corre=false; $('#play').textContent='▶ Andar'; dibujar(); };
+['#delta','#tiempo','#fren'].forEach(s=>$(s).addEventListener('input', ()=>{ aLibre(); reiniciar(); }));
+['#v','#vuelta'].forEach(s=>$(s).addEventListener('input', reiniciar));
 ['#esX','#esY','#conUnas'].forEach(s=>$(s).addEventListener('input', ()=>{ tabla(); reiniciar(); }));
 ['#x0','#y0'].forEach(s=>$(s).addEventListener('input', ()=>{ $('#auto').checked=false; reiniciar(); }));
 $('#auto').addEventListener('input', reiniciar);
-let vista=null;
 cv.addEventListener('pointerdown', ev=>{ if(!vista) return; const r=cv.getBoundingClientRect();
   const px=(ev.clientX-r.left)*cv.width/r.width, py=(ev.clientY-r.top)*cv.height/r.height;
   $('#x0').value=((px-vista.ox)/vista.k).toFixed(2); $('#y0').value=((vista.oy-py)/vista.k).toFixed(2); $('#auto').checked=false; reiniciar(); });
 function reiniciar(){ anim.t=0; anim.corre=false; $('#play').textContent='▶ Andar'; dibujar(); }
 
 function dibujar(){
-  const delta=+$('#delta').value, T=+$('#tiempo').value, v=+$('#v').value, fren=$('#fren').checked;
-  $('#vdelta').textContent=(delta>0?'+':'')+delta.toFixed(1)+'°'; $('#vtiempo').textContent=T+' s'; $('#vv').textContent=v.toFixed(2)+' m/s';
-  const tt = Math.min(anim.t, T);
-  const fin = simular(delta, T, v, sentido, fren);
-  const cur = simular(delta, tt, v, sentido, fren && anim.t>=T);
-  const p = cur.tr[cur.tr.length-1], pf = fin.tr[fin.tr.length-1];
-  const d = R(delta);
-  const yc = Math.abs(Math.sin(d))>1e-6 ? E - WB/Math.tan(d) : null;
-  const [W,L]=espacio(); const pts=barrido(delta,T,v,sentido,fren);
-  if ($('#auto').checked){ const b=mejorInicio(pts); $('#x0').value=b.X0.toFixed(2); $('#y0').value=b.Y0.toFixed(2); }
+  const pl=plan(), {seq}=pl, v=pl.v, delta=+$('#delta').value, T=+$('#tiempo').value;
+  $('#vdelta').textContent=fmtG(delta); $('#vtiempo').textContent=T+' s'; $('#vv').textContent=v.toFixed(2)+' m/s';
+  $('#delta').disabled = $('#tiempo').disabled = $('#fren').disabled = modo==='receta';
+  const tt=Math.min(anim.t, seq.T), p=poseEn(seq, tt), tramo=pl.todos[p[4]] || pl.todos[0];
+  const [W,L]=espacio(), pts=barrido(seq), extra = modo==='receta' ? pasilloPts() : [];
+  if ($('#auto').checked){ const b=mejorInicio(pts, extra); $('#x0').value=b.X0.toFixed(2); $('#y0').value=b.Y0.toFixed(2); }
   const X0=+$('#x0').value, Y0=+$('#y0').value, marg=margenEn(pts,X0,Y0);
-  const Wc=cv.width, Hc=cv.height, pad=0.45; const k=Math.min(Wc/(W+2*pad), Hc/(L+2*pad));
+  const Wc=cv.width, Hc=cv.height, pad=0.45, k=Math.min(Wc/(W+2*pad), Hc/(L+2*pad));
   const ox=(Wc-W*k)/2, oy=(Hc+L*k)/2; vista={ox,oy,k};
-  const PE = R2 => [ox + R2[0]*k, oy - R2[1]*k];
-  const P = q => PE(aEsp(q,X0,Y0));
+  const PE = q => [ox + q[0]*k, oy - q[1]*k], P = q => PE(aEsp(q,X0,Y0));
   cx.clearRect(0,0,Wc,Hc);
   // el espacio y su cuadrícula de 1 m (0.5 m tenue)
   cx.fillStyle=css('--panel'); const e0=PE([0,L]); cx.fillRect(e0[0],e0[1],W*k,L*k);
@@ -230,72 +280,84 @@ function dibujar(){
   cx.globalAlpha=1; cx.fillStyle=css('--sub'); cx.font='14px system-ui';
   for (let m=0; m<=W+1e-9; m++){ const a=PE([m,0]); cx.fillText(m+' m', a[0]-10, a[1]+18); }
   for (let m=0; m<=L+1e-9; m++){ const a=PE([0,m]); cx.fillText(m+' m', a[0]-38, a[1]+5); }
-  { if (W%1){ const a=PE([W,0]); cx.fillText(W.toFixed(1)+' m', a[0]-10, a[1]+18); } if (L%1){ const b=PE([0,L]); cx.fillText(L.toFixed(1)+' m', b[0]-38, b[1]+5); } }
+  if (W%1){ const a=PE([W,0]); cx.fillText(W.toFixed(1)+' m', a[0]-10, a[1]+18); } if (L%1){ const b=PE([0,L]); cx.fillText(L.toFixed(1)+' m', b[0]-38, b[1]+5); }
   cx.strokeStyle=marg<0?css('--malo'):css('--tx'); cx.lineWidth=2.5; cx.strokeRect(e0[0],e0[1],W*k,L*k);
-  cx.fillStyle=css('--sub'); { const a=PE([W/2-0.1,-0.38]); cx.fillText('X →',a[0],a[1]); const b=PE([-0.38,L/2]); cx.save(); cx.translate(b[0],b[1]); cx.rotate(-Math.PI/2); cx.fillText('Y →',0,0); cx.restore(); }
-  // fantasmas del movimiento
-  const todo=simular(delta,T,v,sentido,fren,200).tr; cx.strokeStyle=css('--eq2'); cx.lineWidth=1; cx.globalAlpha=.6;
-  for (let j=1;j<6;j++){ const pose=todo[Math.round(j*(todo.length-1)/6)]; for (const poly of [G.cuerpo,...G.unas]){ cx.beginPath(); poly.forEach((q,i)=>{const s2=P(aMundo(pose,q)); i?cx.lineTo(s2[0],s2[1]):cx.moveTo(s2[0],s2[1]);}); cx.closePath(); cx.stroke(); } }
+  { const a=PE([W/2-0.1,-0.38]); cx.fillText('X →',a[0],a[1]); const b=PE([-0.38,L/2]); cx.save(); cx.translate(b[0],b[1]); cx.rotate(-Math.PI/2); cx.fillText('Y →',0,0); cx.restore(); }
+  // el pasillo de la receta: caras de poste, cara del cubo en la luz (6 cm atrás), postes
+  if (modo==='receta'){
+    const YF = s => Y0 + XC + s*RECETA.media;          // cara de poste, s=+1 lado de la bahía
+    cx.strokeStyle=css('--pasillo'); cx.lineWidth=2.5;
+    for (const s of [1,-1]){ const a=PE([0,YF(s)]), b=PE([W,YF(s)]); cx.beginPath(); cx.moveTo(a[0],a[1]); cx.lineTo(b[0],b[1]); cx.stroke();
+      cx.setLineDash([5,5]); cx.lineWidth=1.2; const c=PE([0,YF(s)+s*RECETA.rec]), d=PE([W,YF(s)+s*RECETA.rec]); cx.beginPath(); cx.moveTo(c[0],c[1]); cx.lineTo(d[0],d[1]); cx.stroke(); cx.setLineDash([]); cx.lineWidth=2.5;
+      cx.fillStyle=css('--pasillo');
+      for (let j=-3;j<=3;j++){ const xr = X0 + (RECETA.poste0 + j*RECETA.paso) - RECETA.x_mundo; if (xr+RECETA.poste<0||xr>W) continue;
+        const y1=YF(s), y2=YF(s)+s*0.12, a2=PE([Math.max(0,xr), Math.max(y1,y2)]); cx.fillRect(a2[0], a2[1], (Math.min(W,xr+RECETA.poste)-Math.max(0,xr))*k, 0.12*k); } }
+    cx.fillStyle=css('--pasillo'); cx.font='bold 14px system-ui';
+    const t1=PE([0.08, YF(1)+0.2]); cx.fillText('cara del rack (la bahía)', t1[0], t1[1]);
+    const t2=PE([0.08, YF(-1)-0.3]); cx.fillText('cara de enfrente · pasillo 3.00', t2[0], t2[1]); cx.font='14px system-ui';
+  }
+  // fantasmas de la ida
+  const ida=seq.poses.filter(q=>q[4]<pl.nIda); cx.strokeStyle=css('--eq2'); cx.lineWidth=1; cx.globalAlpha=.6;
+  for (let j=1;j<6;j++){ const pose=ida[Math.round(j*(ida.length-1)/6)]; for (const poly of [G.cuerpo,...G.unas]){ cx.beginPath(); poly.forEach((q,i)=>{const s2=P(aMundo(pose,q)); i?cx.lineTo(s2[0],s2[1]):cx.moveTo(s2[0],s2[1]);}); cx.closePath(); cx.stroke(); } }
   cx.globalAlpha=1;
-  // puntos que se salen
   cx.fillStyle=css('--malo'); for (const q of pts){ const [X,Y]=aEsp(q,X0,Y0); if (X<0||X>W||Y<0||Y>L){ const s2=PE([X,Y]); cx.fillRect(s2[0]-2,s2[1]-2,4,4); } }
-  // círculo que barre
-  if (yc!==null){
-    const rb=radioBarrido(d); const c=P([0,yc]);
-    if (isFinite(rb) && rb*k<4000){ cx.setLineDash([6,6]); cx.strokeStyle=css('--centro'); cx.globalAlpha=.5; cx.beginPath(); cx.arc(c[0],c[1],rb*k,0,2*Math.PI); cx.stroke(); cx.setLineDash([]); cx.globalAlpha=1; }
-    cx.fillStyle=css('--centro'); cx.beginPath(); cx.arc(c[0],c[1],6,0,2*Math.PI); cx.fill();
-  }
-  function equipo(pose, col, alfa, linea){
+  // centro de giro del tramo en curso (o del principal si está quieto)
+  const tc = anim.t>0 && anim.t<seq.T ? tramo : pl.principal, dc=R(tc.d), yc=centroDe(dc), poseC = anim.t>0 && anim.t<seq.T ? seq.fins[p[4]-1]||[0,0,0] : (pl.tt.ida.length>1 ? seq.fins[0] : [0,0,0]);
+  if (yc!==null){ const rb=radioBarrido(dc), c=P(aMundo(poseC,[0,yc]));
+    if (isFinite(rb) && rb*k<3000){ cx.setLineDash([6,6]); cx.strokeStyle=css('--centro'); cx.globalAlpha=.5; cx.beginPath(); cx.arc(c[0],c[1],rb*k,0,2*Math.PI); cx.stroke(); cx.setLineDash([]); cx.globalAlpha=1; }
+    cx.fillStyle=css('--centro'); cx.beginPath(); cx.arc(c[0],c[1],6,0,2*Math.PI); cx.fill(); }
+  function equipo(pose, col, alfa, linea, dr){
     cx.globalAlpha=alfa;
-    for (const poly of [G.cuerpo, ...G.unas]){
-      cx.beginPath(); poly.forEach((q,i)=>{ const s=P(aMundo(pose,q)); i?cx.lineTo(s[0],s[1]):cx.moveTo(s[0],s[1]); }); cx.closePath();
-      cx.fillStyle=col; cx.fill(); cx.strokeStyle=linea; cx.lineWidth=1.5; cx.stroke();
-    }
+    for (const poly of [G.cuerpo, ...G.unas]){ cx.beginPath(); poly.forEach((q,i)=>{ const s=P(aMundo(pose,q)); i?cx.lineTo(s[0],s[1]):cx.moveTo(s[0],s[1]); }); cx.closePath(); cx.fillStyle=col; cx.fill(); cx.strokeStyle=linea; cx.lineWidth=1.5; cx.stroke(); }
     cx.globalAlpha=1;
-    // rueda motriz (−WB, +E) girada δ; rueda de apoyo (−WB, −E)
-    const [L,A]=[G.rueda[0], G.rueda[1]];
-    const rueda=(cxq,cyq,ang,colr)=>{ const c=Math.cos(ang), s=Math.sin(ang); const qs=[[L/2,A/2],[-L/2,A/2],[-L/2,-A/2],[L/2,-A/2]].map(([a,b])=>aMundo(pose,[cxq+a*c-b*s, cyq+a*s+b*c]));
+    const [Lr,Ar]=G.rueda;
+    const rueda=(cxq,cyq,ang,colr)=>{ const c=Math.cos(ang), s=Math.sin(ang); const qs=[[Lr/2,Ar/2],[-Lr/2,Ar/2],[-Lr/2,-Ar/2],[Lr/2,-Ar/2]].map(([a,b])=>aMundo(pose,[cxq+a*c-b*s, cyq+a*s+b*c]));
       cx.beginPath(); qs.forEach((q,i)=>{const s2=P(q); i?cx.lineTo(s2[0],s2[1]):cx.moveTo(s2[0],s2[1]);}); cx.closePath(); cx.fillStyle=colr; cx.fill(); };
-    rueda(-WB, E, d, css('--rueda'));
-    rueda(-WB, -E, 0, css('--sub'));
+    rueda(-WB, E, dr, css('--rueda')); rueda(-WB, -E, 0, css('--sub'));
   }
-  equipo([0,0,0], css('--eq2'), .55, css('--eq2'));
-  // traza del medio del eje y del culo
-  cx.strokeStyle=css('--acento'); cx.lineWidth=2; cx.beginPath(); cur.tr.forEach((q,i)=>{const s=P(q); i?cx.lineTo(s[0],s[1]):cx.moveTo(s[0],s[1]);}); cx.stroke();
-  equipo(p, css('--eq'), .75, css('--eq'));
+  equipo([0,0,0], css('--eq2'), .55, css('--eq2'), R(pl.todos[0].d));
+  cx.strokeStyle=css('--acento'); cx.lineWidth=2; cx.beginPath(); seq.poses.filter(q=>q[3]<=tt).forEach((q,i)=>{const s=P(q); i?cx.lineTo(s[0],s[1]):cx.moveTo(s[0],s[1]);}); cx.stroke();
+  equipo(p, css('--eq'), .75, css('--eq'), R(tramo.d));
   // tiza
-  const marca=(q,col,txt)=>{ const s=P(q); cx.strokeStyle=col; cx.lineWidth=3; cx.beginPath(); cx.moveTo(s[0]-8,s[1]-8); cx.lineTo(s[0]+8,s[1]+8); cx.moveTo(s[0]+8,s[1]-8); cx.lineTo(s[0]-8,s[1]+8); cx.stroke(); cx.fillStyle=col; cx.font='bold 16px system-ui'; cx.fillText(txt, s[0]+10, s[1]-10); };
-  const I1=[0,W_TIZA], D1=[0,-W_TIZA];
+  const marca=(q,col,txt,dy=-10)=>{ const s=P(q); cx.strokeStyle=col; cx.lineWidth=3; cx.beginPath(); cx.moveTo(s[0]-8,s[1]-8); cx.lineTo(s[0]+8,s[1]+8); cx.moveTo(s[0]+8,s[1]-8); cx.lineTo(s[0]-8,s[1]+8); cx.stroke(); cx.fillStyle=col; cx.font='bold 16px system-ui'; cx.fillText(txt, s[0]+10, s[1]+dy); };
+  const I1=[0,W_TIZA], D1=[0,-W_TIZA], f=pl.finIda, I2=aMundo(f,[0,W_TIZA]), D2=aMundo(f,[0,-W_TIZA]);
   marca(I1, css('--tiza1'),'I1'); marca(D1, css('--tiza1'),'D1');
-  if (anim.t>=T){ marca(aMundo(pf,[0,W_TIZA]), css('--tiza2'),'I2'); marca(aMundo(pf,[0,-W_TIZA]), css('--tiza2'),'D2'); }
-  // flecha de uñas
-  cx.fillStyle=css('--sub'); cx.font='14px system-ui'; const u=P(aMundo([0,0,0],[1.15,0])); cx.fillText('uñas ↑', u[0]-24, u[1]-6);
+  const tIda = seq.poses.filter(q=>q[4]<pl.nIda).slice(-1)[0][3];
+  if (anim.t>=tIda){ marca(I2, css('--tiza2'),'I2'); marca(D2, css('--tiza2'),'D2'); }
+  let I3, D3; if (pl.finVuelta){ I3=aMundo(pl.finVuelta,[0,W_TIZA]); D3=aMundo(pl.finVuelta,[0,-W_TIZA]); if (anim.t>=seq.T){ marca(I3, css('--tiza3'),'I3',22); marca(D3, css('--tiza3'),'D3',22); } }
+  cx.fillStyle=css('--sub'); cx.font='14px system-ui'; const u=P([1.15,0]); cx.fillText('uñas ↑', u[0]-24, u[1]-6);
   // lecturas
-  const f=pf, I2=aMundo(f,[0,W_TIZA]), D2=aMundo(f,[0,-W_TIZA]);
-  const dist=(a,b)=>100*Math.hypot(a[0]-b[0],a[1]-b[1]);
-  const rb=radioBarrido(d);
-  $('#lect').innerHTML = [
-    ['tiempo', tt.toFixed(1)+' / '+T+' s'],
-    ['rueda recorre', Math.abs(fin.s).toFixed(2)+' m'+(fren?' (con frenado)':'')],
-    ['gira', (D(f[2])>0?'+':'')+D(f[2]).toFixed(1)+'° '+(f[2]>0?'(a la izquierda)':f[2]<0?'(a la derecha)':'')],
-    ['medio del eje, adelante', (100*f[0]).toFixed(1)+' cm'],
-    ['medio del eje, de lado', (100*f[1]).toFixed(1)+' cm (+ izquierda)'],
-    ['centro de giro', yc===null?'en el infinito (recta)': (Math.abs(yc)>50?'muy lejos':(100*yc).toFixed(0)+' cm '+(yc>0?'a la izquierda':'a la derecha')+' del medio del eje')],
-    ['inicio (medio del eje)', 'X '+X0.toFixed(2)+' · Y '+Y0.toFixed(2)+' m'],
-    ['tiza I1 / D1', 'X '+(X0-W_TIZA).toFixed(2)+' / '+(X0+W_TIZA).toFixed(2)+' · Y '+Y0.toFixed(2)],
+  const dist=(a,b)=>100*Math.hypot(a[0]-b[0],a[1]-b[1]), xy=q=>{ const r=aEsp(q,X0,Y0); return 'X '+r[0].toFixed(2)+' · Y '+r[1].toFixed(2); };
+  const rb=radioBarrido(R(pl.principal.d)), ycP=centroDe(R(pl.principal.d));
+  const filas=[
+    ['tiempo', tt.toFixed(1)+' / '+seq.T.toFixed(1)+' s'],
+    ...pl.todos.map((x,i)=>[(i<pl.nIda?'ida ':'vuelta ')+(i<pl.nIda?i+1:i-pl.nIda+1), x.txt+' · '+Math.abs(x._s).toFixed(2)+' m de rueda'+(x.t!=null&&x.fren?' (con frenado)':'')]),
+    ['gira (ida)', fmtG(D(f[2]))+' '+(f[2]>0?'(a la izquierda)':f[2]<0?'(a la derecha)':'')],
+    ['medio del eje (ida)', (100*f[0]).toFixed(1)+' cm adelante, '+(100*f[1]).toFixed(1)+' cm a la izq.'],
+    ['centro de giro', ycP===null?'en el infinito (recta)':(Math.abs(ycP)>50?'muy lejos':(100*ycP).toFixed(0)+' cm '+(ycP>0?'a la izquierda':'a la derecha')+' del medio del eje')],
+    ['radio que barre', isFinite(rb)?rb.toFixed(2)+' m':'—'],
+    ['inicio (medio del eje)', xy([0,0])],
+    ['tiza I1 / D1', xy(I1)+' / '+xy(D1)],
+    ['tiza I2 / D2 (esperada)', xy(I2)+' / '+xy(D2)],
     ['culo al inicio', 'Y '+(Y0+Math.min(...G.cuerpo.map(q=>q[0]))).toFixed(2)+' · uñas Y '+(Y0+Math.max(...G.unas.flat().map(q=>q[0]))).toFixed(2)],
     ['margen al borde', marg<0?'<b style="color:var(--malo)">se sale '+(-100*marg).toFixed(0)+' cm</b>':(100*marg).toFixed(0)+' cm (todo el movimiento)'],
-    ['radio que barre', isFinite(rb)?rb.toFixed(2)+' m (piso libre alrededor del centro)':'—'],
-  ].map(([a,b])=>'<div>'+a+'</div><div>'+b+'</div>').join('');
+  ];
+  if (modo==='receta'){ const [mc,mu]=margenPasillo(seq); const ca=Y0+XC+RECETA.media, ce=Y0+XC-RECETA.media;
+    filas.push(['pasillo: caras de poste', 'Y '+ca.toFixed(2)+' (bahía) y Y '+ce.toFixed(2)]);
+    filas.push(['pasillo: postes de la bahía', 'X '+(X0+RECETA.poste0-RECETA.x_mundo).toFixed(2)+' y X '+(X0+RECETA.poste0+RECETA.paso-RECETA.x_mundo).toFixed(2)+' (cara izquierda de cada poste de 12 cm)']);
+    filas.push(['margen al pasillo', 'chasis '+(100*mc).toFixed(1)+' cm · uñas '+(100*mu).toFixed(1)+' cm (arrancan a 3 del cubo)']); }
+  $('#lect').innerHTML = filas.map(([a,b])=>'<div>'+a+'</div><div>'+b+'</div>').join('');
   $('#anchoTxt').textContent=(200*W_TIZA).toFixed(1)+' cm';
-  $('#dist').innerHTML = [['I1‑D1',dist(I1,D1)],['I2‑D2',dist(I2,D2)],['I1‑I2',dist(I1,I2)],['D1‑D2',dist(D1,D2)],['I1‑D2',dist(I1,D2)],['D1‑I2',dist(D1,I2)]]
-    .map(([a,b])=>'<div>'+a+'</div><div>'+b.toFixed(1)+'</div>').join('');
-  $('#aviso').textContent = (delta>TOPE.corto || delta<TOPE.largo) ? 'Más allá de los topes del 118 (−104.4 / +79.4): medir los del 122 primero (C3).' :
+  const ds=[['I1‑D1',dist(I1,D1)],['I2‑D2',dist(I2,D2)],['I1‑I2',dist(I1,I2)],['D1‑D2',dist(D1,D2)],['I1‑D2',dist(I1,D2)],['D1‑I2',dist(D1,I2)]];
+  if (I3) ds.push(['vuelta: I1‑I3',dist(I1,I3)],['vuelta: D1‑D3',dist(D1,D3)]);
+  $('#dist').innerHTML = ds.map(([a,b])=>'<div>'+a+'</div><div>'+b.toFixed(1)+'</div>').join('');
+  const dmax=Math.max(...pl.todos.map(x=>x.d)), dmin=Math.min(...pl.todos.map(x=>x.d));
+  $('#aviso').textContent = (dmax>TOPE.corto+1e-9 || dmin<TOPE.largo-1e-9) ? 'Más allá de los topes del 118 (−104.4 / +79.4): medir los del 122 primero (C3).' :
                            (v>0.2 ? 'A más de ~0.2 m/s la escala del 122 da alta (7 % a 0.40): los giros, con tortuga.' : '');
 }
 function bucle(ts){
   const dt = ult ? (ts-ult)/1000 : 0; ult=ts;
-  if (anim.corre){ anim.t += dt*anim.x1; const T=+$('#tiempo').value; if (anim.t>=T){ anim.t=T; anim.corre=false; $('#play').textContent='▶ Andar'; } dibujar(); }
+  if (anim.corre){ anim.t += dt*anim.x1; const T=plan().seq.T; if (anim.t>=T){ anim.t=T; anim.corre=false; $('#play').textContent='▶ Andar'; } dibujar(); }
   requestAnimationFrame(bucle);
 }
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', dibujar);
