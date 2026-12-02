@@ -193,6 +193,17 @@ entre sí antes de sus diodos.)
 Que dos pines se inviertan con algo = un canal NC + NA como el cilindro. Si no cambia con nada, igual que el cilindro:
 el objetivo está en la placa del pedal, y lo dice mirar el 122 (paso 1.1 de abajo).
 
+## El conector del sensor, identificado (02-dic, foto de maje)
+
+El enchufe del lado del sensor dice **`1-965423-1`** (TE Connectivity, **Junior Power Timer**, 10 vías, 2 filas,
+paso 5 mm, **macho, terminación por soldadura**). Etiqueta Jungheinrich `XS160`. Del lado del equipo va la carcasa
+hembra `SAAB 6114013` (19-oct). **Para el emulador se compra el mismo `1-965423-1`**: se le sueldan los cables (o los
+puentes 2–6–9 y 4–8–10) y se enchufa en el equipo sin tocar su conector. ~USD 2.7 la unidad (DigiKey, RS, Farnell);
+en Honduras no aparece en tiendas locales: DigiKey/Mouser con envío, o casillero. El mate hembra de 10 vías podría ser
+el `1-963214-1` (sin confirmar). Alternativas: pedir un `51297587` nuevo por Montasa (trae el conector y el cilindro
+sano), o cortar los cables del sensor viejo a ~10 cm de cada sensor y usar su enchufe (irreversible para el cilindro,
+que igual no sirve; la caja se puede volver a empalmar).
+
 ## Lo que hay que saber
 
 1. ¿Qué placa es la del **cilindro** (A) y cuál la de la **caja** (B)? Foto de cada una desde arriba y desde abajo.
