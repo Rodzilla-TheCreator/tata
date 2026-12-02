@@ -204,6 +204,24 @@ el `1-963214-1` (sin confirmar). Alternativas: pedir un `51297587` nuevo por Mon
 sano), o cortar los cables del sensor viejo a ~10 cm de cada sensor y usar su enchufe (irreversible para el cilindro,
 que igual no sirve; la caja se puede volver a empalmar).
 
+## Decidido (02-dic, maje): el conector del sensor viejo, con puentes
+
+- **Detectando = pisado.** El pedal no tiene mecanismo que aleje la placa del sensor al pisar: pisar acerca el acero.
+  La caja con acero sube el brillo e invierte las salidas.
+- **El cilindro quedó trabado en «detectando»** (LED brillante; un inductivo con la bobina rota se lee como
+  detectando): blanco (2) alto, negro (4) bajo = **pisado**.
+
+| Estado | 2 blanco | 4 negro | 6, 9 | 8, 10 |
+|---|---|---|---|---|
+| suelto (relés sin bobina) | bajo | alto | bajo | alto |
+| pisado | alto | bajo | alto | bajo |
+
+Coincide con el emulador del cilindro tal como está (sin bobina = blanco bajo, negro alto = suelto). **Puentes:
+2–6–9 y 4–8–10.** Alto «directo» del pin 1 (sin 47 k: cada nodo alimenta tres entradas), bajo al pin 3; 5 y 7 sin
+conectar (3 y 7 dan continuidad al negativo de batería en el equipo). Miguel autorizó llevarse el conector: se
+cortan los cables de los sensores y se usa su enchufe. **Recomendado:** los 10 hilos a una bornera y los puentes en
+la bornera, para poder cambiarlos sin resoldar.
+
 ## Lo que hay que saber
 
 1. ¿Qué placa es la del **cilindro** (A) y cuál la de la **caja** (B)? Foto de cada una desde arriba y desde abajo.
