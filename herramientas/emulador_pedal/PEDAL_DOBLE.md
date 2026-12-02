@@ -147,6 +147,25 @@ contra el −:
 canal (si las parejas son una alta con una baja). Qué pin va con cuál, todavía no se sabe: lo dice el estímulo que
 invierta un solo canal.
 
+**02-dic, el estímulo (maje):** la cara **trasera** de la caja tiene **dos círculos incrustados**, uno en cada punta. Una
+pinza de cromo-vanadio (acero) contra un círculo **ilumina más una luz** e invierte **un par** de salidas; contra el
+otro círculo, la otra luz y el otro par. **Suelto (sin acero): 8 y 10 en 10.6 V, 6 y 9 en 0.7 V. Pisado (acero en los
+dos): 6 y 9 en ~11 V, 8 y 10 en 0.7 V.** Es la caja **sana**, dos canales con salidas complementarias que detectan el
+acero de la placa. Falta anotar qué dos pines invierte cada círculo (las parejas). Lo que le falta al cilindro es lo
+mismo: su cara, la que ve el acero.
+
+| Salida | Suelto | Pisado |
+|---|---|---|
+| 6 amarillo | bajo (0.7) | alto (~11) |
+| 8 verde | alto (10.6) | bajo (0.7) |
+| 9 naranja | bajo (0.7) | alto (~11) |
+| 10 rojo | alto (10.6) | bajo (0.7) |
+
+**Para el emulador:** no se puede dejar la caja «pisada» fija: el `9.18.2` da error si el pie está pisado **al
+encender**. Tiene que arrancar suelta y pisar después, igual que el cilindro: **4 contactos más** (un módulo de relé
+de 4 canales activo en alto), con el `IN` junto al GPIO27 del cilindro. Cada salida a su propio contacto (no unir
+salidas de canales distintos). Alto por 47 k al pin 5, bajo directo al 7, como el cilindro (1 y 3).
+
 **Consume: 5 = + y 7 = − quedan medidos**, no solo deducidos. Casi igual que el cilindro en el mismo escalón.
 
 Que dos pines se inviertan con algo = un canal NC + NA como el cilindro. Si no cambia con nada, igual que el cilindro:
