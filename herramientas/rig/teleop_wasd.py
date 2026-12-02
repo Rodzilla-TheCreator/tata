@@ -15,6 +15,10 @@
   NO reemplaza al pedal: levantar el pie es el paro.
   Arranque: llave en OFF → «ARMAR» → subir la llave → esperar «OPERACIONAL».
   Manda la línea de estado cada 50 ms: si la ventana se cae, el ESP pone todo a cero en 200 ms.
+  CONECTAR CONTROL (02-dic): pasa del teclado a un control de videojuego con su dongle (herramientas/rig/mando.py,
+  reglas de docs/19): LB sostenido = hombre-presente, RT marcha, LT frena, B sentido, stick izq. rueda, Y pito,
+  START arrastre/trabajo; hidráulica en el stick der. y la cruceta. Necesita pygame (py -m pip install pygame).
+  Con el control, ESPACIO sigue parando (y bloquea hasta el arranque en cero) y M sigue marcando.
 Log en herramientas/rig/logs/teleop_wasd_<fecha>.log.
 """
 import datetime as dt
@@ -30,6 +34,8 @@ import serial
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "percepcion"))
 from odometria import CENTRO_184, GRADOS_184, LADO_MOTRIZ, avanzar_rueda   # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mando import NEUTRO, QUIETO_MS, Control, Reglas   # noqa: E402
 # La recta de la rueda (ang del ESP = 0x184 / 100). MT 122, 01-dic, con tiza: -1.3 (+-0.3). MT 118 (23-nov): +1.20 a ojo,
 # que es el CENTRO_184 de odometria.py. Si se cambia de equipo, se cambia acá.
 RECTA = -1.30
@@ -102,11 +108,19 @@ class Ventana:
         self.bArmar.pack(side="left")
         self.lCan = tk.Label(top, text="CAN: —", fg="#f0b429", bg="#1e2228", font=("Segoe UI", 14, "bold"))
         self.lCan.pack(side="left", padx=16)
+        self.bControl = tk.Button(top, text="CONECTAR CONTROL", font=("Segoe UI", 11, "bold"), bg="#1565c0",
+                                  fg="white", command=self.control, takefocus=0)
+        self.bControl.pack(side="right")
+        self.ctl = self.reglas = None
+        self.quieto = False
+        self.e_ctl, self.s_ctl, self.t_reabrir = dict(NEUTRO), None, 0
 
         mid = tk.Frame(r, bg="#1e2228"); mid.pack(padx=10)
         self.c = tk.Canvas(mid, width=380, height=230, bg="#2a2f37", highlightthickness=0)
         self.c.pack(side="left")
         teclado = tk.Frame(mid, bg="#1e2228"); teclado.pack(side="left", padx=12)
+        self.fTeclado = teclado
+        self.cm = tk.Canvas(mid, width=470, height=230, bg="#2a2f37", highlightthickness=0)   # el control (oculto)
         self.k = {}
         for k, (txt, fila, col) in TECLAS.items():
             l = tk.Label(teclado, text=txt, width=10, height=3, font=("Segoe UI", 9, "bold"), bg="#3c444f", fg="white")
@@ -170,7 +184,7 @@ class Ventana:
     # ---- teclado (antirrebote del autorepetir de Windows/Linux) ----
     def abajo(self, e):
         k = e.keysym.lower()
-        if k in TECLAS:
+        if k in TECLAS and not self.ctl:
             self.teclas.add(k)
             self.soltando.pop(k, None)
 
@@ -228,6 +242,80 @@ class Ventana:
     def parar(self):
         self.teclas.clear()
         self.obj = None
+        if self.reglas:
+            self.reglas.bloquear("PARAR")
+
+    # ---- el control de videojuego (mando.py) ----
+    def control(self):
+        if self.ctl:                                   # volver al teclado
+            self.ctl = self.reglas = None
+            self.cm.pack_forget()
+            self.fTeclado.pack(side="left", padx=12)
+            self.bControl.configure(text="CONECTAR CONTROL", bg="#1565c0")
+            self.escribir("de vuelta al TECLADO")
+            self.r.focus_force()
+            return
+        c = Control()
+        ok, txt = c.abrir()
+        if not ok:
+            messagebox.showwarning("Control", txt)
+            self.escribir(txt.split("\n")[0])
+            self.r.focus_force()
+            return
+        self.teclas.clear()
+        self.ctl, self.reglas = c, Reglas()
+        self.fTeclado.pack_forget()
+        self.cm.pack(side="left", padx=12)
+        self.bControl.configure(text="VOLVER AL TECLADO", bg="#555")
+        self.escribir(txt)
+        if c.crudo:
+            messagebox.showwarning("Control sin verificar", txt)
+        self.escribir("arranque en cero: gatillos y sticks sueltos, después LB apretado desde suelto")
+        self.r.focus_force()
+
+    def leer_control(self, vmax, elev, pant):
+        """Lee el control y aplica las reglas. Devuelve (m, y, p, b, h) y mueve self.obj con el stick."""
+        e = self.ctl.leer()
+        if e is None:
+            if not self.reglas.bloqueado or self.reglas.por != "se desconectó":
+                self.escribir("SE DESCONECTÓ EL CONTROL: todo a 0. Si vuelve, arranque en cero otra vez")
+            self.reglas.bloquear("se desconectó")
+            e = dict(NEUTRO)
+            self.t_reabrir += 1
+            if self.t_reabrir % 20 == 0 and self.ctl.reabrir():      # cada ~1 s
+                self.escribir("volvió el control: %s" % self.ctl.nombre)
+        s = self.reglas.paso(e, self.quieto, vmax, elev, pant)
+        if s["giro"] and self.ang is not None:
+            if self.obj is None:
+                self.obj = self.ang
+            self.obj = max(ANG_MIN, min(ANG_MAX, self.obj + s["giro"]))
+        if self.reglas.aviso:
+            self.escribir(self.reglas.aviso)
+        self.e_ctl, self.s_ctl = e, s
+        return s["m"], s["y"], s["p"], s["b"], s["h"]
+
+    def dibujar_control(self):
+        c, e, s = self.cm, self.e_ctl, self.s_ctl
+        c.delete("all")
+        if not s:
+            return
+        bloq = self.reglas.bloqueado
+        c.create_text(235, 14, text=self.ctl.nombre[:60], fill="#9aa4b1")
+        c.create_rectangle(20, 30, 150, 62, fill="#f0b429" if e["lb"] else "#3c444f", outline="")
+        c.create_text(85, 46, text="LB hombre-presente", fill="black" if e["lb"] else "white", font=("Segoe UI", 9, "bold"))
+        for x0, val, txt, col in ((20, e["lt"], "LT frena", "#ef5350"), (320, e["rt"], "RT marcha", "#4caf50")):
+            c.create_rectangle(x0, 70, x0 + 130, 90, outline="#5b6573")
+            c.create_rectangle(x0, 70, x0 + 130 * max(0.0, min(1.0, val)), 90, fill=col, outline="")
+            c.create_text(x0 + 65, 100, text=txt, fill="#9aa4b1")
+        for cx, sx, sy, txt in ((90, e["lx"], 0.0, "stick izq.: rueda"), (380, e["rx"], e["ry"], "stick der.: uñas / desplaz.")):
+            c.create_oval(cx - 32, 150 - 32, cx + 32, 150 + 32, outline="#5b6573", width=2)
+            c.create_oval(cx + 28 * sx - 7, 150 + 28 * sy - 7, cx + 28 * sx + 7, 150 + 28 * sy + 7, fill="#4fc3f7", outline="")
+            c.create_text(cx, 195, text=txt, fill="#9aa4b1")
+        c.create_text(235, 130, text="sentido: %s" % ("HACIA LAS UÑAS" if self.reglas.sentido > 0 else "OPUESTO A LAS UÑAS"),
+                      fill="white", font=("Segoe UI", 10, "bold"))
+        c.create_text(235, 150, text="modo: %s   (START)" % ("TRABAJO" if self.reglas.trabajo else "ARRASTRE"), fill="white")
+        c.create_text(235, 170, text="detenido" if self.quieto else "EN MARCHA (o sin velocidad)", fill="#9aa4b1")
+        c.create_text(235, 218, text=s["estado"][:70], fill="#ef5350" if bloq else "#4caf50", font=("Segoe UI", 9, "bold"))
 
     def escribir(self, s):
         self.t.insert("end", "%s  %s\n" % (dt.datetime.now().strftime("%H:%M:%S"), s))
@@ -262,14 +350,18 @@ class Ventana:
     def tic(self):
         t = self.teclas
         sm = 1 if self.wUnas.get() else -1
-        m = self.eje(t, "w", "s", int(self.vel.get())) * sm
-        y = self.eje(t, "e", "q", int(self.elev.get()))          # + = joystick adelante = uñas ABAJO
-        p = self.eje(t, "u", "o", int(self.pant.get()))          # + = palanca adelante
-        b = 0
-        for k, bit in BOTON_B5.items():
-            if k in t:
-                b |= bit
-        h = 1 if "h" in t else 0
+        if self.ctl:
+            m, y, p, b, h = self.leer_control(int(self.vel.get()), int(self.elev.get()), int(self.pant.get()))
+            m *= sm
+        else:
+            m = self.eje(t, "w", "s", int(self.vel.get())) * sm
+            y = self.eje(t, "e", "q", int(self.elev.get()))      # + = joystick adelante = uñas ABAJO
+            p = self.eje(t, "u", "o", int(self.pant.get()))      # + = palanca adelante
+            b = 0
+            for k, bit in BOTON_B5.items():
+                if k in t:
+                    b |= bit
+            h = 1 if "h" in t else 0
         if ("a" in t) != ("d" in t) and self.ang is not None:
             if self.obj is None:
                 self.obj = self.ang
@@ -286,8 +378,9 @@ class Ventana:
         if m: partes.append("MARCHA %s %d" % ("hacia las uñas" if m > 0 else "opuesto a las uñas", abs(m)))
         if y: partes.append("UÑAS %s %d" % ("ABAJO" if y > 0 else "ARRIBA", abs(y)))
         if p: partes.append("PANTÓGRAFO %s %d" % ("ADELANTE" if p > 0 else "ATRÁS", abs(p)))
-        for k, nom in (("j", "DESPLAZ ←"), ("l", "DESPLAZ →"), ("i", "PUNTAS ↑"), ("k", "PUNTAS ↓"), ("h", "PITO")):
-            if k in t: partes.append(nom)
+        for bit, nom in ((8, "DESPLAZ ←"), (4, "DESPLAZ →"), (1, "PUNTAS ↑"), (2, "PUNTAS ↓")):
+            if b & bit: partes.append(nom)
+        if h: partes.append("PITO")
         if ("a" in t) != ("d" in t): partes.append("RUEDA %s" % ("←" if "a" in t else "→"))
         self.lMando.configure(text="  ·  ".join(partes) if partes else "quieto")
 
@@ -313,6 +406,10 @@ class Ventana:
             else:
                 self.bArmar.configure(text="ARMAR (llave en OFF)", bg="#2e7d32", state="normal")
             try:
+                self.quieto = abs(float(kv["vel"])) < QUIETO_MS and kv.get("can") == "OPERACIONAL"
+            except (KeyError, ValueError):
+                self.quieto = False
+            try:
                 self.lOdo.configure(text="distancia %+.3f m · camino %.3f m · %+.2f m/s" % (
                     float(kv["dist"]), float(kv["camino"]), float(kv["vel"])))
             except (KeyError, ValueError):
@@ -321,6 +418,8 @@ class Ventana:
                 " ".join(kv.get("x182", "")[i:i + 2] for i in range(0, 16, 2)), kv.get("ang"), kv.get("obj"), tim,
                 kv.get("hz184"), kv.get("tec"), kv.get("rec"), kv.get("bus")))
         self.dibujar()
+        if self.ctl:
+            self.dibujar_control()
         if vivo:
             self.r.after(50, self.tic)
 

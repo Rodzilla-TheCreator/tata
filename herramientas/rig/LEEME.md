@@ -97,3 +97,32 @@ del TJA va directo a VIA).
 `recta_auto.py` (recta automática que corrige con la odometría); `teleop_wasd.py` ya no desarma al cerrar (se alterna
 con `recta_auto.py` sin ciclar la llave) y su rueda recta es −1.3 (`RECTA`, MT 122). El firmware tiene signo +1 (placa
 soldada), escala 6.61e-4 (MT 122) y anti-acumulación del timón. Todo en `campo/2026-12-01/resultados.md`.
+
+## 02-dic · El control de videojuego en el teleop (`mando.py`)
+
+`teleop_wasd.py` tiene el botón **CONECTAR CONTROL**: busca un control (el dongle USB del control inalámbrico); si no
+hay, lo dice; si hay, cambia el teclado por el panel del control. **VOLVER AL TECLADO** deshace. Las reglas son las de
+`docs/19` y viven en `mando.py`:
+
+| Mando | Qué hace |
+|---|---|
+| **LB sostenido** | hombre-presente de software: suelto = todo a 0. **No reemplaza al pedal real ni al hongo** |
+| RT / LT | marcha dosificada (curva cuadrática) / frena: con LT > 5 %, la marcha es 0 |
+| B | sentido (hacia las uñas / opuesto): solo con los gatillos en 0 y el equipo detenido (`vel` del `0x188` < 0.02 m/s) |
+| stick izq. ←→ | mueve la rueda (20 °/s a fondo) y se queda donde se deja, como A/D |
+| Y | pito |
+| START | arrastre (la mitad del deslizador; arranca siempre acá) ↔ trabajo. Solo detenido |
+| stick der. ↑↓ / ←→ | uñas / desplazador (solo detenido y sin marcha) |
+| cruceta ↑↓ / ←→ | pantógrafo / puntas ↑↓ (solo detenido y sin marcha) |
+
+- **Arranque en cero:** al conectar, después de un corte del control o de ESPACIO, nada se mueve hasta ver los gatillos
+  en 0, los sticks al centro, la cruceta suelta y **LB apretado desde suelto**.
+- Si el control se desconecta: todo a 0 y BLOQUEADO; si vuelve (se reintenta cada ~1 s), arranque en cero otra vez.
+- Con el control, ESPACIO sigue parando y M sigue marcando. La casilla «W = hacia las uñas» también vale para RT.
+- Lee con la API GameController de SDL (Xbox, PS4/PS5, 8BitDo, Logitech y muchos genéricos). Si SDL no conoce el
+  control, lo lee con el orden de un Xbox y avisa **SIN VERIFICAR**: revisarlo con `py mando.py --ver` antes.
+- `py -m pip install pygame` una vez. `py mando.py --prueba`: 20/20 de las reglas, con controles. Probado además con
+  un control y un ESP falsos (pty): bloquea al conectar, arrastre da la mitad, LB suelto da 0, el stick mueve la rueda,
+  y al desconectar queda bloqueado aunque vuelva con RT apretado. **Falta el control real en la mano.**
+- Las reglas corren solo en la compu. En el ESP sigue el watchdog de 200 ms (si la ventana se cae, todo a 0). Que el
+  ESP repita las reglas (como pide `docs/19`) queda pendiente.
