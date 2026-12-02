@@ -86,6 +86,17 @@ punta suelta tocó el pin de al lado).
 **Qué buscar:** un pin con **la misma resistencia a otros dos** (en el cilindro fueron 47 k del café a cada salida):
 ese pin es el + y los otros dos, salidas. Si aparece **dos veces**, son dos canales (A y B).
 
+**02-dic, B1 parcial (maje), desde el 5 (café):** 5–6 **47 k**, 5–8 **47 k**, 5–9 **47 k**, 5–10 **47 k**, 5–7 **abierto**.
+
+**Lectura (hipótesis, igual que el cilindro):** **5 café = +**, con 47 k a **cuatro salidas** (6 amarillo, 8 verde,
+9 naranja, 10 rojo), y **7 negro = −** (abierto en ohmios, como el azul del cilindro con el sensor apagado). Cuatro
+salidas = **dos canales de NC + NA** (el canal A y B del `7.02.42`). **Ojo:** en la caja el negro sería el −; en el
+cilindro el negro es una salida. Contexto (maje, el chino): la caja funciona; lo que falla es el cilindro, al que le
+falta la punta. Y cada pedal lleva uno: el cilindro bajo uno, la caja bajo el otro.
+
+**Predicciones que la pueden tumbar:** entre dos salidas cualesquiera (6–8, 6–9, 6–10, 8–9, 8–10, 9–10) **94 k**;
+el 7 contra todos, abierto en ohmios; en modo diodo **5–7** sube y se va a «1» (el capacitor).
+
 **B2 · Modo diodo (10 min).** Los mismos pares, las dos polaridades. Lo que importa: **una lectura que sube y se va a
 «1» en un segundo** (en el cilindro, café–azul, ~1600 mV): es el capacitor de la alimentación, y marca el par + / −.
 Un número fijo de 0.4–0.8 V es una juntura (salida contra − o +).
