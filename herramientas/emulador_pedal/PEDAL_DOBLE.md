@@ -59,6 +59,52 @@ Con el 122 visto, repetir la prueba alimentada del 16-nov (12 V, 100 Ω en el ca
 tenga la placa del 122**: si es un imán, por los dos polos. Si el blanco y el negro se invierten, el cilindro **no
 estaba roto**: le faltaba su objetivo (la placa). La caja, **solo si el paso 2.1 dijo qué pines son + y −**.
 
+## La caja en el banco, ya (02-dic, en el escritorio de maje)
+
+La caja tiene una tarjeta con electrónica a la vista (foto `sensor_pedal_13nov.jpg`: dos o tres integrados, sin
+pulsador ni palanca). **Es un sensor sin contacto**, igual que el cilindro, no un interruptor. El manual habla de un
+«bloque de seguridad doble pedal» con **canal A y canal B** (`7.02.42`): la caja puede traer dos canales.
+
+Mismo método que el cilindro (13 a 16-nov), con los mismos topes de corriente:
+
+**B0 · Mirar (2 min).** Foto de las dos caras. ¿Tiene LED? ¿Cuál es la cara que «mira» la placa del pedal (la lisa,
+sin tarjeta)? ¿Algún imán pegado o un hueco donde iba uno?
+
+**B1 · Ohmios, sin alimentar (15 min).** Los 15 pares de 5–10, en **las dos polaridades** (rojo del multímetro en
+la fila, negro en la columna), escala 200 k; si da «1», probar en 2 M. Puntas fijas con caimanes (el 13-nov una
+punta suelta tocó el pin de al lado).
+
+| rojo ↓ · negro → | 5 café | 6 amarillo | 7 negro | 8 verde | 9 naranja | 10 rojo |
+|---|---|---|---|---|---|---|
+| 5 café | — | | | | | |
+| 6 amarillo | | — | | | | |
+| 7 negro | | | — | | | |
+| 8 verde | | | | — | | |
+| 9 naranja | | | | | — | |
+| 10 rojo | | | | | | — |
+
+**Qué buscar:** un pin con **la misma resistencia a otros dos** (en el cilindro fueron 47 k del café a cada salida):
+ese pin es el + y los otros dos, salidas. Si aparece **dos veces**, son dos canales (A y B).
+
+**B2 · Modo diodo (10 min).** Los mismos pares, las dos polaridades. Lo que importa: **una lectura que sube y se va a
+«1» en un segundo** (en el cilindro, café–azul, ~1600 mV): es el capacitor de la alimentación, y marca el par + / −.
+Un número fijo de 0.4–0.8 V es una juntura (salida contra − o +).
+
+**B3 · ¿Comparte algo con el cilindro? (5 min).** Continuidad del pin 1 (+ del cilindro) y del 3 (−) contra cada pin
+de 5–10. Si el − o el + es común, se ve acá.
+
+**B4 · Alimentada, solo con un par + / − candidato.** Igual que el cilindro: fuente a 12 V, **10 kΩ en serie** en el +
+(≤ 1.2 mA: no daña aunque la polaridad esté al revés), medir la caída en la resistencia; después 1 kΩ; después
+100 Ω **subiendo la fuente desde ~7 V** (si la caída pasa de 3 V, bajar y parar). Con 100 Ω, cada pin que sobra
+contra el −:
+
+| Pin | Nada enfrente | Acero (destornillador) | Imán, un polo | Imán, el otro | Mano |
+|---|---|---|---|---|---|
+| | | | | | |
+
+Que dos pines se inviertan con algo = un canal NC + NA como el cilindro. Si no cambia con nada, igual que el cilindro:
+el objetivo está en la placa del pedal, y lo dice mirar el 122 (paso 1.1 de abajo).
+
 ## Lo que hay que saber
 
 1. ¿Qué placa es la del **cilindro** (A) y cuál la de la **caja** (B)? Foto de cada una desde arriba y desde abajo.
