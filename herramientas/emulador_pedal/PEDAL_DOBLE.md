@@ -166,6 +166,28 @@ encender**. Tiene que arrancar suelta y pisar después, igual que el cilindro: *
 de 4 canales activo en alto), con el `IN` junto al GPIO27 del cilindro. Cada salida a su propio contacto (no unir
 salidas de canales distintos). Alto por 47 k al pin 5, bajo directo al 7, como el cilindro (1 y 3).
 
+**Alternativa sin más relés (maje): los dos módulos del cilindro mandan también la caja, por diodos.** Cada salida de
+la caja con **su propia 47 k al pin 5** y un **diodo (1N4148) hacia la salida del cilindro que tiene el mismo estado**:
+ánodo en la salida de la caja, cátodo (la banda) hacia el cilindro.
+
+```
+pin 5 ──[47k]──┬── pin 6  ──▶|──┐
+pin 5 ──[47k]──┴── pin 9  ──▶|──┴── pin 2 (blanco: bajo suelto, alto pisado)
+pin 5 ──[47k]──┬── pin 8  ──▶|──┐
+pin 5 ──[47k]──┴── pin 10 ──▶|──┴── pin 4 (negro: alto suelto, bajo pisado)
+```
+(cada salida de la caja con su 47 k y su diodo propios; las líneas `┬┴` solo agrupan el dibujo, **6 y 9 no se unen**
+entre sí antes de sus diodos.)
+
+- Suelto: el 2 está en el − → 6 y 9 quedan en **0.7 V** (lo mismo que da la caja real); el 4 alto → 8 y 10 altos.
+- Pisado: el 2 alto → los diodos de 6 y 9 no conducen, quedan altos por su 47 k; el 4 en el − → 8 y 10 a 0.7 V.
+- Con el relé muerto, todo suelto (a prueba de fallas, y el `9.18.2` no salta al encender).
+- **Condición: el pin 3 y el pin 7 tienen que ser el mismo − del equipo** (los bajos de la caja salen por el 3). Se
+  mide en el conector suelto del EDR del taller: 3 ↔ 7 continuidad con llave OFF, y 0 V entre ellos con llave ON.
+  Si no son el mismo, esto no sirve y van los 4 contactos.
+- Un relé pegado deja mal el cilindro **y** la caja a la vez: el equipo ve combinación inválida y para.
+- **Banco antes:** DROK + a los pines 1 y 5, − a los 3 y 7, conmutar con 5 V a mano y medir las seis salidas.
+
 **Consume: 5 = + y 7 = − quedan medidos**, no solo deducidos. Casi igual que el cilindro en el mismo escalón.
 
 Que dos pines se inviertan con algo = un canal NC + NA como el cilindro. Si no cambia con nada, igual que el cilindro:
