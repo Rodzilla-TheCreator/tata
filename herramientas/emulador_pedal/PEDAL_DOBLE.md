@@ -134,6 +134,14 @@ contra el −:
 |---|---|---|---|---|---|
 | | | | | | |
 
+**02-dic, B4 (maje, DROK a 11.9 V, + por R al 5, − al 7):**
+
+| R en serie | caída en R (a) | sensor 5–7 (b) | a + b | corriente | la caja «parece» | el cilindro (16-nov) |
+|---|---|---|---|---|---|---|
+| 10 kΩ | 9.6 V | 2.3 V | 11.9 | 0.96 mA | 2.4 kΩ | 9 V / 2.8 V, 0.9 mA |
+
+**Consume: 5 = + y 7 = − quedan medidos**, no solo deducidos. Casi igual que el cilindro en el mismo escalón.
+
 Que dos pines se inviertan con algo = un canal NC + NA como el cilindro. Si no cambia con nada, igual que el cilindro:
 el objetivo está en la placa del pedal, y lo dice mirar el 122 (paso 1.1 de abajo).
 
