@@ -140,6 +140,12 @@ contra el −:
 |---|---|---|---|---|---|---|
 | 10 kΩ | 9.6 V | 2.3 V | 11.9 | 0.96 mA | 2.4 kΩ | 9 V / 2.8 V, 0.9 mA |
 | 1 kΩ | 5.47 V | 6.60 V | 12.07 | 5.5 mA | 1.21 kΩ | 5.3 V / 6.67 V, 5.3 mA |
+| 100 Ω | 0.96 V | 11.0 V | 11.96 | 9.6 mA | 1.15 kΩ | 0.94 V / 11.22 V, 9.4 mA |
+
+**Con 100 Ω prenden dos luces en la cara de la caja** (el cilindro prendía una). **Salidas, nada enfrente, negra en el 7:**
+**8 verde 10.6 V · 10 rojo 10.6 V · 6 amarillo 0.7 V · 9 naranja 0.7 V.** Dos altas y dos bajas: un estado válido por
+canal (si las parejas son una alta con una baja). Qué pin va con cuál, todavía no se sabe: lo dice el estímulo que
+invierta un solo canal.
 
 **Consume: 5 = + y 7 = − quedan medidos**, no solo deducidos. Casi igual que el cilindro en el mismo escalón.
 
