@@ -208,6 +208,7 @@ que igual no sirve; la caja se puede volver a empalmar).
 
 - **Detectando = pisado.** El pedal no tiene mecanismo que aleje la placa del sensor al pisar: pisar acerca el acero.
   La caja con acero sube el brillo e invierte las salidas.
+- **El LED del cilindro solo prende cuando detecta** (maje, 03-dic). Prendido en el banco sin nada enfrente = trabado en «detectando».
 - **El cilindro quedó trabado en «detectando»** (LED brillante; un inductivo con la bobina rota se lee como
   detectando): blanco (2) alto, negro (4) bajo = **pisado**.
 
