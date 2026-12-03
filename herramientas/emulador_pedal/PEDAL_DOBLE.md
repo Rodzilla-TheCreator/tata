@@ -222,6 +222,24 @@ conectar (3 y 7 dan continuidad al negativo de batería en el equipo). Miguel au
 cortan los cables de los sensores y se usa su enchufe. **Recomendado:** los 10 hilos a una bornera y los puentes en
 la bornera, para poder cambiarlos sin resoldar.
 
+## En el MT 122, antes de los giros (~15 min, sin desenchufar nada)
+
+Con el pedal **conectado**, midiendo por detrás del conector (aguja fina o punta de retro-sondeo pegada al hilo; el
+Junior Power Timer no es sellado). Llave ON, **sin pisar al encender** (`9.18.2`). Punta negra en el **pin 3**.
+
+| Medida | Nada pisado | Los dos pisados | Esperado |
+|---|---|---|---|
+| pin 1 (+) | | — | **el número que decide los relés**: ≤ 30 V → los SRD; 40–48 V → relé de 60 V DC |
+| pin 5 (+) | | — | igual que el 1 |
+| pin 7 | | — | 0 V (3 y 7 el mismo −) |
+| pin 2 blanco | | | bajo / alto |
+| pin 4 negro | | | alto / bajo |
+| pin 6 y 9 | | | bajo / alto |
+| pin 8 y 10 | | | alto / bajo |
+
+Si las filas 2–10 dan eso, la tabla del emulador queda **confirmada con los sensores reales** (2–6–9 / 4–8–10 y
+suelto = sin bobina). De ahí, un solo viaje a C&D con el voltaje ya sabido.
+
 ## ⚠ El voltaje del equipo NO está medido (03-dic)
 
 | Decía | Es | Qué lo tumbó |
