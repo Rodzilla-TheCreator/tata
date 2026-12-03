@@ -240,6 +240,12 @@ Junior Power Timer no es sellado). Llave ON, **sin pisar al encender** (`9.18.2`
 Si las filas 2–10 dan eso, la tabla del emulador queda **confirmada con los sensores reales** (2–6–9 / 4–8–10 y
 suelto = sin bobina). De ahí, un solo viaje a C&D con el voltaje ya sabido.
 
+## El + del sensor: 13.8 V (dato de maje, 03-dic)
+
+maje: **13.8 V** (el + que da el equipo al sensor; de una medición anterior, con llave ON). Falta anotar en qué equipo,
+qué pines exactos y si fue con el sensor conectado. **Con 13.8 V los módulos SRD (30 V DC) sirven tal cual**; la 15 k
+deja pasar < 1 mA. Se confirma en el 122 de pasada (pin 1 contra 3), pero ya no bloquea nada.
+
 ## ⚠ El voltaje del equipo NO está medido (03-dic)
 
 | Decía | Es | Qué lo tumbó |
