@@ -222,6 +222,16 @@ conectar (3 y 7 dan continuidad al negativo de batería en el equipo). Miguel au
 cortan los cables de los sensores y se usa su enchufe. **Recomendado:** los 10 hilos a una bornera y los puentes en
 la bornera, para poder cambiarlos sin resoldar.
 
+## ⚠ El voltaje del equipo NO está medido (03-dic)
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| «el equipo da 12 V máx» al sensor | **12 V es lo que elegimos para el banco** (13-nov, `docs/24`: «café a +12 V por 100 Ω»), dentro del rango típico de estos sensores (10–30 V). Nunca se midió en el equipo; la sección C de `campo/2026-11-21/EQUIPO_HOY.md` quedó sin llenar | maje preguntó de dónde salía el 12 |
+
+**Primero en el EDR del taller, antes de enchufar el emulador:** conector suelto, llave ON, punta negra en el pin 3:
+pin 1 (y 5) = el + del sensor; 2, 4, 6, 8, 9, 10 = ¿0 V o voltaje propio?; 7 = 0 V. Si el 1 da ~40 V (batería), los
+módulos SRD (30 V DC) quedan fuera de especificación: cambiar de relé antes de enchufar. Con 12 o 24 V sirve lo armado.
+
 ## Lo que hay que saber
 
 1. ¿Qué placa es la del **cilindro** (A) y cuál la de la **caja** (B)? Foto de cada una desde arriba y desde abajo.
