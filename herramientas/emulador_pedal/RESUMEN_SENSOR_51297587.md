@@ -4,7 +4,7 @@ Resumen para intentar **reparar el cilindro**. Todo lo de abajo es medido salvo 
 
 ## Qué es
 
-- **Pieza:** Jungheinrich **`51297587`** (etiqueta `51297587-C`), ítem 12 del «pedal doble» del manual de servicio,
+- **Pieza:** Jungheinrich **`51297587`** (etiqueta de la caja, foto del 03-dic: **`51297587-D`**, `800053` u `800083`, **`02/25`**, `2412714`: revisión D, fabricada en febrero de 2025, o sea un repuesto reciente. La etiqueta no dice el voltaje. Sin hoja de datos en la web), ítem 12 del «pedal doble» del manual de servicio,
   descrito como «Montaje; sensores» (plural). Se instala con dos tornillos M4×30 (Loctite 242, 3 Nm) y el montaje
   a 10 −2 Nm.
 - **Equipo:** montacargas reach Mitsubishi **EDR18N2**, que es un **Jungheinrich ETR 335d** con otra placa.
