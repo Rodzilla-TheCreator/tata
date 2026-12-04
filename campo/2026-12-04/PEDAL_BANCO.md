@@ -39,7 +39,7 @@ con el Arduino IDE. **Ojo: esto reemplaza al `teleop_wasd`.** Para los giros hay
 `herramientas/rig/teleop_wasd` al terminar.
 
 Monitor serie a **115200** (`arduino-cli monitor -p COM6 -c baudrate=115200`, o el del IDE). Teclas: **`n`** alterna
-suelto/pisado, **`v`** muestra el GPIO35 en mV.
+suelto/pisado y muestra el GPIO35 en mV en cada cambio; **`v`** lo muestra sin cambiar nada.
 
 ## 2 · Las pruebas (una a la vez, anotar cada número)
 

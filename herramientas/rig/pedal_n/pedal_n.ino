@@ -57,12 +57,15 @@ void loop() {
                     pisado ? "PISADO" : "SUELTO");
     }
     if (c == 'n' || c == 'N') {
+      int mv = analogReadMilliVolts(PIN_PARO);
       if (!pisado && !paroOk) {
-        Serial.println("Modulos SIN 5 V: no se puede pisar.");
+        Serial.printf("Modulos SIN 5 V (GPIO35 = %d mV): no se puede pisar.\n", mv);
       } else {
         pisado = !pisado;
         digitalWrite(PIN_PIE, pisado ? HIGH : LOW);
-        Serial.println(pisado ? "Pedal PISADO (blanco ~12 V, negro ~0)" : "Pedal SUELTO (blanco ~0, negro ~12 V)");
+        // 04-dic: pedal doble con puentes 2-6-9 / 4-8-10 (campo/2026-12-04/PEDAL_BANCO.md)
+        Serial.printf(pisado ? "Pedal PISADO  (2,6,9 altos · 4,8,10 ~0)  GPIO35 = %d mV\n"
+                             : "Pedal SUELTO  (2,6,9 ~0 · 4,8,10 altos)  GPIO35 = %d mV\n", mv);
       }
     }
   }
