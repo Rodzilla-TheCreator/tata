@@ -134,7 +134,7 @@ def latir(m, r, segundos, hasta=None):
     """manda L cada 50 ms durante 'segundos' o hasta que hasta() sea verdadero"""
     t0 = time.time()
     while time.time() - t0 < segundos:
-        mandar("L m=%d y=0 p=0 b=0 h=0 r=%s" % (m, r))
+        mandar("L m=%d y=0 p=0 b=0 h=0 r=%s e=%d" % (m, r, PIE[0]))
         if hasta and hasta():
             return True
         time.sleep(0.05)
@@ -142,6 +142,7 @@ def latir(m, r, segundos, hasta=None):
 
 
 RECTA = "%.2f" % a.recta
+PIE = [0]          # 04-dic: pedido del pedal emulado (e= en la línea L); solo se pisa si hay emulador (paro > 2000 mV)
 
 
 def esperar_enter():
@@ -207,17 +208,33 @@ pose[:] = [0.0, 0.0, 0.0]; odo["dist"] = None; odo["on"] = True
 print("\n  =====================================================================")
 print("  %.2f m, marcha %d %s, siguiendo la recta con la odometría." %
       (a.metros, a.marcha, "OPUESTO a las uñas" if a.atras else "HACIA LAS UÑAS"))
-print("  Subite al pedal. Marcá con tiza dónde están AHORA las dos ruedas de carga (I y D).")
+USA_PEDAL = f("paro") > 2000 and "pie" in T      # 04-dic: el emulador del pedal está conectado y con 5 V
+if USA_PEDAL:
+    print("  Pedal EMULADO (paro %s mV): lo pisa el script en la cuenta y lo suelta al parar." % T.get("paro"))
+    if T.get("pie") == "DISPARADO":
+        mandar("R"); latir(0, "-", 0.6)
+        if T.get("pie") != "SUELTO":
+            latir(0, "-", 0.3)
+            sys.exit("El pedal no rearmó (pie=%s): mirá el EV de arriba." % T.get("pie"))
+        print("  Pedal rearmado: SUELTO.")
+    print("  El paro es el INTERRUPTOR del pedal: tenelo en la mano.")
+else:
+    print("  Pedal real (sin emulador o sin 5 V en el emulador): subite al pedal.")
+print("  Marcá con tiza dónde están AHORA las dos ruedas de carga (I y D).")
 print("  Enter = arranco (3 s de cuenta). Durante la marcha: Enter = PARAR. El pedal siempre manda.")
 print("  =====================================================================")
 esperar_enter()
 parar_ya = threading.Event()
 threading.Thread(target=lambda: (input(), parar_ya.set()), daemon=True).start()
+PIE[0] = 1 if USA_PEDAL else 0              # se pisa con la marcha en 0 (el ESP no pisa con marcha)
 for n in (3, 2, 1):
     print("   %d ..." % n)
     latir(0, "-", 1.0)
     if parar_ya.is_set():
-        latir(0, "-", 0.5); sys.exit("Cancelado antes de arrancar.")
+        PIE[0] = 0; latir(0, "-", 0.5); sys.exit("Cancelado antes de arrancar.")
+if USA_PEDAL and T.get("pie") != "PISADO":
+    PIE[0] = 0; latir(0, "-", 0.5)
+    sys.exit("El pedal no pisó (pie=%s, paro %s mV): mirá el EV de arriba. No arranco." % (T.get("pie"), T.get("paro")))
 
 SMAX = math.sin(math.radians(a.max_delta))
 motivo = None
@@ -230,7 +247,7 @@ while True:
     s = max(-SMAX, min(SMAX, od.WB * (a.k1 * y + a.k2 * SIGMA * th)))
     d_cmd = math.asin(s)
     r = a.recta + math.degrees(d_cmd) * od.LADO_MOTRIZ
-    mandar("L m=%d y=0 p=0 b=0 h=0 r=%.2f" % (M, r))
+    mandar("L m=%d y=0 p=0 b=0 h=0 r=%.2f e=%d" % (M, r, PIE[0]))
     log.write("POSE %s x=%.3f y=%.3f th=%.2f dcmd=%.2f\n" % (hora(), x, y, math.degrees(th), math.degrees(d_cmd)))
     v = f("vel"); ang = f("ang")
     if abs(v) > 0.02:
@@ -249,6 +266,8 @@ while True:
         motivo = "sin líneas del ESP"
     elif T.get("can") != "OPERACIONAL":
         motivo = "CAN %s" % T.get("can")
+    elif USA_PEDAL and T.get("pie") != "PISADO":
+        motivo = "pedal %s (paro %s mV)" % (T.get("pie"), T.get("paro"))
     elif t_mov is None and time.time() - t_ini > 8:      # 23-nov: de la orden a moverse tardaba 1.7–2.0 s
         motivo = "8 s sin moverse (¿pedal?)"
     elif time.time() - t_ini > 180:      # 01-dic: 40 s cortó a 1.6 m (marcha 60 en tortuga = 0.04 m/s)
@@ -263,6 +282,7 @@ x_corte = pose[0]
 log.write(">>> %s PARA (%s) x=%.3f vel=%.3f\n" % (hora(), motivo, x_corte, f("vel")))
 print("\n\n  PARO: %s · x al cortar %+.3f m a %+.3f m/s" % (motivo, x_corte, f("vel")))
 latir(0, "-", 3.0, lambda: abs(f("vel")) < 0.005 and time.time() - tT[0] < 0.3)
+PIE[0] = 0                                    # el pedal se suelta ya parado
 latir(0, "-", 0.5)
 x, y, th = pose
 # el centro del culo: a a.culo detrás del medio del eje de carga, sobre el eje del equipo

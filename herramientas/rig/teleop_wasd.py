@@ -95,6 +95,7 @@ class Ventana:
     def __init__(self, r):
         self.r = r
         self.teclas = set()
+        self.pie_pedido = False          # 04-dic: el pedal emulado (P alterna; con el control, LB sostenido)
         self.soltando = {}
         self.ang = None
         self.obj = None
@@ -153,8 +154,16 @@ class Ventana:
         self.lPose.pack(pady=2)
         self.pose, self.dist_ant, self.ang_ant, self.n_marca = (0.0, 0.0, 0.0), None, None, 0
 
-        tk.Button(r, text="PARAR  (espacio) — el paro de verdad es levantar el pie", font=("Segoe UI", 12, "bold"),
-                  bg="#c62828", fg="white", command=self.parar, takefocus=0).pack(fill="x", padx=10, pady=6)
+        tk.Button(r, text="PARAR  (espacio) — el paro de verdad es levantar el pie / el interruptor del pedal",
+                  font=("Segoe UI", 12, "bold"), bg="#c62828", fg="white", command=self.parar,
+                  takefocus=0).pack(fill="x", padx=10, pady=6)
+        fp = tk.Frame(r, bg="#1e2228"); fp.pack(fill="x", padx=10)
+        tk.Button(fp, text="REARMAR PEDAL (R)", bg="#2e7d32", fg="white", command=self.rearmar,
+                  takefocus=0).pack(side="left")
+        tk.Button(fp, text="PISAR / SOLTAR PEDAL (P)", bg="#6d4c41", fg="white", command=self.pedal,
+                  takefocus=0).pack(side="left", padx=8)
+        self.lPie = tk.Label(fp, text="PEDAL: —", fg="#f0b429", bg="#1e2228", font=("Segoe UI", 13, "bold"))
+        self.lPie.pack(side="left", padx=12)
         self.lMando = tk.Label(r, text="", fg="#f0b429", bg="#1e2228", font=("Consolas", 12, "bold"))
         self.lMando.pack()
         self.lNum = tk.Label(r, text="", fg="white", bg="#1e2228", font=("Consolas", 10))
@@ -167,7 +176,11 @@ class Ventana:
         r.bind("<space>", lambda e: self.parar())
         r.bind("<m>", lambda e: self.marca())
         r.bind("<M>", lambda e: self.marca())
-        r.bind("<FocusOut>", lambda e: self.teclas.clear() if e.widget is r else None)
+        r.bind("<FocusOut>", lambda e: self.perder_foco() if e.widget is r else None)
+        for k in ("p", "P"):
+            r.bind("<%s>" % k, lambda e: self.pedal())
+        for k in ("r", "R"):
+            r.bind("<%s>" % k, lambda e: self.rearmar())
         r.protocol("WM_DELETE_WINDOW", self.cerrar)
         r.focus_force()
         self.tic()
@@ -239,7 +252,25 @@ class Ventana:
                                   "medio del eje de carga movido %.1f cm" % (self.n_marca, math.degrees(th), x, y,
                                                                              100 * math.hypot(x, y)))
 
+    # ---- el pedal emulado (04-dic) ----
+    def pedal(self):
+        if self.ctl:
+            self.escribir("con el control, el pedal es LB sostenido")
+            return
+        self.pie_pedido = not self.pie_pedido
+        self.escribir("pedal: pido %s" % ("PISAR (si la marcha está en 0)" if self.pie_pedido else "SOLTAR"))
+
+    def rearmar(self):
+        self.pie_pedido = False
+        mandar("L m=0 y=0 p=0 b=0 h=0 r=- e=0")     # el ESP rearma solo con el pedido suelto
+        mandar("R")
+
+    def perder_foco(self):
+        self.teclas.clear()
+        self.pie_pedido = False
+
     def parar(self):
+        self.pie_pedido = False
         self.teclas.clear()
         self.obj = None
         if self.reglas:
@@ -366,9 +397,14 @@ class Ventana:
             if self.obj is None:
                 self.obj = self.ang
             self.obj = max(ANG_MIN, min(ANG_MAX, self.obj + GIRO_GPS * 0.05 * (-1 if "a" in t else 1)))
-        linea = "L m=%d y=%d p=%d b=%d h=%d r=%s" % (m, y, p, b, h, "-" if self.obj is None else "%.1f" % self.obj)
+        if self.ctl:                                   # con el control: LB sostenido y sin bloqueo
+            e_pie = 1 if (self.e_ctl and self.e_ctl.get("lb") and self.reglas and not self.reglas.bloqueado) else 0
+        else:
+            e_pie = 1 if self.pie_pedido else 0
+        linea = "L m=%d y=%d p=%d b=%d h=%d r=%s e=%d" % (m, y, p, b, h, "-" if self.obj is None else "%.1f" % self.obj,
+                                                           e_pie)
         mandar(linea)
-        clave = (m, y, p, b, h)
+        clave = (m, y, p, b, h, e_pie)
         if clave != self.ultimo:
             log.write(">>> %s %s\n" % (dt.datetime.now().strftime("%H:%M:%S.%f")[:-3], linea))
             self.ultimo = clave
@@ -396,6 +432,13 @@ class Ventana:
             except (KeyError, ValueError):
                 pass
             can, tim = kv.get("can", "?"), kv.get("tim", "?")
+            pie = kv.get("pie")
+            if pie:
+                col = {"PISADO": "#4caf50", "SUELTO": "#f0b429", "DISPARADO": "#e53935"}.get(pie, "white")
+                self.lPie.configure(text="PEDAL: %s%s   paro %s mV" % (
+                    pie, "  (R para rearmar)" if pie == "DISPARADO" else "", kv.get("paro", "?")), fg=col)
+                if pie == "DISPARADO":
+                    self.pie_pedido = False
             if tim in ("SIGNO_MAL", "SIN_RESP", "SIN_184"):
                 self.obj = None
             self.lCan.configure(text="CAN: %s%s" % (can, "" if kv.get("arm") == "1" else " (sin armar)"),
@@ -425,7 +468,7 @@ class Ventana:
 
     def cerrar(self):
         global vivo
-        mandar("L m=0 y=0 p=0 b=0 h=0 r=-")
+        mandar("L m=0 y=0 p=0 b=0 h=0 r=- e=0")      # 04-dic: suelta el pedal emulado
         # 01-dic: ya NO se manda X al cerrar. El ESP sigue armado como nodo 2 (con el 0x182 en cero por el watchdog de
         # 200 ms) para que otro programa (recta_auto.py) o esta misma ventana lo retomen sin ciclar la llave.
         vivo = False

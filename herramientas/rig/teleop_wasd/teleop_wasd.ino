@@ -20,10 +20,14 @@
       b  botones de arriba, bits de b5: 8 N (desplazador izq) · 4 S (der) · 2 E (puntas abajo) · 1 W (puntas arriba)
       h  pito (b4 0x01)
       r  objetivo de la rueda en grados (lazo cerrado con el 0x184), o '-' = sin objetivo (volante quieto)
-    A   armar el CAN          X   silencio: vuelve a LISTEN_ONLY, 182 a cero, timón quieto
+      e  (04-dic) pedido del PEDAL emulado: 1 = pisar, 0 o sin el campo = suelto
+    A   armar el CAN          X   silencio: vuelve a LISTEN_ONLY, 182 a cero, timón quieto, pedal DISPARADO
     S   invertir el sentido del timón
-  WATCHDOG 200 ms sin línea L: 0x182 a CERO y volante quieto (la rueda se queda donde está).
+    R   (04-dic) rearmar el pedal: DISPARADO -> SUELTO (paro OK, latido vivo, e=0)
+  WATCHDOG 200 ms sin línea L: 0x182 a CERO, volante quieto (la rueda se queda donde está) y pedal DISPARADO.
+  PEDAL (04-dic): GPIO27 a los relés del pedal doble, GPIO35 el paro. Ver el bloque «pedal» abajo.
   Cada 100 ms:  T can=<estado> arm=<0|1> m=<n> ang=<g> obj=<g|-> gps=<n> tim=<estado> hz184=<n> tec=<n> rec=<n>
+                ... pie=<DISPARADO|SUELTO|PISADO> paro=<mV>
 */
 #include <math.h>
 #include "driver/twai.h"
@@ -40,6 +44,27 @@ bool armado = false;
 uint32_t tGrupo = 0, tPrimeraTrama = 0, thb = 0, enviadas = 0;
 uint8_t b0 = 0, b1 = 0, b2 = 0, b4 = 0, b5 = 0;   // posiciones del 0x182 (herramientas/can/multipiloto.md)
 int mando = 0;
+
+// ================= pedal de hombre muerto EMULADO (04-dic; herramientas/emulador_pedal/PEDAL_DOBLE.md) =================
+// GPIO27 -> IN de los dos módulos de relé (alto = PISADO). GPIO35 lee el VCC de los módulos después del interruptor
+// (paro) por un divisor 10k/20k: ~3100 mV con 5 V, ~0 cortado. Banco del 04-dic: las 9 pruebas de PEDAL_BANCO.md bien.
+// Reglas (docs/19 y el manual: nunca encender pisando, 9.18.2):
+//   · arranca DISPARADO; 'R' rearma (solo con paro OK, latido vivo y el pedido de pie suelto) -> SUELTO
+//   · pisa solo si: pedido e=1 visto DESDE suelto, marcha m=0 en ese instante, CAN OPERACIONAL y paro OK
+//   · DISPARA (suelta y pide 'R'): watchdog 200 ms, paro cortado, CAN deja de estar OPERACIONAL, 'X'
+//   · soltar el pedido (e=0) suelta, sin disparar
+const int PIN_PIE = 27, PIN_PARO = 35;
+enum Pie { PIE_DISPARADO, PIE_SUELTO, PIE_PISADO };
+Pie pie = PIE_DISPARADO;
+bool paroOk = false, vioPieSuelto = false, avisoPie = false;
+int mvParo = 0, pedidoPie = 0;
+uint32_t tParoCambio = 0;
+const char* nombrePie(int p) { return p == PIE_PISADO ? "PISADO" : p == PIE_SUELTO ? "SUELTO" : "DISPARADO"; }
+void dispararPie(const char* porque) {
+  digitalWrite(PIN_PIE, LOW);
+  if (pie != PIE_DISPARADO) Serial.printf("EV PIE DISPARADO: %s -> pedal SUELTO ('R' para rearmar)\n", porque);
+  pie = PIE_DISPARADO; vioPieSuelto = false;
+}
 
 // ================= timón (timon_lazo) =================
 const float Vo = 2.47, Va = 1.98;
@@ -139,7 +164,16 @@ void linea(String s) {
                    Serial.println("EV ARMADO (modo normal, esperando el bus)"); }
     return;
   }
-  if (s == "X") { silencio(); pararTimon(NULL, "QUIETO"); return; }
+  if (s == "X") { silencio(); pararTimon(NULL, "QUIETO"); dispararPie("X (silencio)"); return; }
+  if (s == "R") {
+    if (pie != PIE_DISPARADO) Serial.printf("EV PIE: ya estaba rearmado (%s)\n", nombrePie(pie));
+    else if (!paroOk) Serial.printf("EV PIE: no rearma, paro CORTADO (GPIO35 = %d mV)\n", mvParo);
+    else if (!latidoVivo) Serial.println("EV PIE: no rearma, sin latido (la ventana no manda L)");
+    else if (pedidoPie) Serial.println("EV PIE: no rearma, el pedido de pie esta apretado (soltalo)");
+    else { pie = PIE_SUELTO; vioPieSuelto = false; avisoPie = false;
+           Serial.printf("EV PIE REARMADO: SUELTO (GPIO35 = %d mV). Pisa con e=1 desde suelto y marcha en 0\n", mvParo); }
+    return;
+  }
   if (s == "Z") { dist = 0; recorrido = 0; Serial.println("EV odometria en cero"); return; }
   if (s == "S") { signo = -signo; pararTimon(NULL, "QUIETO"); Serial.printf("EV timon: sentido %+d\n", signo); return; }
   if (c != 'L') return;
@@ -149,6 +183,7 @@ void linea(String s) {
   int vm = constrain(campo(" m=", 0), -255, 255), vy = constrain(campo(" y=", 0), -255, 255);
   int vp = constrain(campo(" p=", 0), -255, 255), vb = campo(" b=", 0) & 0x0F, vh = campo(" h=", 0) ? 1 : 0;
   mando = vm;
+  pedidoPie = campo(" e=", 0) ? 1 : 0;      // 04-dic: pedido del pedal (sin el campo = 0 = suelto)
   b1 = (uint8_t)abs(vm); b0 = (uint8_t)abs(vy); b2 = (uint8_t)abs(vp); b5 = (uint8_t)vb;
   b4 = (vm > 0 ? 0x02 : vm < 0 ? 0x04 : 0) | (vy > 0 ? 0x08 : vy < 0 ? 0x10 : 0) |
        (vp > 0 ? 0x40 : vp < 0 ? 0x20 : 0) | (vh ? 0x01 : 0);
@@ -165,6 +200,8 @@ void linea(String s) {
 }
 
 void setup() {
+  pinMode(PIN_PIE, OUTPUT); digitalWrite(PIN_PIE, LOW);   // lo PRIMERO: el pedal suelto (nunca encender pisando)
+  pinMode(PIN_PARO, INPUT);
   Serial.begin(115200);
   sacar(Vo + Va, Vo);
   instalar(TWAI_MODE_LISTEN_ONLY);
@@ -199,7 +236,38 @@ void loop() {
   if (latidoVivo && (int32_t)(ahora - tLinea) > (int32_t)WATCHDOG_MS) {
     latidoVivo = false; aCero(); pararTimon(NULL, "QUIETO");
     Serial.println("EV WATCHDOG: sin latido -> 182 a CERO, volante quieto");
+    dispararPie("WATCHDOG (200 ms sin latido)");
   }
+
+  // pedal: el paro (GPIO35, histéresis 2000/1200 mV, 20 ms estable) y las reglas de arriba
+  mvParo = analogReadMilliVolts(PIN_PARO);
+  bool paroAhora = mvParo > 2000 ? true : (mvParo < 1200 ? false : paroOk);
+  if (paroAhora != paroOk) {
+    if (!tParoCambio) tParoCambio = ahora;
+    if (ahora - tParoCambio >= 20) {
+      paroOk = paroAhora; tParoCambio = 0;
+      if (!paroOk) { Serial.printf("EV PARO: CORTE (GPIO35 = %d mV)\n", mvParo); dispararPie("paro cortado"); }
+      else Serial.printf("EV PARO: 5 V de vuelta (GPIO35 = %d mV). El pedal sigue DISPARADO: 'R'\n", mvParo);
+    }
+  } else tParoCambio = 0;
+  if (pie != PIE_DISPARADO && armado && estado != OPERACIONAL && estado != SIN_BOOT) dispararPie("CAN no operacional");
+  // el estado OPERACIONAL no se cae solo con la llave apagada (01-dic): el bus vivo se ve en el 0x184 (50 Hz)
+  bool busVivo = !isnan(ang) && (int32_t)(ahora - tAng) < 300;
+  if (pie == PIE_PISADO && !busVivo) dispararPie("sin 0x184 (¿llave apagada?)");
+  if (pie != PIE_DISPARADO) {
+    if (!pedidoPie) {
+      vioPieSuelto = true; avisoPie = false;
+      if (pie == PIE_PISADO) { pie = PIE_SUELTO; Serial.println("EV PIE: SUELTO (pedido soltado)"); }
+    } else if (pie == PIE_SUELTO && vioPieSuelto) {
+      const char* no = NULL;
+      if (mando != 0) no = "con la marcha puesta (arranque en cero: solta todo y volve a pisar)";
+      else if (!(armado && estado == OPERACIONAL && busVivo)) no = "con el CAN no operacional (nunca encender pisando)";
+      else if (!paroOk) no = "con el paro cortado";
+      if (no) { if (!avisoPie) Serial.printf("EV PIE: no pisa %s\n", no); avisoPie = true; vioPieSuelto = false; }
+      else { pie = PIE_PISADO; Serial.printf("EV PIE: PISADO (GPIO35 = %d mV)\n", mvParo); }
+    }
+  }
+  digitalWrite(PIN_PIE, pie == PIE_PISADO ? HIGH : LOW);
 
   // nodo 2
   if (armado) {
@@ -252,11 +320,12 @@ void loop() {
     char o[12]; if (hayObj) snprintf(o, sizeof o, "%.1f", obj); else strcpy(o, "-");
     const char* ne[] = {"SIN_BOOT", "PREOP", "OPERACIONAL", "PARADO"};
     uint8_t d[8]; armar182(d);
-    Serial.printf("T can=%s arm=%d m=%d x182=%02X%02X%02X%02X%02X%02X%02X%02X ang=%.2f obj=%s gps=%.0f tim=%s vel=%.3f dist=%.3f camino=%.3f hz184=%lu tec=%lu rec=%lu bus=%s\n",
+    Serial.printf("T can=%s arm=%d m=%d x182=%02X%02X%02X%02X%02X%02X%02X%02X ang=%.2f obj=%s gps=%.0f tim=%s vel=%.3f dist=%.3f camino=%.3f hz184=%lu tec=%lu rec=%lu bus=%s pie=%s paro=%d\n",
                   ne[estado], armado ? 1 : 0, mando, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7],
                   isnan(ang) ? 0.0f : ang, o, gps, estTim, vel, dist, recorrido, (unsigned long)hz184,
                   (unsigned long)st.tx_error_counter, (unsigned long)st.rx_error_counter,
-                  st.state == TWAI_STATE_RUNNING ? "ok" : (st.state == TWAI_STATE_BUS_OFF ? "OFF" : "?"));
+                  st.state == TWAI_STATE_RUNNING ? "ok" : (st.state == TWAI_STATE_BUS_OFF ? "OFF" : "?"),
+                  nombrePie(pie), mvParo);
   }
   delayMicroseconds(500);
 }
