@@ -4,9 +4,6 @@
 **Las 9 pruebas de `PEDAL_BANCO.md` bien** (maje). Al desenchufar el ESP con todo corriendo, los relés cayeron a
 suelto: **2, 6, 9 bajos · 4, 8, 10 altos**, como debía.
 
-> Corrección: maje escribió «269 low 4810 high» = los pines 2-6-9 bajos y 4-8-10 altos. Se leyó como «269 mV y
-> 4810 mV» y se anotó un «4.81 V con la DROK desconectada» como dato en tensión. No existe: eran números de pin.
-
 ## 04-dic · el pedal dentro de `teleop_wasd` (cargado en el ESP)
 
 `teleop_wasd.ino`: GPIO27 a los relés, GPIO35 el paro. Arranca **DISPARADO**; `R` rearma a SUELTO solo con paro OK,
