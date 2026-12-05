@@ -21,20 +21,21 @@ def run(tramos, b, k, e, wb=WB):
             x+=dse*math.cos(tm); y+=dse*math.sin(tm); th+=dth
     return x,y,th
 def nominal(tramos): return run(tramos,0,1,E0)
-ruta=[(0,1,'s',5.0),(0,-1,'s',0.07),(-96.6,-1,'giro',90)]
-xn,yn,thn=nominal(ruta)
-rng=np.random.default_rng(1)
-for nombre,sb,sk,se in [('calibrado (recta ±0.3°, escala ±1 %, e ±2 cm)',0.3,0.01,0.02),('sin medir e ni escala en giro (±0.3°, ±3 %, ±5 cm)',0.3,0.03,0.05)]:
-    errs=[]
-    for _ in range(400):
-        b=rng.normal(0,sb); k=1+rng.normal(0,sk); e=E0+rng.normal(0,se)
-        x,y,th=run(ruta,b,k,e)
-        # punta de uñas a 0.981 adelante del eje
-        px=x+0.981*math.cos(th); py=y+0.981*math.sin(th); pxn=xn+0.981*math.cos(thn); pyn=yn+0.981*math.sin(thn)
-        errs.append((math.hypot(x-xn,y-yn)*100, abs(math.degrees(th-thn)), math.hypot(px-pxn,py-pyn)*100))
-    a=np.array(errs); print(nombre); print('  eje p50/p95 %.1f/%.1f cm · rumbo p50/p95 %.2f/%.2f° · punta uñas p50/p95 %.1f/%.1f cm'%(*np.percentile(a[:,0],[50,95]),*np.percentile(a[:,1],[50,95]),*np.percentile(a[:,2],[50,95])))
-print('una fuente a la vez (+1 sigma calibrado):')
-for n,b,k,e in [('recta +0.3°',0.3,1,E0),('escala +1 %',0,1.01,E0),('e +2 cm',0,1,E0+0.02),('recta +0.3° solo la recta de 5 m',None,None,None)]:
-    if b is None: continue
-    x,y,th=run(ruta,b,k,e); print('  %-14s eje %.1f cm, rumbo %.2f°'%(n,math.hypot(x-xn,y-yn)*100,math.degrees(th-thn)))
-x,y,th=run([(0,1,'s',5.0)],0.3,1,E0); print('  recta 5 m sola con +0.3°: lado %.1f cm, rumbo %.2f°'%(y*100,math.degrees(th)))
+if __name__ == "__main__":
+    ruta=[(0,1,'s',5.0),(0,-1,'s',0.07),(-96.6,-1,'giro',90)]
+    xn,yn,thn=nominal(ruta)
+    rng=np.random.default_rng(1)
+    for nombre,sb,sk,se in [('calibrado (recta ±0.3°, escala ±1 %, e ±2 cm)',0.3,0.01,0.02),('sin medir e ni escala en giro (±0.3°, ±3 %, ±5 cm)',0.3,0.03,0.05)]:
+        errs=[]
+        for _ in range(400):
+            b=rng.normal(0,sb); k=1+rng.normal(0,sk); e=E0+rng.normal(0,se)
+            x,y,th=run(ruta,b,k,e)
+            # punta de uñas a 0.981 adelante del eje
+            px=x+0.981*math.cos(th); py=y+0.981*math.sin(th); pxn=xn+0.981*math.cos(thn); pyn=yn+0.981*math.sin(thn)
+            errs.append((math.hypot(x-xn,y-yn)*100, abs(math.degrees(th-thn)), math.hypot(px-pxn,py-pyn)*100))
+        a=np.array(errs); print(nombre); print('  eje p50/p95 %.1f/%.1f cm · rumbo p50/p95 %.2f/%.2f° · punta uñas p50/p95 %.1f/%.1f cm'%(*np.percentile(a[:,0],[50,95]),*np.percentile(a[:,1],[50,95]),*np.percentile(a[:,2],[50,95])))
+    print('una fuente a la vez (+1 sigma calibrado):')
+    for n,b,k,e in [('recta +0.3°',0.3,1,E0),('escala +1 %',0,1.01,E0),('e +2 cm',0,1,E0+0.02),('recta +0.3° solo la recta de 5 m',None,None,None)]:
+        if b is None: continue
+        x,y,th=run(ruta,b,k,e); print('  %-14s eje %.1f cm, rumbo %.2f°'%(n,math.hypot(x-xn,y-yn)*100,math.degrees(th-thn)))
+    x,y,th=run([(0,1,'s',5.0)],0.3,1,E0); print('  recta 5 m sola con +0.3°: lado %.1f cm, rumbo %.2f°'%(y*100,math.degrees(th)))

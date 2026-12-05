@@ -7,6 +7,41 @@
 
 ---
 
+# Opción evaluada — 05-dic-2026 · línea en el piso + odometría (`analisis/linea_odometria.py`)
+
+**No es una decisión: es una opción medida.** Nunca se había evaluado (no hay rastro de que se descartara). maje la
+planteó antes de las pruebas de giros con solo odometría en el MT 122.
+
+**La idea:** una línea en el piso (cinta magnética u óptica) da lo **lateral y el rumbo** en el traslado; la odometría
+hace el giro a la bahía con la receta. Monte Carlo de la entrada a la bahía (la vuelta de la G11), error de la **punta de
+las uñas**:
+
+| Caso | De lado p50 / p95 | Rumbo p95 | Dentro de ±4.5 cm | Dentro del desplazador (±12) |
+|---|---|---|---|---|
+| **A · línea + una marca por bahía, giro calibrado** | **2.0 / 5.7 cm** | 1.9° | **88 %** | 100 % |
+| B · línea **sin** marca (lo longitudinal por odometría, 10 m) | 6.9 / 19.7 | 1.9° | 33 % | 75 % |
+| C · línea + marca, giro **sin** calibrar (escala ±3 %, `e` ±5 cm) | 4.7 / 14.4 | 5.3° | 49 % | 90 % |
+| D · odometría sola, 10 m + giro, calibrado | 6.2 / 18.7 | 3.9° | 39 % | 81 % |
+| E · control: A sin error de planta | 0.8 / 2.4 | 0.6° | 100 % | 100 % |
+
+**Lo que dice:**
+
+- **La línea sola casi no gana (B ≈ D).** Después del giro de 90°, el error **a lo largo del pasillo** se vuelve error
+  **de lado en la bahía**, y eso la línea no lo ve. Hace falta **una marca por bahía** (un imán, una cruz de cinta, un
+  RFID, o el ArUco del poste). Con marca, A.
+- **Lo que queda en A es el giro:** escala +1 % → 1.6 cm de lado y 0.9° de rumbo; `e` +2 cm → 2 cm de lado y de fondo.
+  Es exactamente lo que miden las pruebas de giros (G8, G9, G11). **Sin calibrar el giro (C), la línea no alcanza.**
+- **El rumbo (p95 ~2°) no lo corrige el desplazador:** a 1.2 m de uña son ~4 cm de torcido. El ajuste final sigue
+  pidiendo ver el hueco (la cámara de las uñas).
+- **Dónde va la línea:** la receta arranca con el medio del eje a **~35 cm del centro del pasillo, del lado de la
+  bahía**. O una línea por lado, o un cambio de carril por odometría antes de cada bahía.
+- **Contras de campo:** cinta en un pasillo con tráfico se gasta; la canaleta de drenaje la corta; RETHINK tiene que
+  aceptar que se pegue algo en su piso; el sensor va bajo el equipo y sigue la línea con la motriz corrida (0.325).
+
+**Lectura:** línea + marca por bahía + odometría calibrada en giro es una alternativa real al ArUco **en el traslado**
+(88 % contra 39 % de la odometría sola), barata y probada en AGV. No reemplaza la cámara de las uñas para la entrada.
+Las pruebas de giros deciden entre A y C.
+
 # Lo vigente — 29-oct-2026 · la secuencia: odometría + EKF/ArUco ahora, LiDAR tras la formalización
 
 > **Esto NO revierte el 19-oct.** El LiDAR/SLAM **sigue en alcance**, con todo lo de abajo intacto.
