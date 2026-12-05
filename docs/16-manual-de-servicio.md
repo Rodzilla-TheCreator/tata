@@ -74,6 +74,17 @@ la única forma de entrar era interceptar señales eléctricas — cortar Hall, 
 de cuatro canales, relés en el hombre-presente. Si el APM+ está implementado en este equipo y se
 sabe su protocolo, **hay una puerta de fábrica**.
 
+> **05-dic-2026 · qué es «APM» (búsqueda web).** Jungheinrich llama **APM, «Auto Pallet Mover»**, a su línea de
+> **montacargas sin conductor de fábrica** (desde CeMAT 2011): ERC 215a (apilador), EKS 210a (preparador de pedidos),
+> ERE 225a (transpaleta), después ERC 217a y otros «a», hoy «robots móviles». Se venden integrados al sistema del
+> almacén y con escáner de protección. Clientes con nota de prensa: Orafol, Helma, Häcker Küchen, una fábrica de
+> fideos alemana. **Hipótesis (no confirmada):** el nodo 31 «APM+» del manual del ETR es el lugar donde se conecta la
+> computadora de automatización de esos equipos: la electrónica base se comparte entre familias, y los eventos
+> `1.26.16`–`.18` (paro de emergencia por CAN + canal cableado «para diversidad») calzan con un vehículo sin conductor.
+> **No apareció nadie que lo haya comprado como agregado para un ETR/EDR manual**, ni una versión «a» del ETR. Lo que sí
+> dice: **Jungheinrich automatiza sus propios equipos con una computadora externa en el CAN**, que es la arquitectura
+> de TaTa.
+
 > **Ojo con el entusiasmo.** Que exista el ID no significa que esté implementado en esta
 > máquina, ni que su protocolo sea público, ni que Jungheinrich lo habilite sin licencia. Es una
 > **pista fuerte y una pregunta nueva**, no una solución. Lo que sí cambia hoy: la pregunta
