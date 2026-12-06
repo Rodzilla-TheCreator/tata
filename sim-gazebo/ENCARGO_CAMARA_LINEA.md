@@ -165,8 +165,8 @@ maje mandó dos fotos: `campo/2026-12-06/mt122_costado_derecho.jpg` y `mt122_cul
 
 **Tu x_c = −1.0 cae en la ventana de la batería.** La zona nueva es **x_c −0.25 a −0.65**: la columna del bastidor y la
 base del mástil. Es estructura fija, no tiene puertas, el operador no pasa por ahí, y la pata que tiene adelante la
-protege cuando va con las uñas adelante. Tu paso 1.1 ya dice que entre −0.2 y −1.4 no cuesta margen. Suponé que el costado
-izquierdo tiene la misma columna: **no está confirmado**, falta la foto.
+protege cuando va con las uñas adelante. Tu paso 1.1 ya dice que entre −0.2 y −1.4 no cuesta margen. **maje (06-dic): la ventana de la batería está en los dos costados.** El tramo de la
+batería queda descartado de los dos lados, y la columna fija es el lugar de las dos cámaras del layout C, una por costado.
 
 Qué hacer:
 1. `turno_carril.py --prueba` y `--perdido` con el layout C y **x_c = −0.45**, más −0.30 y −0.60 para ver la
@@ -182,8 +182,8 @@ Qué hacer:
 
 - ~~¿De qué lado sube el operador?~~ **Contestado por maje (06-dic): el operador entra por el culo.** Es otra razón
   para no poner nada en el culo (estorbaría la entrada y se golpearía con los pies), y deja libres los costados.
-- **Contestado en parte (fotos, 06-dic):** del costado derecho, ver el paso 7. Falta **una foto del costado izquierdo**
-  (¿la misma columna fija entre la batería y el mástil? ¿también hay ventana de batería?) y las medidas culo → borde de la
+- **Contestado en parte (fotos, 06-dic):** del costado derecho, ver el paso 7. ~~Falta una foto del costado izquierdo~~ **la
+  ventana de batería está en los dos costados (maje)**; falta confirmar la columna fija del izquierdo y las medidas culo → borde de la
   ventana de batería → cara del mástil, más la altura de la columna al piso.
 - El **costado del capó** del EDR18N2 entre x −0.3 y −1.75: ¿qué hay ahí? ¿Se saca la batería por un costado (la tapa)?
   La cámara no puede ir en una tapa que se abre para cambiar batería; si la batería sale por un lado, va del otro (y

@@ -120,7 +120,8 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   (−6/+90) no ve la banda y se pierde. Faltan: paso 6 (`sim/linea.html`), paso 4 (tras reiniciar). `resultados_superspeed.md`.
   **06-dic, noche · paso 7 nuevo (fotos del MT 122 en `campo/2026-12-06/`):** con x_c −1.0 la cámara cae en la ventana de
   la batería, en el costado derecho, y la batería casi seguro sale de lado. Va en la columna fija entre la batería y el
-  mástil, **x_c −0.25 a −0.65**: hay que correr el turno con −0.45. Falta una foto del costado izquierdo.
+  mástil, **x_c −0.25 a −0.65**: hay que correr el turno con −0.45. La ventana de la batería está en **los dos costados** (maje): la columna es
+  el lugar de las dos cámaras.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:
