@@ -89,6 +89,14 @@ siendo la C920 (54.3°).
 
 Ve menos, pero mide mejor: la llegada a la bahía no cambia. Lo de arriba (la tabla del 24-nov) queda como estaba.
 
+### 06-dic · la línea en el piso (`linea.py`, el Claude local de superspeed)
+
+La línea de carril de `sim/linea.html` (68 cortes, `mundo/linea.json`) y su sensor, como medición del EKF
+(`ekf.update_lineal`). En un recorrido por el carril L con 4 bahías: **odometría + línea, 0 de 12 fuera, uñas máx 1.2 cm**
+(lo mismo que odometría + ArUco); los dos controles (línea o cortes corridos 5 cm) mueven el error ~5 cm. Y el rumbo de
+hasta 2° al llegar **es del ejecutor, no de la localización** (el filtro sabe el rumbo a 0.13°). Detalle y tabla:
+`resultados_superspeed.md`.
+
 ## Instalar y correr
 
 En **superspeed** (Ubuntu 22.04) o en un Ubuntu 24.04:
@@ -125,6 +133,7 @@ python3 sim-gazebo/correr.py --sin-gui --modo ambos --hasta 90
 | `nucleo.py` | la lógica sin Gazebo: plan, planta con sus errores, EKF, ejecutor, margen. `--prueba` |
 | `correr.py` | Gazebo + visión (OpenCV) + consola. `--prueba-vision`, `--sin-gui`, `--aruco-geometrico` |
 | `instalar.sh`, `lanzar.sh` | instalar y abrir. Buscan solos el Python que tiene los bindings de Gazebo (un venv activo no los ve) |
+| `linea.py` | la línea de carril con cortes, su sensor y el recorrido de prueba (06-dic). `--cortes`, `--prueba` |
 | `ENCARGO_CAMPO.md` | lo que corre el Claude de campo para dejarlo andando en superspeed |
 | `mundo/` | lo que genera `generar_mundo.py` (se versiona: 300 kB) |
 

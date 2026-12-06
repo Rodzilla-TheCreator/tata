@@ -147,6 +147,33 @@ class EKF:
         self.P = I_KH @ self.P @ I_KH.T + K @ R @ K.T          # forma de Joseph: P simétrica y positiva
         return True
 
+    def update_lineal(self, z, H, R, angulo=None):
+        """06-dic · una medición LINEAL en el estado (la línea en el piso, sim-gazebo/linea.py): z = H·x + ruido.
+        H es m×5 (filas sobre [x, y, θ, b, s]); angulo = índices de z que son ángulos (se envuelve la innovación).
+        Compuerta de Mahalanobis χ² con m gl al 99 %. No toca la red de seguridad del ArUco (una línea mal
+        identificada no dice que el filtro está perdido: la decide la máquina de estados, PERDIDO).
+        Devuelve True si la aceptó."""
+        z = np.atleast_1d(np.asarray(z, float))
+        H = np.atleast_2d(np.asarray(H, float))
+        R = np.atleast_2d(np.asarray(R, float))
+        nu = z - H @ self.x
+        for i in (angulo or ()):
+            nu[i] = envolver(nu[i])
+        S = H @ self.P @ H.T + R
+        d2 = float(nu @ np.linalg.solve(S, nu))
+        if d2 > CHI2_99[len(z)]:
+            self.lineal_rechazadas = getattr(self, 'lineal_rechazadas', 0) + 1
+            return False
+        K = self.P @ H.T @ np.linalg.inv(S)
+        self.x = self.x + K @ nu
+        self.x[2] = envolver(self.x[2])
+        I_KH = np.eye(5) - K @ H
+        self.P = I_KH @ self.P @ I_KH.T + K @ R @ K.T
+        return True
+
+
+CHI2_99 = {1: 6.635, 2: 9.210, 3: CHI2_3_99}
+
 
 # ─── de una detección ArUco a la pose del equipo ─────────────────────────────
 # Lo que entrega detector_aruco.py por marca: id, dist_m (hacia adelante de la cámara),

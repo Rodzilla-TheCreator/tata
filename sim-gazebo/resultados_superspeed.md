@@ -2,6 +2,59 @@
 
 Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin maje. Lo más nuevo arriba de cada paso.
 
+## Paso 1 · La línea en el piso, en `nucleo.py` (06-dic-2026)
+
+`sim-gazebo/linea.py` (nuevo) + `ekf.update_lineal` (nuevo, en `percepcion/ekf.py`) + `percepcion/prueba_ekf_linea.py`.
+
+**Los cortes** (`linea.py --cortes` → `mundo/linea.json`), con la regla de `sim/linea.html` portada a Python: líneas a
+**y = +0.349 / −0.349**, **35 + 33 = 68 cortes**, ancho mediana 53 / 56 cm (máx 103 / 154), se pierde el **43 / 47 %**
+de cada línea en 42.3 m (la página dice 45–49 %; mismo orden, la diferencia es el tramo sobre el que se cuenta).
+
+**El sensor**, en el medio del eje de carga: a < 8 cm de la línea, rumbo a < 30° y fuera de un corte → desvío lateral
+(σ 3 mm) y rumbo (σ 1°, **supuesto**: una cámara al piso ve ~20 cm de cinta) a 10 Hz; cada borde de corte cruzado en su
+línea → x conocida (σ 1 cm), asociada al borde del mapa del mismo tipo más cercano a lo que cree (ventana ±30 cm).
+
+**La prueba del filtro** (`prueba_ekf_linea.py`, 30 semillas, 20 m por la línea con la odometría sesgada como en
+`nucleo.py`): lateral máx 0.22 cm, x máx 1.09 cm, 100 % dentro de 3σ; estima el sesgo (0.60° de 0.60) y la escala
+(0.9853 de 1/1.015). Control 1, sin línea: la mejor de las 30 se va 124 cm. Control 2, el desvío con el signo al revés:
+el filtro rechaza (mediana 230 por corrida) y se va 380 cm. **PASA.** `prueba_ekf_rueda.py` sigue pasando.
+
+**El recorrido** es la «prueba simple» del encargo, no el turno: el turno de `sim_datos.json` va por el carril central y
+cambiarlo es otro trabajo. Ida por el carril L con la receta (rueda −96.6°, W 90°, 7 cm) a **L2a, L5b, L9a, L12b**,
+vuelta en reversa; 86 m de rueda, 196 s de plan. La misma planta de `nucleo.py` (marcha ×0.92, rueda 50 °/s ±0.5°,
+0x184 corrido 0.6°, 0x188 ×1.015). 3 semillas, 12 llegadas (`python3 sim-gazebo/linea.py --prueba`, 15 s):
+
+| Modo | Uñas vs hueco, de lado (máx / mediana) | Fuera de ±4.5 cm | Punta máx | Rumbo máx | Cree vs real (máx) | Margen mín |
+|---|---|---|---|---|---|---|
+| solo odometría | 69.2 / 31.3 cm | 12 de 12 | 316 cm | 10.1° | 324 cm | −312 cm (choca) |
+| odometría + ArUco | 0.3 / 0.1 | 0 de 12 | 2.9 | 1.33° | 2.3 | 6.2 |
+| **odometría + línea** | **1.2 / 0.2** | **0 de 12** | 2.6 | 1.41° | 2.4 | 6.5 |
+| odometría + línea + ArUco | 0.5 / 0.1 | 0 de 12 | 2.3 | 1.29° | 1.4 | 6.6 |
+| CONTROL: línea de verdad 5 cm de lado de la del mapa | 0.9 / 0.6 | 0 de 12 | **7.1** | 1.29° | **6.0** | **−0.3** |
+| CONTROL: cortes de verdad 5 cm a lo largo | **6.0 / 5.2** | **12 de 12** | 2.6 | 1.21° | **7.8** | 6.6 |
+
+Por corrida con línea: ~760 lecturas laterales, 110 bordes, 0 sin asociar, 6–8 rechazadas por la compuerta.
+
+- **La línea sola (con odometría) hace lo mismo que el ArUco** en este recorrido: 0 de 12 fuera, uñas ≤ 1.2 cm, cree vs
+  real 2.4 cm. Lateral y rumbo los da la cinta; lo longitudinal, los bordes de corte (cada ~0.6 m en promedio).
+- **Los controles mueven lo que tienen que mover.** La línea corrida de lado se va al eje del pasillo de la bahía:
+  cree vs real 6.0 cm, la punta 7.1 cm y el equipo pasa 5 cm más cerca del rack (margen −0.3). Los cortes corridos a lo
+  largo se van al lateral de las uñas: mediana 0.2 → 5.2 cm. El sensor sí entra al filtro.
+- **Las tres juntas no ganan mucho**: con una sola fuente ya se llega a la bahía con < 1.5 cm. Lo que la línea agrega
+  es que **no necesita ver nada**: las cámaras A2 son ciegas en la alineación, la línea no.
+
+**Hallazgo de paso, y corrige al `LEEME.md`: el «rumbo al llegar, hasta 2°» no es de localización, es del ejecutor.**
+
+| Decía (LEEME, 24-nov) | Es (06-dic) | Qué lo tumbó |
+|---|---|---|
+| rumbo al llegar hasta 2° porque «en la alineación ninguna cámara ve marcas» | el filtro sabe el rumbo: **cree vs real ≤ 0.13°** en las 8 llegadas del turno (odometría + ArUco, semilla 0) mientras el equipo llega hasta **1.87°** del plan; en el recorrido con línea, cree vs real 0.04° con 1.0–1.4° del plan | imprimir el rumbo que cree junto al real en cada llegada. El giro termina con la marcha a ~0.21 m/s, el arrime decide si llegó en ese instante (tolerancia 0.3°) y el equipo sigue rotando por la inercia (`TAU_V` 0.3 s): ~2° de más. Se arregla en `Ejecutor` (frenar antes de decidir), no con más sensores |
+
+No se tocó el `Ejecutor` (no lo pide el encargo); queda anotado.
+
+**Falta de este paso:** el turno completo por el carril de la bahía con los cambios de carril en las zonas (lo que hace
+`sim/linea.html`), y la máquina de estados (PERDIDO si un corte esperado no llega en ±30 cm). Hoy un borde sin asociar
+solo se descarta.
+
 ## Paso 0 · Gazebo instalado y las tres pruebas (06-dic-2026) — cierra la tarea A
 
 superspeed: Ubuntu 22.04, RTX 4070 Laptop (8 GB), driver 595.84. `instalar.sh` terminó bien: **Gazebo Harmonic 8.15.0**,
