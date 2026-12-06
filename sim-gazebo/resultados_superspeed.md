@@ -33,24 +33,54 @@ falta / TAU) y en el arrime descuenta la inercia (v·TAU). Solo da por llegado c
   - odometría + LiDAR: 0/24 fuera, uñas 0.1 cm, rumbo 0.41°; conteo de postes sin errores.
   - odometría + ArUco: 0/24 fuera, uñas 0.6 cm.
   - El control (mundo corrido 5 cm) falla como debe: 24/24 fuera.
-  - **«Solo LiDAR» ahora da 4/24 fuera, uñas 16.5 cm y 19 248 conteos errados.** Hay que comparar con la corrida de
-    antes del FRENA: puede ser una regresión por el arranque más lento, porque sin odometría el ejecutor avanza el plan
-    por lo mandado. Queda abierto.
+  - «Solo LiDAR» da 4/24 fuera, uñas 16.5 cm y 19 248 conteos errados. **No es una regresión:** antes del FRENA
+    daba 8/24, 14.0 cm y 8 965 (tabla del paso 3a, más abajo). Sigue sin alcanzar sin odometría, como antes.
 - `percepcion/prueba_ekf_linea.py`: PASA.
 
-## G · Paso 5 (en curso) · L2 con un mapa que no es el mundo
+## G · Paso 5 · El L2 con un mapa que no es el mundo (06-dic-2026, noche)
 
-Hay código en `lidar.py`: `mundo_imperfecto` (postes con σ 1 cm, hasta ±2 cm; caras ±1 cm; 20 % de los IBC quitados o
-agregados; uno corrido 10 cm), `personas` (una camina, otra parada junto a un poste), `r_min_banda` (altura y reparto
-vertical) y `prueba_imperfecto()`. Solo se corrió **una prueba corta (60 s de plan, 1 semilla)**, así que no son
-resultados:
+`python3 sim-gazebo/lidar.py --imperfecto`. Es el L2 geométrico (sin Gazebo): odometría + LiDAR, el turno entero de
+`nucleo.py` con el ejecutor que frena, 3 semillas, 24 llegadas.
 
-- el mundo ≠ mapa con personas da cree vs real ≤ 1.6 cm, sin PERDIDO;
-- el control con 5 cm corridos sí aparta (5 cm);
-- **con el L2 montado «derecho» (−6°/+90°) no ve la banda de 0.5–1.5 m antes de 8.9 m**: 404/853 ICP sin resultado y
-  PERDIDO a los 6 s. Montado así habría que usar una banda por encima del L2, que no está modelada.
+**El mundo ≠ el mapa** (`mundo_imperfecto`, otro azar por semilla):
+- postes corridos σ 1 cm (recortado a ±2 cm) a lo largo y σ 0.5 cm (±1 cm) de cara;
+- un 20 % de los IBC de relleno quitados y otros tantos agregados en bahías vacías;
+- uno corrido 10 cm.
 
-Falta el turno completo con 3 semillas.
+**Personas:**
+- una camina a 0.8 m/s de punta a punta por el carril de enfrente;
+- otra está parada al lado del poste más cercano a x 15, lado L.
+
+Son cuadrados de 0.4 m en el corte; el 1.7 m de alto no cuenta en un corte horizontal.
+
+**Supuesto (anotado): cómo reparte el L2 sus 96° verticales.** La ficha dice 360° × 96° y no dice respecto de qué. Se
+tomaron tres repartos, y cada uno entra como el alcance desde el que el rayo más bajo ya toca la banda de 0.5–1.5 m
+(`r_min_banda`):
+- centrado ±48°: 0.85 m a 2.44 de altura;
+- invertido −90/+6: 0;
+- derecho −6/+90: 8.9 m.
+
+| L2 · mundo | Fuera de ±4.5 | Uñas máx | Cree vs real máx (p95 giro / resto) | ICP sin resultado | Rechazos EKF | Conteo errado | PERDIDO |
+|---|---|---|---|---|---|---|---|
+| **CONTROL** 2.30, ±48°, mundo = mapa (lo de hoy) | 0/24 | 0.1 cm | 0.5 (0.1 / 0.2) | 0 | 0 | 0 | 0/3 |
+| 2.44, ±48°, mundo = mapa | 0/24 | 0.1 | 0.5 (0.1 / 0.2) | 0 | 0 | 0 | 0/3 |
+| 2.44, ±48°, **≠ mapa** | 0/24 | **0.8** | 2.5 (0.9 / 0.8) | 0 | 17 | 4 | 0/3 |
+| 2.44, ±48°, ≠ mapa **+ 2 personas** | 0/24 | 0.7 | 1.6 (0.8 / 0.8) | 0 | 15 | 4 | 0/3 |
+| 2.44, invertido −90/+6, ≠ mapa + personas | 0/24 | 0.7 | 1.2 (0.9 / 0.8) | 0 | 16 | 5 | 0/3 |
+| 2.44, **derecho −6/+90**, ≠ mapa + personas | 0/24 | 3.5 | **79.4** (37 / 23) | 20 737 / 26 668 | 0 | 25 315 | **3/3 a los 6 s** |
+| **CONTROL** ≠ mapa + personas, mundo 5 cm corrido | **20/24** | 5.6 | 6.5 (5.6 / 5.6) | 0 | 18 | 1 043 | 2/3 (837 s) |
+
+- **Un almacén que no es su plano cuesta poco.** Con postes a ±2 cm, IBC que faltan y sobran y uno corrido 10 cm, el error
+  real pasa de 0.1 a 0.8 cm en las uñas y de 0.5 a 2.5 cm en lo que cree. Ninguna llegada sale de ±4.5 cm y no hay PERDIDO
+  falso. Los 4–5 conteos errados son escaneos sueltos: el supervisor pide más de 3 seguidos.
+- **Las personas no mueven nada**: son pocos puntos contra cientos de puntos de caras. El ICP descarta los puntos lejos
+  del mapa (corte de 8 cm).
+- **El control falla como debe.** Con el mundo corrido 5 cm, 20 de 24 quedan fuera y el conteo de postes llega a dar
+  PERDIDO. Es lo único que el mapa no puede absorber: un corrimiento sistemático del todo.
+- **El montaje importa más que el mapa.** Si los 96° van hacia arriba (−6/+90), el L2 no ve la banda de 0.5–1.5 m antes
+  de 8.9 m y se pierde a los 6 s. Montado así habría que emparejar con lo que está por encima de 2.44 m (los postes
+  siguen hasta arriba; los cubos de los niveles altos cambian), y eso no está modelado. **Pregunta para la compra:
+  cómo se reparte el vertical del L2 y si se puede montar invertido o inclinado.** Centrado o invertido, da igual.
 
 ## G · Paso 2 · La marca después del giro (06-dic-2026, noche)
 

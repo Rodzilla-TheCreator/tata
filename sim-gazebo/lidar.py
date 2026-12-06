@@ -5,6 +5,7 @@ TaTa · lidar.py — el Unitree L2 en la simulación del turno (06-dic-2026, Cla
 
     python3 sim-gazebo/lidar.py --prueba          # el turno de nucleo.py con la llave LIDAR (L2 geométrico)
     python3 sim-gazebo/lidar.py --prueba --hasta 200
+    python3 sim-gazebo/lidar.py --imperfecto      # (G paso 5) el mundo ≠ el mapa, personas, altura y reparto vertical
     python3 sim-gazebo/lidar.py --prueba-gazebo   # el gpu_lidar en Gazebo (sin ventana): poses sueltas, ICP y postes
 
 QUÉ HACE.
@@ -536,6 +537,9 @@ def prueba_gazebo(casos=None, semilla=0):
 if __name__ == '__main__':
     if '--prueba-gazebo' in sys.argv:
         prueba_gazebo()
+    elif '--imperfecto' in sys.argv:
+        h = float(sys.argv[sys.argv.index('--hasta') + 1]) if '--hasta' in sys.argv else None
+        prueba_imperfecto(hasta=h)
     elif '--prueba' in sys.argv:
         h = float(sys.argv[sys.argv.index('--hasta') + 1]) if '--hasta' in sys.argv else None
         prueba(h)

@@ -109,8 +109,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   dos, línea del lado del CENTRO (∓0.331)** (la del rack pierde el 85 % de la cinta): turno 0/24 fuera, uñas 1.0 cm,
   57–60 % de cinta perdida; arranque frágil en 2/30 (abierto). Paso 2: la marca tras el giro (slot ∓0.68, y ∓0.52)
   baja uñas 1.6 → 1.1 cm, no toca el rumbo; ninguna posición libre de huellas (pintarla); opcional. Paso 3: el ejecutor
-  frena antes (inercia TAU_V): rumbo al llegar 2.15° → 0.37°, el roce de −4.6 cm de la descarga → +0.6. Paso 5 en código,
-  sin correr el turno. Faltan: paso 5 completo, paso 6 (`sim/linea.html`), paso 4 (tras reiniciar). `resultados_superspeed.md`.
+  frena antes (inercia TAU_V): rumbo al llegar 2.15° → 0.37°, el roce de −4.6 cm de la descarga → +0.6. Paso 5: L2 con mapa ≠
+  mundo (postes ±2 cm, 20 % de IBC, personas): uñas 0.1 → 0.8 cm, 0/24 fuera, sin PERDIDO falso; montado «hacia arriba»
+  (−6/+90) no ve la banda y se pierde. Faltan: paso 6 (`sim/linea.html`), paso 4 (tras reiniciar). `resultados_superspeed.md`.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:
