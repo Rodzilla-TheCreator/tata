@@ -146,9 +146,11 @@ del HTML y de la captura.
 
 ## Lo que hay que preguntarle a maje (anotalo, no lo inventes)
 
-- El **costado del capó** del EDR18N2 entre x −0.3 y −1.75: ¿qué hay ahí? ¿Se saca la batería por un costado (la tapa)? ¿Y
-  de qué lado sube el operador? La cámara no puede ir en una tapa que se abre para cambiar batería, ni donde pisa el
-  operador.
+- ~~¿De qué lado sube el operador?~~ **Contestado por maje (06-dic): el operador entra por el culo.** Es otra razón
+  para no poner nada en el culo (estorbaría la entrada y se golpearía con los pies), y deja libres los costados.
+- El **costado del capó** del EDR18N2 entre x −0.3 y −1.75: ¿qué hay ahí? ¿Se saca la batería por un costado (la tapa)?
+  La cámara no puede ir en una tapa que se abre para cambiar batería; si la batería sale por un lado, va del otro (y
+  eso decide entre el layout A y el B del paso 1).
 - La **altura del borde inferior del capó** al piso en ese tramo, para el soporte.
 
 ## Al terminar
