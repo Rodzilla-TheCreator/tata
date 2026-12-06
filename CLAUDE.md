@@ -56,7 +56,7 @@ Proyecto interno de **Montasa** (distribuidor de montacargas en San Pedro Sula, 
 
 Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, independientes**; la A y la C no necesitan el equipo.
 
-- **A · Gazebo en superspeed (sin equipo, cualquier momento).** Seguí **`sim-gazebo/ENCARGO_CAMPO.md`**: por ssh desde la
+- **✔ A (06-dic, por el Claude local de superspeed) · Gazebo Harmonic 8.15 instalado; las tres pruebas reproducen (`nucleo.py --prueba` idéntico: 0/24 fuera, uñas 0.6 cm; visión mediana 1.6 / máx 2.4 cm; pedido 1 cree vs real 0.5 cm, uñas 0.3, con un roce de 3.1 cm, el defecto conocido). Falta que maje lo mire con `lanzar.sh`. `sim-gazebo/resultados_superspeed.md`.** Lo que se pidió: **A · Gazebo en superspeed (sin equipo, cualquier momento).** Seguí **`sim-gazebo/ENCARGO_CAMPO.md`**: por ssh desde la
   i3, `instalar.sh`, las tres pruebas sin pantalla, y que maje lo abra con `lanzar.sh` en el escritorio de superspeed.
   Anotá en `sim-gazebo/resultados_superspeed.md`.
 - **B · Giros con solo la odometría (en el equipo funcional, piso abierto, tiza).** Seguí
@@ -86,6 +86,7 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   las tres pruebas (cierra la A); (1) la línea de carril con cortes y su sensor en `nucleo.py` + EKF, llave `LINEA`;
   (2) la línea visible en Gazebo; (3) el L2 como `gpu_lidar`, contar postes y emparejar contra el mapa, llave `LIDAR`.
   Resultados en `sim-gazebo/resultados_superspeed.md`; commit + push a `main` al cerrar cada paso.
+  **◐ 06-dic: paso 0 hecho (Gazebo 8.15 en superspeed, las tres pruebas reproducen).**
 
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
