@@ -168,6 +168,25 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2'):
                           s * (HALF + ancho / 2), 0.003, (0.2, 0.55, 0.9) if nom == 'carga' else (0.9, 0.5, 0.2))
     m.append(f"<model name='nave'><static>true</static><link name='l'>{piso}{eje}{paredes}{zonas}</link></model>")
 
+    # ── 06-dic · las dos líneas de carril con sus cortes (mundo/linea.json, de linea.py): cinta amarilla de 5 cm, 1 mm.
+    # Solo para verlas; el sensor de línea es geométrico (linea.py). Si no hay linea.json, no se dibujan.
+    ruta_linea = os.path.join(SALIDA, 'linea.json')
+    if os.path.exists(ruta_linea):
+        with open(ruta_linea, encoding='utf-8') as fh:
+            LN = json.load(fh)
+        x_a, x_b = max(LN['x_desde'], -G['ZONA_ATRAS'] + 0.05), min(LN['x_hasta'], x_fondo - 0.05)
+        cintas, n_seg = [], 0
+        for l, d in LN['lineas'].items():
+            x = x_a
+            for c0, c1 in d['cortes'] + [[x_b, x_b]]:
+                c0, c1 = max(x_a, min(x_b, c0)), max(x_a, min(x_b, c1))
+                if c0 - x > 0.005:
+                    cintas.append(caja(f'cinta{l}{n_seg}', c0 - x, LN['cinta'], 0.001, (x + c0) / 2, d['y'], 0.0045,
+                                       (1.0, 0.78, 0.0)))
+                    n_seg += 1
+                x = max(x, c1)
+        m.append(f"<model name='lineas'><static>true</static><link name='l'>{''.join(cintas)}</link></model>")
+
     # ── los racks: postes (adelante y atrás) y plataformas de N2 a N5 ────────────────────────────────────
     alt = G['ALTURAS']
     vis = []

@@ -2,7 +2,18 @@
 
 Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin maje. Lo más nuevo arriba de cada paso.
 
-## Paso 1 · La línea en el piso, en `nucleo.py` (06-dic-2026)
+## Paso 2 · La línea en Gazebo (06-dic-2026)
+
+`generar_mundo.py` dibuja las dos cintas (amarillas, 5 cm, 1 mm, a z 4.5 mm sobre el piso) desde `mundo/linea.json`,
+con sus 68 cortes como huecos: modelo `lineas`, 33 tramos por línea. Si no hay `linea.json`, no se dibujan. Solo se
+ven: el sensor de línea sigue siendo geométrico (`linea.py`), como permite el encargo.
+
+![las cintas](captura_lineas.png)
+
+`captura_lineas.png`: render sin pantalla en superspeed (una cámara fija agregada a una copia del mundo, desde atrás del
+principio del pasillo). Las dos cintas punteadas a ±0.349 y, en el medio, la línea del eje que ya estaba.
+
+ La línea en el piso, en `nucleo.py` (06-dic-2026)
 
 `sim-gazebo/linea.py` (nuevo) + `ekf.update_lineal` (nuevo, en `percepcion/ekf.py`) + `percepcion/prueba_ekf_linea.py`.
 

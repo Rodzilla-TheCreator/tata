@@ -95,7 +95,8 @@ La línea de carril de `sim/linea.html` (68 cortes, `mundo/linea.json`) y su sen
 (`ekf.update_lineal`). En un recorrido por el carril L con 4 bahías: **odometría + línea, 0 de 12 fuera, uñas máx 1.2 cm**
 (lo mismo que odometría + ArUco); los dos controles (línea o cortes corridos 5 cm) mueven el error ~5 cm. Y el rumbo de
 hasta 2° al llegar **es del ejecutor, no de la localización** (el filtro sabe el rumbo a 0.13°). Detalle y tabla:
-`resultados_superspeed.md`.
+`resultados_superspeed.md`. Las cintas se ven en Gazebo (`generar_mundo.py` las lee de `mundo/linea.json`):
+`captura_lineas.png`.
 
 ## Instalar y correr
 
