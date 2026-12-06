@@ -144,10 +144,47 @@ Cuando el paso 1 decida el layout, pasalo a `sim/linea.html` (es lo que maje mir
 Abrila en Chromium sin pantalla (Playwright ya está), sacá una captura y revisá que no tenga errores en la consola. Commit
 del HTML y de la captura.
 
+## 7 · Corrección con fotos del MT 122: x_c −1.0 cae en la batería (06-dic, noche)
+
+maje mandó dos fotos: `campo/2026-12-06/mt122_costado_derecho.jpg` y `mt122_culo.jpg`.
+- **La del costado es el lado DERECHO.** Las uñas quedan a la derecha de la foto, la rueda de apoyo se ve en la esquina
+  del culo, abajo a la izquierda, y el timón y la laptop quedan del otro lado. La foto del culo lo confirma: la consola
+  con el timón y el joystick está a la izquierda mirando hacia las uñas.
+- **La del culo**: la entrada del operador está en el centro. Además, **el panel verde trasero izquierdo está sacado,
+  colgando**: es una tapa de servicio.
+
+**El costado derecho, por tramos.** Es una estimación de la foto, con el compartimento de batería (539 mm) como escala:
+±10 cm, con perspectiva.
+
+| Tramo (x desde el eje de carga) | Qué hay | ¿Cámara? |
+|---|---|---|
+| culo −1.93 → ~−1.25 | carcasa verde del puesto del operador; abajo, la rueda de apoyo | no: carcasa, y del lado izquierdo es una tapa que se saca |
+| ~−1.25 → ~−0.71 | **la batería, a la vista en una ventana del bastidor, con su conector colgando**. Casi seguro que se cambia por este costado | **no** |
+| ~−0.71 → torre (−0.22) | columna del bastidor y base del mástil: fierro fijo, sin tapas | **sí** |
+| torre → +0.26 | la pata, hasta la rueda de carga | — |
+
+**Tu x_c = −1.0 cae en la ventana de la batería.** La zona nueva es **x_c −0.25 a −0.65**: la columna del bastidor y la
+base del mástil. Es estructura fija, no tiene puertas, el operador no pasa por ahí, y la pata que tiene adelante la
+protege cuando va con las uñas adelante. Tu paso 1.1 ya dice que entre −0.2 y −1.4 no cuesta margen. Suponé que el costado
+izquierdo tiene la misma columna: **no está confirmado**, falta la foto.
+
+Qué hacer:
+1. `turno_carril.py --prueba` y `--perdido` con el layout C y **x_c = −0.45**, más −0.30 y −0.60 para ver la
+   sensibilidad. Una tabla decía (−1.0) / es, con los controles de siempre, incluido el del brazo al revés.
+2. **El brazo cambia de lado respecto de la motriz** (x −1.688). Con −1.0 la cámara quedaba a 0.69 m de la rueda que
+   dobla; con −0.45 queda a 1.24 m. Revisá el seguimiento de la línea en los dos sentidos de marcha: con las uñas adelante
+   la cámara va delante; con el culo adelante, atrás.
+3. **La marca del paso 2 se mueve:** al terminar el giro, la cámara queda a ~0.45 m del eje de carga hacia el centro del
+   pasillo, no a 1.0. Recalculá dónde cae, si sale de las huellas y si sigue bajando las uñas.
+4. `sim/linea.html`: x_c −0.45 como valor por defecto, una nota de por qué (batería), captura nueva.
+
 ## Lo que hay que preguntarle a maje (anotalo, no lo inventes)
 
 - ~~¿De qué lado sube el operador?~~ **Contestado por maje (06-dic): el operador entra por el culo.** Es otra razón
   para no poner nada en el culo (estorbaría la entrada y se golpearía con los pies), y deja libres los costados.
+- **Contestado en parte (fotos, 06-dic):** del costado derecho, ver el paso 7. Falta **una foto del costado izquierdo**
+  (¿la misma columna fija entre la batería y el mástil? ¿también hay ventana de batería?) y las medidas culo → borde de la
+  ventana de batería → cara del mástil, más la altura de la columna al piso.
 - El **costado del capó** del EDR18N2 entre x −0.3 y −1.75: ¿qué hay ahí? ¿Se saca la batería por un costado (la tapa)?
   La cámara no puede ir en una tapa que se abre para cambiar batería; si la batería sale por un lado, va del otro (y
   eso decide entre el layout A y el B del paso 1).
