@@ -146,6 +146,10 @@ del HTML y de la captura.
 
 ## 7 · Corrección con fotos del MT 122: x_c −1.0 cae en la batería (06-dic, noche)
 
+> **✔ Hecho (06-dic, 22:45).** Con x_c −0.45: 0/24 fuera, uñas 1.3 cm (−1.0: 1.3). Los dos sentidos de marcha quedan
+> parejos, ≤ 1.1 cm de lado en tránsito. La marca cae en y ±0.03, toda pisada (pintada); baja las uñas a 0.6 cm.
+> `resultados_superspeed.md`, paso 7.
+
 maje mandó dos fotos: `campo/2026-12-06/mt122_costado_derecho.jpg` y `mt122_culo.jpg`.
 - **La del costado es el lado DERECHO.** Las uñas quedan a la derecha de la foto, la rueda de apoyo se ve en la esquina
   del culo, abajo a la izquierda, y el timón y la laptop quedan del otro lado. La foto del culo lo confirma: la consola

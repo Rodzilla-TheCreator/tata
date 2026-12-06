@@ -98,7 +98,7 @@ python sim/build.py         # escribe sim/simulacion.html con los datos adentro
 
 ## 06-dic, noche · `linea.html` con la cámara al costado
 
-El selector «sensor de línea» arranca en **al costado (C)**: una cámara a cada lado del capó (x −1.0, ±0.68) y una
+El selector «sensor de línea» arranca en **al costado (C)**: una cámara a cada lado, en la columna fija del bastidor (x −0.45, ±0.68; en −1.0, lo de antes, caía en la ventana de la batería) y una
 línea por carril, la del lado del centro (L −33.1, R +33.1 cm). Los cortes y las marcas frente a cada bahía vienen
 embebidos de `sim-gazebo/turno_carril.py` (`mundo/linea.json`, `marcas()`), pasados a este marco (x − 3.07). «En el
 eje» es la versión anterior, sin cambios. Captura: `captura_linea_costado.png`. Detalle:

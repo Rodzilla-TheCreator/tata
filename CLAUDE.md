@@ -103,8 +103,11 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   ±0.68, dos cámaras, una línea por carril del lado del centro (∓0.331); se pierde el 57–60 % de la cinta. Turno 0/24
   fuera de ±4.5 cm, uñas 1.0 cm. Con el ejecutor que frena antes, rumbo al llegar 0.33° (era 1.5–2.2°) y el roce de
   −4.6 cm de la descarga desaparece. La marca tras el giro: opcional (uñas 1.6 → 1.1 cm), pintada. L2 con mapa ≠
-  mundo: uñas 0.8 cm, sin PERDIDO falso. `sim/linea.html` actualizada. Falta el paso 4 (cámara renderizada: reiniciar
-  superspeed). `sim-gazebo/resultados_superspeed.md`.** Lo que se pidió:
+  mundo: uñas 0.8 cm, sin PERDIDO falso. `sim/linea.html` actualizada. **Paso 7 (06-dic, 22:45): x −1.0 caía en la ventana de
+  la batería (los dos costados); la cámara va en la columna fija, **x −0.45**: 0/24 fuera, uñas 1.3 cm, los dos sentidos
+  ≤ 1.1 cm de lado; la marca cae en y ±0.03, toda pisada, baja uñas a 0.6.** Falta el paso 4 (cámara renderizada): **ya
+  se reinició, pero Secure Boot rechaza el módulo NVIDIA (llave MOK sin registrar; `mokutil --import` + pantalla de
+  arranque, con maje)**. `sim-gazebo/resultados_superspeed.md`.** Lo que se pidió:
   **G · La cámara de la línea al costado, el ejecutor y el mapa imperfecto (06-dic, en SUPERSPEED, sin equipo).**
   Seguí **`sim-gazebo/ENCARGO_CAMARA_LINEA.md`**. El sensor de línea en el medio del eje de carga no se puede montar, y
   en el culo **+10 cm se comen los 8 cm de margen de la receta** (0.2 cm); al costado del capó (x −0.3 a −1.75, |y| hasta

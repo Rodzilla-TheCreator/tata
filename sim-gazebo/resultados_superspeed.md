@@ -3,10 +3,79 @@
 Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin maje. Lo más nuevo arriba de cada paso.
 
 
-> **Falta reiniciar superspeed (driver).** 06-dic, noche: `nvidia-smi` sigue dando «Driver/library version mismatch»
-> (el módulo cargado es 595.84 y la biblioteca 595.112). Sin render no corren el paso 4 de `ENCARGO_CAMARA_LINEA.md`,
-> `correr.py --lidar` con la nube de Gazebo ni `lidar.py --prueba-gazebo`. Los demás pasos van sin render.
+> **El driver NVIDIA sigue caído después del reinicio (06-dic, 22:18).** Ya no es el desparejo de versiones: el módulo
+> 595.112 está compilado para el kernel 6.8.0-149 pero **Secure Boot lo rechaza** (`modprobe nvidia` → «Key was rejected by
+> service»). Lo firmó la llave local de DKMS (`/var/lib/shim-signed/mok/MOK.der`) y esa llave **no está registrada**
+> (`mokutil --test-key` → «is not enrolled»). Arreglo, con maje frente a la máquina: `sudo mokutil --import
+> /var/lib/shim-signed/mok/MOK.der` (pide una contraseña de un solo uso), reiniciar y, en la pantalla azul de MOK,
+> «Enroll MOK» → la contraseña. (O apagar Secure Boot en la BIOS.) Hasta entonces no corren el paso 4 de
+> `ENCARGO_CAMARA_LINEA.md`, `correr.py --lidar` con la nube de Gazebo ni `lidar.py --prueba-gazebo`.
 
+> ~~**Falta reiniciar superspeed (driver).**~~ Lo de antes: «el módulo cargado es 595.84 y la biblioteca 595.112». El
+> reinicio lo resolvió y destapó lo de arriba.
+
+
+## G · Paso 7 · La cámara en la columna fija, no en la batería (06-dic-2026, noche)
+
+Con las fotos del MT 122, x_c −1.0 cae en la ventana de la batería, que está en los dos costados. La zona nueva es la
+columna fija del bastidor, x_c −0.25 a −0.65. `turno_carril.py --prueba --lay C --marca --xc X` y `--perdido --lay C
+--xc X`. **x_c −0.45 queda como valor por defecto** (`--xc -1.0` reproduce lo de antes).
+
+**7.1 · El turno** (odometría + línea, layout C, y_p 0.68, 3 semillas, 24 llegadas; con FRENA):
+
+| x_c | Fuera de ±4.5 | Uñas máx | Cree vs real máx | Margen mín | Rumbo al llegar |
+|---|---|---|---|---|---|
+| −1.0 (decía) | 0 | 1.3 cm | 2.6 cm | +1.1 cm | 0.32° |
+| −0.60 | 0 | 1.0 | 3.7 | +0.5 | 0.40° |
+| **−0.45 (es)** | **0** | **1.3** | **2.7** | **+0.8** | **0.31°** |
+| −0.30 | 0 | 0.7 | 4.7 | +0.9 | 0.41° |
+| −0.45, 6 semillas | 0/48 | 1.3 | 3.2 | +0.7 | 0.33° (−1.0 con 6 semillas: 1.6 cm, 2.8, +1.0, 0.33°) |
+
+Los controles en −0.45: línea 5 cm de lado → cree vs real 6.2 cm, margen −4.1 cm. Cortes 5 cm a lo largo → **23/24
+fuera**. Brazo al revés → **22/24 fuera** (uñas 151 cm). En −0.30 y −0.60 fallan igual (22–24/24). Con LiDAR o ArUco no
+cambia nada: uñas 0.0–0.6 cm. **La posición a lo largo del capó no decide.** Entre −0.30 y −0.60, el peor «cree vs real»
+crece algo al acercarse a la torre (4.7 cm en −0.30). Nunca sale de ±4.5 en las uñas.
+
+**7.2 · El brazo y los dos sentidos.** Con −0.45 la cámara queda a 1.24 m de la motriz (antes 0.69 m). Medí lo que cree vs
+lo real de lado en el TRÁNSITO (|v| > 0.2 m/s), separado por sentido. Uñas adelante: la cámara va delante de la motriz.
+Culo adelante: va detrás. 6 semillas:
+
+| x_c | Uñas adelante: p95 / máx | Culo adelante: p95 / máx |
+|---|---|---|
+| −1.0 | 0.49 / 1.17 cm | 0.22 / 0.81 cm |
+| **−0.45** | **0.38 / 1.13 cm** | **0.28 / 1.07 cm** |
+| −0.30 / −0.60 (3 semillas) | 0.38 / 0.81 · 0.42 / 0.89 | 0.27 / 0.99 · 0.25 / 0.74 |
+| control: línea 5 cm de lado (−0.30) | 5.32 / 6.47 | 5.25 / 5.66 |
+
+Los dos sentidos quedan parejos y bajo 1.2 cm. Con el brazo más largo, la lectura con uñas adelante mejora un poco y la
+del culo adelante empeora un poco. Nada que cambie el veredicto.
+
+**7.3 · La marca se mueve al medio del pasillo.** Al terminar el giro, la cámara cae en y = ±(0.479 − 0.45) = **±0.03**.
+Las marcas de L y de R quedan a 6 cm una de otra, casi sobre la línea central. Ninguna queda libre de huellas. Holgura
+a las ruedas (todas las maniobras más el tránsito recto): −7.0 a −6.7 cm, **las 54 pisadas**. En −1.0 eran −4.8 a +4.3,
+con 44 pisadas. **Hay que pintarla, como ya decía el paso 2.** En −0.30 y −0.60 caen en ±0.18 y ±0.12, igual de pisadas.
+
+| odometría + línea, x_c −0.45 | Uñas máx | Marcas por turno (rechazadas) |
+|---|---|---|
+| sin marca | 1.3 cm | — |
+| **con marca** | **0.6 cm** | 21 (0) |
+| control: marca corrida 5 cm | 1.3 cm | 14 (43): la compuerta las rechaza |
+
+En −0.30 / −0.60, con marca: 0.5 / 0.8 cm. **Sigue siendo opcional.** Baja el peor caso a la mitad, pero sin ella ya hay
+0/24 fuera.
+
+**7.4 · PERDIDO (`--perdido --lay C`, 3 semillas):**
+- **−0.45**: sin falla, 0 PERDIDO (los tres turnos completos). Patina 40 cm: para a los **21–22 cm**. Cinta rota y cinta
+  tapada: para. El LiDAR da lo mismo que antes.
+- **−1.0, para comparar**: un PERDIDO falso en 1 de 3 semillas, «cortes a destiempo en la línea R (x 38.16)», a los
+  221.6 s. Es el arranque frágil del paso 1.4 (o un pariente) que reapareció con FRENA. Patina 40 cm: para a los 3.3 m.
+- Con 3 semillas no alcanza para decir que −0.45 curó la fragilidad. Lo dejo abierto, como en el 1.4.
+
+**7.5 · `sim/linea.html`**: x_c −0.45 por defecto, las marcas recalculadas y la nota de la batería. Captura nueva en
+`sim/captura_linea_costado.png`.
+
+**Para maje** (sigue abierto): ¿la columna fija del costado izquierdo es igual a la del derecho? Medidas: culo → borde de
+la ventana de batería → cara del mástil, y la altura de la columna al piso, para el soporte.
 
 ## G · Paso 3 · El ejecutor frena antes (06-dic-2026, noche)
 

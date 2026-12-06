@@ -53,7 +53,9 @@ V_TRANSITO, V_APROX, V_GIRO, V_CORTO = 1.0, 0.3, 0.3, 0.1
 #   'C'    dos cámaras y UNA línea por carril, del lado del CENTRO: y = YCAR ∓ y_p (≈ ∓0.33). No estaba en el encargo:
 #          salió de los cortes. La del lado del rack (A) pierde el 83–85 % de la cinta, porque los giros a TODAS las
 #          bahías barren esa franja; la del centro, lo mismo que la del eje (~60 %)
-CAMARA_X, CAMARA_YP = -1.0, 0.68
+# G paso 7 (fotos del MT 122): en x −1.0 caía en la ventana de la batería (los dos costados); va en la columna fija
+# del bastidor, x −0.25 a −0.65. Lo de antes: −1.0 (`--xc -1.0` lo reproduce)
+CAMARA_X, CAMARA_YP = -0.45, 0.68
 
 
 def soporte(xc, yc, lado=0.06):
@@ -445,7 +447,7 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
     T = hasta or c.plan.T_FIN
     lleg, e_est, m_min, ant, k = [], 0.0, 9.0, None, 0
     hecho_falla, t_f, s_f, s_tot = False, None, None, 0.0
-    lleg_desp = []
+    lleg_desp, seg = [], {'+': [], '-': []}
     while not c.ejec.fin and c.t < 3 * T and c.ejec.S_t() < T:
         q_ant = c.planta.q
         r = c.paso()
@@ -497,6 +499,8 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
                 break
         q, e = c.planta.q, c.est.pose
         e_est = max(e_est, math.hypot(q[0] - e[0], q[1] - e[1]))
+        if r['etapa'] == 'TRANSITO' and abs(c.planta.v) > 0.2:      # G paso 7: cree vs real de lado, por sentido
+            seg['+' if c.planta.v > 0 else '-'].append(abs(q[1] - e[1]))   # + : uñas adelante · − : culo adelante
         if k % 5 == 0:
             m_min = min(m_min, c.margen(q, r['c'], 'APROXIMA' if r['etapa'] == 'ELEVA' else r['etapa'])[0])
         if r['etapa'] == 'EXTIENDE' and ant != 'EXTIENDE':
@@ -510,6 +514,7 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
                perdido=None if S is None else (S.estado, S.razon, S.t), s_falla=s_f, s_tot=s_tot,
                bordes=getattr(c.sensor, 'n_bordes', 0), bordes_rech=getattr(c.sensor, 'n_bordes_rechazados', 0),
                marcas=n_marca, marcas_rech=n_marca_rech,
+               seg={k_: np.array(v_) for k_, v_ in seg.items()},
                sin_asociar=getattr(c.sensor, 'n_sin_asociar', 0))
     if S is not None and S.perdido:
         out['s_hasta_parar'] = s_tot - (s_f or 0.0)
@@ -551,7 +556,10 @@ def tabla(casos, semillas=(0, 1, 2), extra=None):
               f"margen mín {f['margen']:6.1f} cm · turnos completos {f['completos']}/{len(rs)} · bordes por turno "
               f"{f['bordes']:.0f} (rechazados {f['bordes_rech']}, sin asociar {f['sin_asociar']}) · rumbo al llegar máx "
               f"{f['rumbo']:.2f}° (lo que cree vs real {f['rumbo_cree']:.2f}°)"
-              + (f" · marcas leídas por turno {f['marcas']:.0f} (rechazadas {f['marcas_rech']})" if f['marcas'] else ''),
+              + (f" · marcas leídas por turno {f['marcas']:.0f} (rechazadas {f['marcas_rech']})" if f['marcas'] else '')
+              + ''.join(f" · tránsito {nom_}: cree vs real de lado p95 {100 * np.percentile(v_, 95):.2f} / máx "
+                        f"{100 * v_.max():.2f} cm" for k_, nom_ in (('+', 'uñas adelante'), ('-', 'culo adelante'))
+                        for v_ in [np.concatenate([r['seg'][k_] for r in rs])] if len(v_)),
               flush=True)
         for r in rs:
             if r['perdido'] and r['perdido'][0] == 'PERDIDO':
@@ -570,6 +578,9 @@ def tabla(casos, semillas=(0, 1, 2), extra=None):
 
 if __name__ == '__main__':
     LAY = sys.argv[sys.argv.index('--lay') + 1] if '--lay' in sys.argv else 'eje'
+    # G paso 7: --xc fija x_c (la columna fija del bastidor, −0.25 a −0.65; la batería ocupa ~−0.71 a −1.25)
+    XC = float(sys.argv[sys.argv.index('--xc') + 1]) if '--xc' in sys.argv else CAMARA_X
+    EXTRA = dict(lay=LAY, xc=XC)
     if '--layouts' in sys.argv:
         for lay in ('eje', 'A', 'B', 'C'):
             for yp in ((CAMARA_YP, 0.70) if lay != 'eje' else (0.0,)):
@@ -596,7 +607,11 @@ if __name__ == '__main__':
                ('CONTROL línea 5 cm de lado (odo + línea)', dict(odo=True, linea=True, real_dy=0.05)),
                ('CONTROL cortes 5 cm a lo largo (odo + línea)', dict(odo=True, linea=True, real_dx=0.05))]
               + ([('CONTROL brazo de palanca al revés (odo + línea)', dict(odo=True, linea=True, brazo_mal=True))]
-                 if LAY != 'eje' else []), extra=dict(lay=LAY))
+                 if LAY != 'eje' else [])
+              + ([('odometría + línea + marca', dict(odo=True, linea=True, marca=True)),
+                  ('CONTROL marca corrida 5 cm (odo + línea + marca)', dict(odo=True, linea=True, marca=True,
+                                                                         marca_dx=0.05))]
+                 if '--marca' in sys.argv else []), extra=EXTRA)
     elif '--perdido' in sys.argv:
         print('PERDIDO: sin falla (no tiene que saltar) y con fallas (tiene que parar)', flush=True)
         tabla([('sin falla, odo + línea + supervisor', dict(linea=True, sup=True)),
@@ -613,7 +628,7 @@ if __name__ == '__main__':
                                                                            falla='patina:2.47')),
                ('CINTA ROTA, odo + línea + supervisor', dict(linea=True, sup=True, falla='cinta_rota')),
                ('CINTA TAPADA, odo + línea + supervisor', dict(linea=True, sup=True, falla='cinta_tapada'))],
-              extra=dict(lay=LAY))
+              extra=EXTRA)
     elif '--plan' in sys.argv:
         D2, s, P = plan_turno(N.cargar())
         print(' · '.join(P.eventos))
