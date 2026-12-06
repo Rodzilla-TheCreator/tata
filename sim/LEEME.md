@@ -95,3 +95,11 @@ python sim/build.py         # escribe sim/simulacion.html con los datos adentro
   en orden (`fsm_falla.py`) y no reanuda sola.
 - Un solo equipo en un solo pasillo: la coordinación A/B y la reserva están en `percepcion/sim_coordinacion.py`.
 - El margen se calcula en planta, con las uñas al piso. No ve alturas.
+
+## 06-dic, noche · `linea.html` con la cámara al costado
+
+El selector «sensor de línea» arranca en **al costado (C)**: una cámara a cada lado del capó (x −1.0, ±0.68) y una
+línea por carril, la del lado del centro (L −33.1, R +33.1 cm). Los cortes y las marcas frente a cada bahía vienen
+embebidos de `sim-gazebo/turno_carril.py` (`mundo/linea.json`, `marcas()`), pasados a este marco (x − 3.07). «En el
+eje» es la versión anterior, sin cambios. Captura: `captura_linea_costado.png`. Detalle:
+`sim-gazebo/resultados_superspeed.md`, G paso 6.

@@ -37,6 +37,25 @@ falta / TAU) y en el arrime descuenta la inercia (v·TAU). Solo da por llegado c
     daba 8/24, 14.0 cm y 8 965 (tabla del paso 3a, más abajo). Sigue sin alcanzar sin odometría, como antes.
 - `percepcion/prueba_ekf_linea.py`: PASA.
 
+## G · Paso 6 · `sim/linea.html` con la cámara al costado (06-dic-2026, noche)
+
+- Selector «sensor de línea», que arranca en **al costado (C)**:
+  - las dos cámaras dibujadas en x −1.0, ±0.68, y la que lee resaltada;
+  - las líneas de C (L −33.1, R +33.1 cm) con los cortes de `turno_carril.py` (los dos sentidos);
+  - las 54 marcas naranjas;
+  - una fila «marca frente a la bahía» que dice cuál lee al terminar el giro;
+  - el soporte de 6 cm sumado a los márgenes.
+- **«En el eje»** deja la página como estaba. Es el control: da los mismos márgenes de antes (8.0 / 16.5 / 49.4 cm).
+- Márgenes con C:
+  - giro: 8.0 cm;
+  - cambio de carril: 16.5 cm;
+  - recto: 44.1 cm (el soporte le quita 5.3);
+  - cinta perdida: L 60 %, R 57 %.
+- Captura: `sim/captura_linea_costado.png`, al terminar el giro a L3a. **Consola sin errores** (Chromium sin pantalla).
+  Playwright **no estaba** en superspeed: lo instalé en un venv descartable fuera del repo; no toqué el sistema.
+- Hay una cosa para decidir en el fierro: **±0.68 queda 15 cm afuera del capó** (1.065 de ancho) y 2 cm afuera de las
+  patas (1.315). El paso 1 dio margen con hasta ±0.75 (8 cm en la receta). Ver las preguntas a maje en el paso 1.
+
 ## G · Paso 5 · El L2 con un mapa que no es el mundo (06-dic-2026, noche)
 
 `python3 sim-gazebo/lidar.py --imperfecto`. Es el L2 geométrico (sin Gazebo): odometría + LiDAR, el turno entero de

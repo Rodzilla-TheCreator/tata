@@ -99,7 +99,13 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   primer paso); `correr.py --lidar` con llave LIDAR, probado con el L2 geométrico. **Falta solo correr `correr.py
   --lidar` con la nube de Gazebo: reiniciar superspeed (driver NVIDIA desparejo desde el update de las 16:37).**
 
-- **G · La cámara de la línea al costado, el ejecutor y el mapa imperfecto (06-dic, en SUPERSPEED, sin equipo).**
+- **✔ G (06-dic, noche, por el Claude local de superspeed) · La cámara de la línea va AL COSTADO del capó: x −1.0,
+  ±0.68, dos cámaras, una línea por carril del lado del centro (∓0.331); se pierde el 57–60 % de la cinta. Turno 0/24
+  fuera de ±4.5 cm, uñas 1.0 cm. Con el ejecutor que frena antes, rumbo al llegar 0.33° (era 1.5–2.2°) y el roce de
+  −4.6 cm de la descarga desaparece. La marca tras el giro: opcional (uñas 1.6 → 1.1 cm), pintada. L2 con mapa ≠
+  mundo: uñas 0.8 cm, sin PERDIDO falso. `sim/linea.html` actualizada. Falta el paso 4 (cámara renderizada: reiniciar
+  superspeed). `sim-gazebo/resultados_superspeed.md`.** Lo que se pidió:
+  **G · La cámara de la línea al costado, el ejecutor y el mapa imperfecto (06-dic, en SUPERSPEED, sin equipo).**
   Seguí **`sim-gazebo/ENCARGO_CAMARA_LINEA.md`**. El sensor de línea en el medio del eje de carga no se puede montar, y
   en el culo **+10 cm se comen los 8 cm de margen de la receta** (0.2 cm); al costado del capó (x −0.3 a −1.75, |y| hasta
   0.75) **no cuesta nada**. Pasos: (1) la cámara al costado, líneas fuera de las huellas (|y| ≥ ~0.68), cortes y turno;

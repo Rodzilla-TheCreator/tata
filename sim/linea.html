@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Línea en el pasillo</title>
 <style>
-:root{--bg:#f6f4ef;--panel:#ffffff;--tx:#1f2328;--sub:#5c6570;--linea:#d9d4c7;--eq:#3b6ea8;--eq2:#9db8d8;--rueda:#c0392b;--apoyo:#6b7280;--carga:#0e7490;--cinta:#e0a400;--corte:#b3261e;--zona:#8e44ad;--acento:#1f6feb;--malo:#b3261e;--bien:#2e7d32;--rack:#7a5c2e}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--apoyo:#9ca3af;--carga:#22d3ee;--cinta:#facc15;--corte:#ff8a80;--zona:#c58af0;--acento:#58a6ff;--malo:#ff8a80;--bien:#66bb6a;--rack:#d9b97a}}
-:root[data-theme="dark"]{--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--apoyo:#9ca3af;--carga:#22d3ee;--cinta:#facc15;--corte:#ff8a80;--zona:#c58af0;--acento:#58a6ff;--malo:#ff8a80;--bien:#66bb6a;--rack:#d9b97a}
+:root{--bg:#f6f4ef;--panel:#ffffff;--tx:#1f2328;--sub:#5c6570;--linea:#d9d4c7;--eq:#3b6ea8;--eq2:#9db8d8;--rueda:#c0392b;--apoyo:#6b7280;--carga:#0e7490;--cinta:#e0a400;--corte:#b3261e;--zona:#8e44ad;--acento:#1f6feb;--malo:#b3261e;--bien:#2e7d32;--rack:#7a5c2e;--cam:#0b7a3e;--marca:#e8590c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--apoyo:#9ca3af;--carga:#22d3ee;--cinta:#facc15;--corte:#ff8a80;--zona:#c58af0;--acento:#58a6ff;--malo:#ff8a80;--bien:#66bb6a;--rack:#d9b97a;--cam:#4ade80;--marca:#ff922b}}
+:root[data-theme="dark"]{--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--apoyo:#9ca3af;--carga:#22d3ee;--cinta:#facc15;--corte:#ff8a80;--zona:#c58af0;--acento:#58a6ff;--malo:#ff8a80;--bien:#66bb6a;--rack:#d9b97a;--cam:#4ade80;--marca:#ff922b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 header,.full{padding:12px 16px;max-width:1300px;margin:0 auto}
@@ -37,12 +37,12 @@ th{color:var(--sub);font-weight:600}
 <body>
 <header>
 <h1>Línea en el pasillo + odometría</h1>
-<p>El pasillo B de RETHINK (3.00 m, postes cada 2.47 m, 7 + hueco + 6 bahías por lado). Dos líneas de carril; el equipo las sigue con un sensor en el medio del eje de carga. Los giros a la bahía (la receta) y los cambios de carril son por odometría. Donde pasan las ruedas, la línea se corta: esos cortes no se gastan y además son marcas conocidas.</p>
+<p>El pasillo B de RETHINK (3.00 m, postes cada 2.47 m, 7 + hueco + 6 bahías por lado). Dos líneas de carril; el equipo las sigue con una cámara a cada costado del capó (06-dic, noche; antes: un sensor en el medio del eje de carga, que no se puede montar). Los giros a la bahía (la receta) y los cambios de carril son por odometría. Donde pasan las ruedas, la línea se corta: esos cortes no se gastan y además son marcas conocidas.</p>
 </header>
 <div class="full">
 <section class="card">
 <canvas id="cvG" width="1300" height="300" aria-label="el pasillo entero"></canvas>
-<div class="ley"><span style="--c:var(--cinta)">línea (cinta)</span><span style="--c:var(--corte)">corte (pasa una rueda)</span><span style="--c:var(--zona)">zona de cambio de carril</span><span style="--c:var(--rueda)">rueda motriz</span><span style="--c:var(--apoyo)">rueda de apoyo</span><span style="--c:var(--carga)">ruedas de carga</span></div>
+<div class="ley"><span style="--c:var(--cinta)">línea (cinta)</span><span style="--c:var(--corte)">corte (pasa una rueda)</span><span style="--c:var(--zona)">zona de cambio de carril</span><span style="--c:var(--cam)">cámara de línea (C)</span><span style="--c:var(--marca)">marca frente a la bahía (C)</span><span style="--c:var(--rueda)">rueda motriz</span><span style="--c:var(--apoyo)">rueda de apoyo</span><span style="--c:var(--carga)">ruedas de carga</span></div>
 </section>
 <div class="grid">
 <section class="card">
@@ -51,6 +51,7 @@ th{color:var(--sub);font-weight:600}
 <button class="prim" id="play">▶ Andar</button><button id="reset">↺ Volver</button>
 <label>velocidad <select id="vel"><option value="1">×1</option><option value="4" selected>×4</option><option value="12">×12</option></select></label>
 <label>misión <select id="mision"></select></label>
+<label>sensor de línea <select id="lay"><option value="C" selected>al costado (C, 06-dic noche)</option><option value="eje">en el eje (06-dic, no se puede montar)</option></select></label>
 <label>cambio de carril, rueda a <select id="ds"><option>20</option><option selected>30</option><option>40</option></select> °</label>
 </div>
 <div class="fila"><input id="t" type="range" min="0" max="1000" value="0" style="flex:1"></div>
@@ -70,6 +71,7 @@ th{color:var(--sub);font-weight:600}
 <div style="overflow-x:auto"><table id="tabla"><thead><tr><th>Línea</th><th>#</th><th>desde x (m)</th><th>hasta x</th><th>largo (cm)</th><th>por</th></tr></thead><tbody></tbody></table></div>
 <h2>Lo que sale (06-dic)</h2>
 <ul>
+<li><b>06-dic, noche · el sensor va al costado (selector «sensor de línea»).</b> En el medio del eje de carga no se monta; en el culo, +10 cm se comen los 8 cm de margen de la receta. Al costado del capó no cuesta nada: <b>una cámara a cada lado, en x −1.0 y ±0.68</b>, y <b>una línea por carril, la del lado del centro</b> (L a −33 cm, R a +33 cm: las dos se cruzan con su carril). Con las maniobras del turno en los dos sentidos se pierde el <b>57–60 %</b> de la cinta (tramos de ~45 cm); la línea del lado del rack perdía el 85 %. En el turno por carril (<code>sim-gazebo/turno_carril.py</code>): <b>0 de 24 fuera de ±4.5 cm</b>, uñas 1.0 cm; con el ejecutor que frena antes, <b>rumbo al llegar 0.33°</b>. Las marcas naranjas frente a cada bahía las lee una cámara al terminar el giro: bajan el peor caso de las uñas de 1.6 a 1.1 cm; ninguna posición queda libre de huellas, así que van <b>pintadas</b>. Lo de abajo es el sensor en el eje (lo de antes).</li>
 <li><b>Cada bahía corta las DOS líneas</b>, no solo la de su lado: en el giro casi en el lugar, la motriz describe un arco de ~1.7 m de radio que barre todo el ancho del pasillo. Con las 52 maniobras (26 bahías × a/b) más los cambios de carril salen <b>68 cortes</b>, de ~50 cm, y <b>se pierde el 45–49 % de cada línea</b>: queda una línea de trazos de 0.5–0.9 m.</li>
 <li>Si se corta <b>solo donde la motriz gira en el lugar</b> (la que arrastra y gasta la cinta; las de carga y la de apoyo ruedan por encima), se pierde el <b>28 %</b>.</li>
 <li><b>Para seguir la línea no es un problema:</b> los huecos de ~50 cm se cruzan con el rumbo de la odometría (con 1° de error, 1 cm de lado). <b>Para ubicarse es una ventaja:</b> nunca hay más de ~1 m sin una marca, y cada trazo empieza y termina en una x conocida.</li>
@@ -144,6 +146,18 @@ const RUEDAS=[{n:'motriz',x:-WB,y:E,ancho:0.14,c:'--rueda',gira:true},{n:'apoyo'
 const aM=(p,q)=>{ const c=Math.cos(p.th), s=Math.sin(p.th); return [p.x+q[0]*c-q[1]*s, p.y+q[0]*s+q[1]*c]; };
 const CINTA=0.05, MARGEN=0.02;
 
+// ── 06-dic, noche (sim-gazebo/ENCARGO_CAMARA_LINEA.md): el sensor en el medio del eje de carga no se puede montar. Va
+// una cámara a cada costado del capó (x −1.0, ±0.68) y cada carril tiene UNA línea, la del lado del centro (layout C).
+// Los cortes y las marcas vienen de sim-gazebo/turno_carril.py (las maniobras del turno por carril en los DOS sentidos),
+// pasados al marco de esta página (x − X0). En 'eje' la página calcula sus cortes como antes (solo hacia +x).
+const C_DATA = {"fuente":"sim-gazebo/mundo/linea.json y turno_carril.marcas() (06-dic-2026, noche)","cam_x":-1.0,"cam_yp":0.68,"soporte":0.06,"lineas":{"L":{"y":-0.3307,"cortes":[[-2.2117,-2.007],[-1.187,-0.7056],[-0.0703,0.4111],[1.1766,1.7644],[2.2116,2.8811],[3.3283,4.2344],[4.6816,5.3511],[5.7983,6.7044],[7.1516,7.8211],[8.2683,9.1744],[9.6216,10.2911],[10.7383,11.6444],[12.0916,12.7611],[13.2083,14.3976],[14.5616,15.2311],[15.4383,18.6169],[18.883,20.4811],[21.2466,21.8344],[22.2816,22.9511],[23.3983,24.3044],[24.7516,25.4211],[25.8683,26.7744],[27.2216,27.8911],[28.3383,29.2444],[29.6916,30.3611],[30.8083,31.7144],[32.1616,32.8311],[33.2783,33.8333],[34.6113,35.1003],[35.7483,36.2169],[37.0068,37.2116]]},"R":{"y":0.3315,"cortes":[[-1.2069,-0.7383],[-0.0928,0.3784],[1.1767,1.7317],[2.1789,2.8484],[3.2956,4.2017],[4.6489,5.3184],[5.7656,6.6717],[7.1189,7.7884],[8.2356,9.1417],[9.5889,10.2584],[10.7056,11.6117],[12.0589,12.7284],[13.1756,14.0817],[14.2662,15.1984],[15.6456,16.5228],[16.9478,18.597],[18.8631,20.4484],[21.2467,21.8017],[22.2489,22.9184],[23.3656,24.2717],[24.7189,25.3884],[25.8356,26.7417],[27.1889,27.8584],[28.3056,29.2117],[29.6589,30.3284],[30.7756,31.6817],[32.1289,32.7984],[33.2456,33.8334],[34.5989,35.0803],[35.7156,36.197]]}},"marcas":[[1.4167,-0.5207,0.7367,"L1a",-0.0377],[1.1733,-0.5207,1.8533,"L1b",0.0105],[3.8867,-0.5207,3.2067,"L2a",-0.0377],[3.6433,-0.5207,4.3233,"L2b",-0.0485],[6.3567,-0.5207,5.6767,"L3a",-0.0377],[6.1133,-0.5207,6.7933,"L3b",-0.0485],[8.8267,-0.5207,8.1467,"L4a",-0.0377],[8.5833,-0.5207,9.2633,"L4b",-0.0485],[11.2967,-0.5207,10.6167,"L5a",-0.0377],[11.0533,-0.5207,11.7333,"L5b",-0.0485],[13.7667,-0.5207,13.0867,"L6a",-0.0377],[13.5233,-0.5207,14.2033,"L6b",-0.0485],[16.2367,-0.5207,15.5567,"L7a",0.0105],[15.9933,-0.5207,16.6733,"L7b",-0.0485],[21.4867,-0.5207,20.8067,"L8a",-0.0377],[21.2433,-0.5207,21.9233,"L8b",0.0105],[23.9567,-0.5207,23.2767,"L9a",-0.0377],[23.7133,-0.5207,24.3933,"L9b",-0.0485],[26.4267,-0.5207,25.7467,"L10a",-0.0377],[26.1833,-0.5207,26.8633,"L10b",-0.0485],[28.8967,-0.5207,28.2167,"L11a",-0.0377],[28.6533,-0.5207,29.3333,"L11b",-0.0485],[31.3667,-0.5207,30.6867,"L12a",-0.0377],[31.1233,-0.5207,31.8033,"L12b",-0.0485],[33.8367,-0.5207,33.1567,"L13a",0.0105],[33.5933,-0.5207,34.2733,"L13b",-0.0485],[1.4167,0.5215,0.7367,"R1a",-0.0485],[1.1733,0.5215,1.8533,"R1b",0.0105],[3.8867,0.5215,3.2067,"R2a",-0.0485],[3.6433,0.5215,4.3233,"R2b",-0.0377],[6.3567,0.5215,5.6767,"R3a",-0.0485],[6.1133,0.5215,6.7933,"R3b",-0.0377],[8.8267,0.5215,8.1467,"R4a",-0.0485],[8.5833,0.5215,9.2633,"R4b",-0.0377],[11.2967,0.5215,10.6167,"R5a",-0.0485],[11.0533,0.5215,11.7333,"R5b",-0.0377],[13.7667,0.5215,13.0867,"R6a",-0.0485],[13.5233,0.5215,14.2033,"R6b",-0.0377],[16.2367,0.5215,15.5567,"R7a",0.0105],[15.9933,0.5215,16.6733,"R7b",-0.0377],[21.4867,0.5215,20.8067,"R8a",-0.0485],[21.2433,0.5215,21.9233,"R8b",0.0105],[23.9567,0.5215,23.2767,"R9a",-0.0485],[23.7133,0.5215,24.3933,"R9b",-0.0377],[26.4267,0.5215,25.7467,"R10a",-0.0485],[26.1833,0.5215,26.8633,"R10b",-0.0377],[28.8967,0.5215,28.2167,"R11a",-0.0485],[28.6533,0.5215,29.3333,"R11b",-0.0377],[31.3667,0.5215,30.6867,"R12a",-0.0485],[31.1233,0.5215,31.8033,"R12b",-0.0377],[33.8367,0.5215,33.1567,"R13a",0.0105],[33.5933,0.5215,34.2733,"R13b",-0.0377],[-2.215,0.5215,-1.535,"descarga",0.0329],[37.215,0.5215,36.535,"carga",0.0429]],"perdida":{"L":0.601,"R":0.573},"marca_lx":0.03,"marca_ly":0.1,"tramo":[-3.02,38.01]};
+let LAY='C';
+const ylin = l => LAY==='C' ? C_DATA.lineas[l].y : YCAR[l];
+const CAMS = () => LAY==='C' ? [[C_DATA.cam_x, C_DATA.cam_yp],[C_DATA.cam_x,-C_DATA.cam_yp]] : [[0,0]];
+const SOPORTE = () => { if (LAY!=='C') return []; const o=[], h=C_DATA.soporte/2;
+  for (const [cx,cy] of CAMS()) for (let i=0;i<=4;i++) for (const [a,b] of [[-h+i*h/2,-h],[-h+i*h/2,h],[-h,-h+i*h/2],[h,-h+i*h/2]]) o.push([cx+a, cy+b]);
+  return o; };
+
 // ── los cortes: todas las maniobras posibles (cada bahía a/b, los dos lados, entrar = salir; los cambios en las zonas)
 let CORTES=null, MANIOBRAS=null;
 function calcularCortes(ds){
@@ -164,13 +178,16 @@ function calcularCortes(ds){
     const v=cortes[l].sort((a,b)=>a[0]-b[0]), u=[];
     for (const c of v){ const q=u[u.length-1]; if (q && c[0]<=q[1]+0.01){ q[1]=Math.max(q[1],c[1]); q.por.add(c[2]+' · '+c[3].replace(/ \(.*\)/,'')); } else u.push(Object.assign([c[0],c[1]],{por:new Set([c[2]+' · '+c[3].replace(/ \(.*\)/,'')])})); }
     cortes[l]=u; }
-  MANIOBRAS=man; return cortes;
+  MANIOBRAS=man;
+  if (LAY==='C') for (const l of ['L','R'])
+    cortes[l]=C_DATA.lineas[l].cortes.map(c=>Object.assign([c[0],c[1]],{por:new Set(['turno_carril.py: ruedas de todas las maniobras, los dos sentidos'])}));
+  return cortes;
 }
 
 // ── márgenes de una maniobra (regla del Mundo: fuera de la luz, cara del poste 1.50; en la luz, cara del cubo 1.56)
 function densa(poly,paso=0.03){ const o=[]; for(let i=0;i<poly.length;i++){ const a=poly[i], b=poly[(i+1)%poly.length], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/paso)); for(let j=0;j<n;j++) o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]); } return o; }
 const CUERPO_D=densa(G.cuerpo);
-function margen(poses){ let m=1e9; for (let i=0;i<poses.length;i+=3){ for (const q of CUERPO_D){ const [x,y]=aM(poses[i],q); if (x<-0.5||x>LARGO+0.5) continue; m=Math.min(m,(enLuz(x)?MEDIA+REC:MEDIA)-Math.abs(y)); } } return m; }
+function margen(poses){ const pts=CUERPO_D.concat(SOPORTE()); let m=1e9; for (let i=0;i<poses.length;i+=3){ for (const q of pts){ const [x,y]=aM(poses[i],q); if (x<-0.5||x>LARGO+0.5) continue; m=Math.min(m,(enLuz(x)?MEDIA+REC:MEDIA)-Math.abs(y)); } } return m; }
 
 // ── misiones
 const MISIONES={
@@ -230,11 +247,14 @@ function dibujarPasillo(ctx,V,detalle){
   for (const z of ZONAS()){ const a=P(z.x-1.4,MEDIA), b=P(z.x+1.4,-MEDIA); ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]); } ctx.globalAlpha=1;
   // líneas con cortes
   for (const l of ['L','R']){
-    const y=YCAR[l], cs=CORTES[l]; let x=-4.5; const w=Math.max(2,CINTA*k);
+    const y=ylin(l), cs=CORTES[l]; let x=LAY==='C'?C_DATA.tramo[0]:-4.5; const w=Math.max(2,CINTA*k);
     const seg=(xa,xb,col)=>{ if (xb<=xa) return; const a=P(xa,y), b=P(xb,y); ctx.strokeStyle=css(col); ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); };
     for (const c of cs){ seg(x,c[0],'--cinta'); if (detalle){ const a=P(c[0],y), b=P(c[1],y); ctx.strokeStyle=css('--corte'); ctx.lineWidth=1; ctx.strokeRect(a[0],a[1]-w,b[0]-a[0],2*w); } x=c[1]; }
-    seg(x,LARGO+FONDO-0.3,'--cinta');
+    seg(x,LAY==='C'?C_DATA.tramo[1]:LARGO+FONDO-0.3,'--cinta');
   }
+  if (LAY==='C'){ ctx.fillStyle=css('--marca');
+    for (const m of C_DATA.marcas){ const a=P(m[0]-C_DATA.marca_lx/2,m[1]+C_DATA.marca_ly/2), b=P(m[0]+C_DATA.marca_lx/2,m[1]-C_DATA.marca_ly/2);
+      ctx.fillRect(a[0],a[1],Math.max(2,b[0]-a[0]),Math.max(2,b[1]-a[1])); } }
 }
 function equipo(ctx,V,p,alfa){
   const {P}=V; ctx.globalAlpha=alfa;
@@ -244,6 +264,13 @@ function equipo(ctx,V,p,alfa){
     const qs=[[L/2,A/2],[-L/2,A/2],[-L/2,-A/2],[L/2,-A/2]].map(([a,b])=>P(...aM(p,[w.x+a*c-b*s,w.y+a*s+b*c])));
     ctx.beginPath(); qs.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fillStyle=css(w.c); ctx.fill(); }
   const sp=P(p.x,p.y); ctx.fillStyle=css('--tx'); ctx.beginPath(); ctx.arc(sp[0],sp[1],4,0,7); ctx.fill();
+  const lee=sensor(p);
+  CAMS().forEach((c,i)=>{ const h=(LAY==='C'?C_DATA.soporte:0.06)/2;
+    const qs=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([a,b])=>P(...aM(p,[c[0]+a,c[1]+b])));
+    ctx.beginPath(); qs.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath();
+    ctx.fillStyle=css('--cam'); ctx.globalAlpha=(lee&&lee.cam===i)?1:.55; ctx.fill(); ctx.globalAlpha=1;
+    if (lee&&lee.cam===i){ ctx.strokeStyle=css('--tx'); ctx.lineWidth=1.5; ctx.stroke(); }
+    const cc=P(...aM(p,c)); ctx.strokeStyle=css('--cam'); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(cc[0],cc[1],Math.max(6,0.06*V.k),0,7); ctx.stroke(); });
 }
 function huellas(ctx,V,hasta){
   for (const w of RUEDAS){ ctx.strokeStyle=css(w.c); ctx.globalAlpha=.55; ctx.lineWidth=Math.max(1,w.ancho*V.k*0.6); ctx.beginPath();
@@ -254,11 +281,20 @@ function huellas(ctx,V,hasta){
 // ── lo que sabe el equipo en cada instante
 const ESTADOS=['INICIO','SIGUE LÍNEA','CAMBIO DE CARRIL (odometría)','BUSCA LÍNEA','APROXIMA A LA MARCA','GIRA (odometría)','ENTRA','TOMA / DEJA','SALE','GIRA DE VUELTA (odometría)','VUELVE','PERDIDO'];
 function sensor(p){
-  if (p.x<-4.5 || p.x>LARGO+FONDO-0.3) return null;
-  for (const l of ['L','R']){ const dy=p.y-YCAR[l];
-    if (Math.abs(dy)<0.08 && Math.abs(Math.cos(p.th))>0.87){
-      const c=CORTES[l].findIndex(c=>p.x>=c[0]&&p.x<=c[1]);
-      return {l, dy, corte:c}; } }
+  if (Math.abs(Math.cos(p.th))<=0.87) return null;
+  const cams=CAMS();
+  for (let i=0;i<cams.length;i++){ const [cx,cy]=aM(p,cams[i]);
+    if (cx<-4.5 || cx>LARGO+FONDO-0.3) continue;
+    for (const l of ['L','R']){ const dy=cy-ylin(l);
+      if (Math.abs(dy)<0.08){
+        const c=CORTES[l].findIndex(c=>cx>=c[0]&&cx<=c[1]);
+        return {l, dy, corte:c, cam:i, x:cx}; } } }
+  return null; }
+// la marca frente a la bahía (paso 2): al terminar el giro, alguna cámara sobre una marca (±5 cm a lo largo, dentro de su largo)
+function marcaBajo(p){
+  if (LAY!=='C' || Math.abs(Math.sin(p.th))<Math.cos(R(5))) return null;
+  for (const c of CAMS()){ const [cx,cy]=aM(p,c);
+    for (const m of C_DATA.marcas) if (Math.abs(cx-m[0])<0.05 && Math.abs(cy-m[1])<C_DATA.marca_ly/2) return {m, dx:cx-m[0]}; }
   return null; }
 function conocimiento(i){
   // contadores: postes cruzados por el eje (LiDAR) y cortes cruzados por el sensor en su línea; error de odometría
@@ -267,10 +303,11 @@ function conocimiento(i){
     for (const x of POSTES){ if ((prev.x<x)!==(p.x<x)) postes += p.x>prev.x?1:-1; }
     const s=sensor(p);
     if (s && s.corte>=0 && s.corte!==enCorte){ enCorte=s.corte; cortes++; ultMarca=p.x; lado=s.l; }
+    const mb=marcaBajo(p); if (mb){ ultMarca=p.x; }
     if (!(s && s.corte>=0)) enCorte=-1;
     prev=p; }
   const p=traj[i]; err=0.01+0.01*Math.abs(p.x-ultMarca);
-  return {postes, cortes, err, s:sensor(p), ultMarca};
+  return {postes, cortes, err, s:sensor(p), ultMarca, mb:marcaBajo(p)};
 }
 
 function dibujar(){
@@ -280,11 +317,13 @@ function dibujar(){
   // lecturas
   const c=conocimiento(it), b=BAHIAS.findIndex(b=>p.x<b.x1);
   $('#est').innerHTML=ESTADOS.map(e=>'<span'+(e===p.est?' class="on"':'')+'>'+e+'</span>').join('');
-  const sTxt = c.s ? (c.s.corte>=0 ? 'CORTE '+(c.s.corte+1)+' de la línea '+c.s.l+' (marca: x conocida)' : 'línea '+c.s.l+', desvío '+(100*c.s.dy).toFixed(1)+' cm') : '— (fuera de la línea)';
+  const camTxt = c.s && LAY==='C' ? ' · cámara '+(CAMS()[c.s.cam][1]>0?'izquierda':'derecha') : '';
+  const sTxt = c.s ? (c.s.corte>=0 ? 'CORTE '+(c.s.corte+1)+' de la línea '+c.s.l+' (marca: x conocida)' : 'línea '+c.s.l+', desvío '+(100*c.s.dy).toFixed(1)+' cm')+camTxt : '— (fuera de la línea)';
   $('#lect').innerHTML=[
     ['estado', p.est], ['tiempo', p.t.toFixed(1)+' s'], ['sensor de línea', sTxt],
     ['postes cruzados (LiDAR)', c.postes+' → bahía '+(Math.max(0,c.postes))],
     ['cortes cruzados (línea)', c.cortes],
+    ...(LAY==='C'?[['marca frente a la bahía', c.mb ? 'LEE '+c.mb.m[3]+' (la cámara a '+(100*c.mb.dx).toFixed(1)+' cm): x y rumbo antes del arrime de 7 cm' : '—']]:[]),
     ['última marca', 'x = '+c.ultMarca.toFixed(2)+' m'],
     ['error a lo largo (odometría, 1 %)', '≈ '+(100*c.err).toFixed(1)+' cm'],
     ['pose real', 'x '+p.x.toFixed(2)+' · y '+(100*p.y).toFixed(0)+' cm · rumbo '+D(p.th).toFixed(1)+'°'],
@@ -299,7 +338,8 @@ function margenes(){
   filas.push(['carril L, recto', margen(tramo([0,YCAR.L,0],{d:0,sen:1,s:LARGO}))]);
   filas.push(['carril R, recto', margen(tramo([0,YCAR.R,0],{d:0,sen:1,s:LARGO}))]);
   $('#marg').innerHTML=filas.map(([a,m])=>'<div>'+a+'</div><div class="'+(m<0?'mal':'bien')+'">'+(100*m).toFixed(1)+' cm</div>').join('')+
-    '<div>líneas</div><div>L a '+(100*YCAR.L).toFixed(1)+' cm · R a '+(100*YCAR.R).toFixed(1)+' cm del centro</div>';
+    '<div>líneas</div><div>L a '+(100*ylin('L')).toFixed(1)+' cm · R a '+(100*ylin('R')).toFixed(1)+' cm del centro</div>'+
+    (LAY==='C'?'<div>cinta perdida</div><div>L '+(100*C_DATA.perdida.L).toFixed(0)+' % · R '+(100*C_DATA.perdida.R).toFixed(0)+' %</div><div>cámaras</div><div>x '+C_DATA.cam_x.toFixed(2)+' · y ±'+C_DATA.cam_yp.toFixed(2)+' (soporte '+(100*C_DATA.soporte)+' cm, en el margen)</div>':'');
 }
 function tabla(){
   const tb=$('#tabla tbody'); tb.innerHTML='';
@@ -310,7 +350,7 @@ function rehacer(){
   const ds=+$('#ds').value; CORTES=calcularCortes(ds); traj=planear($('#mision').value, ds); it=0; tAnim=0; corre=false; $('#play').textContent='▶ Andar';
   margenes(); tabla(); dibujar(); }
 Object.keys(MISIONES).forEach(n=>{ const o=document.createElement('option'); o.textContent=n; $('#mision').appendChild(o); });
-$('#mision').onchange=rehacer; $('#ds').onchange=rehacer;
+$('#mision').onchange=rehacer; $('#ds').onchange=rehacer; $('#lay').onchange=e=>{ LAY=e.target.value; rehacer(); };
 $('#play').onclick=()=>{ if (it>=traj.length-1){ it=0; tAnim=0; } corre=!corre; $('#play').textContent=corre?'❚❚ Pausa':'▶ Andar'; };
 $('#reset').onclick=()=>{ it=0; tAnim=0; corre=false; $('#play').textContent='▶ Andar'; dibujar(); };
 $('#t').oninput=e=>{ it=Math.round((traj.length-1)*e.target.value/1000); tAnim=traj[it].t; dibujar(); };
