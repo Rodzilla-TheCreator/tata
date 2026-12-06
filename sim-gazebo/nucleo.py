@@ -141,7 +141,7 @@ class Estimador:
 
     @property
     def activo(self):
-        return self.odo or self.aruco
+        return self.odo or self.aruco or getattr(self, 'lidar', False)     # (06-dic: el L2, sim-gazebo/lidar.py)
 
     def paso(self, v_med, d_med, v_cmd, d_cmd, dt=DT):
         if self.odo:

@@ -106,6 +106,20 @@ el conteo de postes nunca se equivoca. El ICP cae en un alias de ~1.1 m (el paso
 Con el `gpu_lidar` de Gazebo (`generar_mundo.py --lidar`, `lidar.py --prueba-gazebo`), en 30 poses: ICP mediana
 0.1 cm, 0.01°, igual que el geométrico; los postes, sin falsos. Montaje supuesto (2.3 m, `lidar.ALTURA_L2`).
 
+### 06-dic · el turno por carril, el L2 en vivo y PERDIDO (`turno_carril.py`, `supervisor.py`)
+
+**El turno completo por los carriles, con cambios de carril y los dos sentidos, sale con la línea sola: 0 de 24 fuera,
+uñas máx 0.7 cm.** Los cortes ahora salen del turno (59 / 61 % de cinta perdida) y están en `mundo/linea.json`.
+**PERDIDO** (`supervisor.py`): para cuando un corte no llega, aparece uno que no está en el mapa o el conteo de postes
+no cuadra.
+- Sin falla no salta nunca (es el control).
+- Con un patinazo de 40 cm para en 4.3 m. Sin supervisor, las 5 bahías siguientes quedan a 40 cm.
+- Con un patinazo de un poste para en 1.35 m. Sin supervisor, roza 12.5 cm.
+- Con la cinta rota o tapada para la primera vez que pasa.
+
+`correr.py --lidar` trae la llave LIDAR y el L2 en vivo, probado con el L2 geométrico. Con la nube de Gazebo falta
+correrlo: el driver NVIDIA quedó desparejo y hay que reiniciar. Detalle: `resultados_superspeed.md`.
+
 ## Instalar y correr
 
 En **superspeed** (Ubuntu 22.04) o en un Ubuntu 24.04:
@@ -140,10 +154,12 @@ python3 sim-gazebo/correr.py --sin-gui --modo ambos --hasta 90
 |---|---|
 | `generar_mundo.py` | lee `sim/sim_datos.json` y escribe `mundo/pasillo.sdf` y las texturas `mundo/aruco/*.png`; las cintas de `mundo/linea.json`; `--lidar` → `mundo/pasillo_lidar.sdf` con el L2 |
 | `nucleo.py` | la lógica sin Gazebo: plan, planta con sus errores, EKF, ejecutor, margen. `--prueba` |
-| `correr.py` | Gazebo + visión (OpenCV) + consola. `--prueba-vision`, `--sin-gui`, `--aruco-geometrico` |
+| `correr.py` | Gazebo + visión (OpenCV) + consola. `--prueba-vision`, `--sin-gui`, `--aruco-geometrico`, `--lidar` (06-dic: llave LIDAR, ICP, conteo y PERDIDO) |
 | `instalar.sh`, `lanzar.sh` | instalar y abrir. Buscan solos el Python que tiene los bindings de Gazebo (un venv activo no los ve) |
 | `linea.py` | la línea de carril con cortes, su sensor y el recorrido de prueba (06-dic). `--cortes`, `--prueba` |
 | `lidar.py` | el L2: mapa del SDF, escaneo geométrico, ICP, contar postes, el turno con la llave LIDAR (06-dic). `--prueba` |
+| `turno_carril.py` | el turno por los carriles (cambios de carril, los dos sentidos), sus cortes (`mundo/linea.json`) y las corridas con las llaves y las fallas (06-dic). `--cortes`, `--plan`, `--prueba`, `--perdido` |
+| `supervisor.py` | PERDIDO: el equipo para si no ve lo que tiene que ver (cortes, línea, postes). Rearme manual |
 | `ENCARGO_CAMPO.md` | lo que corre el Claude de campo para dejarlo andando en superspeed |
 | `mundo/` | lo que genera `generar_mundo.py` (se versiona: 300 kB) |
 
@@ -153,7 +169,11 @@ python3 sim-gazebo/correr.py --sin-gui --modo ambos --hasta 90
   renderiza las cámaras; no simula patinar, ni la batería, ni la carga.
 - **Los choques no frenan nada.** Se miden (margen a las caras, regla del Mundo v2/v3) y se avisan en rojo.
 - ~~**El LiDAR (Unitree L2) no está.**~~ **06-dic:** está en `lidar.py` (geométrico, en el turno) y como `gpu_lidar` en
-  `pasillo_lidar.sdf` (probado en poses sueltas). Todavía no entra en vivo en `correr.py`.
-- No re-planifica: si el equipo se va lejos, sigue intentando la misma ruta.
+  `pasillo_lidar.sdf` (probado en poses sueltas). ~~Todavía no entra en vivo en `correr.py`.~~ **06-dic, tarde:** entra
+  con `correr.py --lidar`, probado con el escaneo geométrico; falta correrlo con la nube de Gazebo, después de reiniciar
+  superspeed por el driver NVIDIA.
+- ~~No re-planifica: si el equipo se va lejos, sigue intentando la misma ruta.~~ **06-dic:** sigue sin re-planificar,
+  pero con `supervisor.py` (en `turno_carril.py`, y el conteo de postes en `correr.py --lidar`) **para** en vez de seguir
+  perdido.
 - Los errores de la planta son supuestos: los dos del sensor se cierran con la prueba de giros con tiza
   (`campo/giros_odometria/`).

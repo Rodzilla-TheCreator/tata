@@ -2,6 +2,112 @@
 
 Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin maje. Lo más nuevo arriba de cada paso.
 
+## Lo que faltaba · turno por carril, el L2 en `correr.py`, PERDIDO (06-dic-2026, tarde)
+
+### (a) El turno por carril, con la línea en el lazo (`turno_carril.py`)
+
+`python3 sim-gazebo/turno_carril.py --cortes | --plan | --prueba | --perdido`.
+
+**El plan.** Arranca en el carril R, a la altura de R4, mirando a −x. Ocho bahías: R5a toma, descarga, vuelta en R7,
+carga, **cambio R→L**, L11b deja, cambio L→R, R9b toma, vuelta, descarga, vuelta, carga, cambio R→L, L3a deja.
+- Los dos sentidos de marcha, porque la VUELTA gira 90° hacia R7 con una receta y sale en reversa con la otra.
+- 3 299 filas, 262 m de rueda, 583 s de plan (el turno original es de 545 s). El plan deja 2.0 cm de margen mínimo.
+- Los cambios de carril, solo en la zona del hueco: la zona «entrada» de `linea.html` queda detrás de la pared en el
+  pasillo del DXF.
+
+**Los cortes salen del turno.** La regla es la de `sim/linea.html`: se corta la cinta donde pasa una rueda en cualquier
+maniobra (cinta de 5 cm + 2 cm de margen). Se aplica a todas las bahías, a y b, de los dos lados y en los dos sentidos,
+más la vuelta, la descarga, la carga y los cambios de carril. Ahora `mundo/linea.json` guarda los cortes del turno y
+`mundo/linea_html.json` los de la regla de `linea.html`, que usa la prueba del paso 1. `pasillo.sdf` y
+`pasillo_lidar.sdf` se regeneraron con las cintas nuevas.
+
+| | Decía (paso 1, la regla de `linea.html`) | Es (el turno, los dos sentidos) | Qué lo cambió |
+|---|---|---|---|
+| Cinta perdida, L / R | 42 % / 45 % | **59 % / 61 %**, 30 + 31 cortes, tramo mediano de 43 cm | En los dos sentidos cada bahía se corta para las dos recetas |
+| Dos cortes a menos de… | 1 cm se unían | **10 cm se unen** (`TRAMO_MIN`) | Con 1 cm quedaba una tira de 11 mm (x 20.60–20.61). A 1 m/s y 50 Hz el sensor la salta, y el supervisor la esperaba y paraba sin falla. Con 10 cm no queda ninguna tira de menos de 15 cm |
+
+**`--prueba`, el turno completo, 3 semillas (24 llegadas):**
+
+| Llaves | Fuera de ±4.5 | Uñas máx (mediana) | Cree vs real máx | Margen mín |
+|---|---|---|---|---|
+| solo odometría | 22 / 24 | 39.5 cm (22.4) | 138 cm | −130 cm |
+| odometría + ArUco | 0 | 0.5 (0.1) | 5.1 | −0.4 |
+| **odometría + línea** | **0** | **0.7 (0.3)** | **2.0** | −0.2 |
+| odometría + LiDAR | 0 | 0.0 (0.0) | 0.4 | −0.3 |
+| odometría + línea + LiDAR | 0 | 0.1 (0.0) | 0.5 | −0.3 |
+| odometría + línea + LiDAR + ArUco | 0 | 0.1 (0.0) | 0.8 | −0.3 |
+| CONTROL: línea corrida 5 cm de lado | 0 | 0.9 | **6.0** | **−5.3** |
+| CONTROL: cortes corridos 5 cm a lo largo | **22 / 24** | **5.6 (5.2)** | 8.3 | −0.2 |
+
+- **Con la línea sola el turno completo sale**: 0 de 24 fuera, uñas a menos de 1 cm, con cambios de carril y los dos
+  sentidos. La línea da unos 300 bordes por turno; el filtro rechaza 2.
+- **Los dos controles fallan donde tienen que fallar.** Correr la línea de lado mueve la profundidad: margen −5.3, punta
+  7.2. Correr los cortes a lo largo mueve las uñas: 22 de 24 fuera, mediana 5.2 cm.
+- El margen de −2 a −4 mm (todas las llaves) es del ejecutor, porque el plan deja 2.0 cm. Es el mismo defecto que el
+  roce de −4.6 cm del turno original, pero más chico.
+
+### (c) PERDIDO (`supervisor.py`), probado en el turno por carril
+
+El supervisor sabe qué **tiene** que ver. Si no lo ve, para (v = 0) con la razón, y el rearme es manual. Vigila cinco
+cosas:
+1. un corte inesperado (ninguno a ±30 cm);
+2. dos cortes seguidos que el filtro rechaza;
+3. un corte del mapa que no llegó en 30 cm;
+4. que no encuentra la línea durante 0.5 m creyendo estar encima;
+5. que el conteo de postes del L2 no coincide con lo que cree durante más de 3 escaneos.
+
+`--perdido`, 3 semillas cada fila:
+
+| Caso | Sin supervisor | Con supervisor |
+|---|---|---|
+| **Sin falla**, odometría + línea (el control) | — | **0 PERDIDO**, 3/3 turnos, igual que sin supervisor |
+| **Sin falla**, odometría + línea + LiDAR | — | **0 PERDIDO**, 3/3 |
+| Patina 40 cm sin que la rueda lo mida, odometría + línea | 15/24 fuera, **uñas 40 cm** en las 5 bahías que siguen | **para** a los 20–23 s y 4.3–4.4 m («el corte de x 23.53 no llegó»); 0 bahías malas |
+| Patina 40 cm, odometría + LiDAR | — | el ICP lo corrige solo; 0 PERDIDO y 0 fuera. Correcto: no se perdió |
+| Patina 1.10 m (el alias del ICP), odometría + LiDAR | — | también lo recupera (cree vs real llega a 110 cm un rato); 0 fuera; el conteo no salta |
+| **Patina 2.47 m (un poste)**, odometría + LiDAR | el ICP vuelve, pero en el camino **roza 12.5 cm** | **para** a los 5.5–6 s y 1.35 m: «el LiDAR contó 8 postes y lo que cree dice 7». Margen −0.3 |
+| Cinta rota (hueco de 25 cm que el mapa no tiene) | — | **para** la primera vez que pasa por ahí (53 s): «corte inesperado en x 4.00» |
+| Cinta tapada (un corte del mapa se volvió a tapar) | — | **para** la primera vez (110 s): «el corte de x 15.15 no llegó» |
+| L2 **solo contando** (sin ICP), sin falla | — | para a los ~154 s. **No es falso**: la odometría sola ya se corrió 56 cm (4 de 6 llegadas fuera) |
+
+- **El control pasa**: sin falla no salta nunca. Saltó una vez por la tira de 11 mm (ver la tabla de arriba) y se
+  arregló en los cortes, no aflojando el supervisor.
+- **La línea detecta del orden de 30 cm; los postes, del orden de un poste.** Contar sirve contra un salto grande, como
+  el alias o un poste entero, no contra la deriva de ±4.5 cm. Lo fino lo da el ICP o la línea.
+- **Lo que tarda en parar** depende de cuándo pasa el siguiente corte: tramos medianos de 43 cm, pero tras el patinazo
+  de 40 cm tardó 4.3 m porque el primer corte cayó en el siguiente tramo largo.
+
+### (b) El L2 en vivo en `correr.py`
+
+- **`--lidar`**: lanza `mundo/pasillo_lidar.sdf` y se suscribe a `/tata/lidar/points`. La nube se corta a la banda de
+  0.5–1.5 m y pasa por ICP contra el mapa del SDF, desde lo que creía el EKF cuando se mandó la pose a Gazebo, y se
+  corre con lo que anduvo desde entonces. Entra al EKF.
+- Cuenta postes con la nube cruda.
+- **Tercera llave en la consola: LIDAR** (SÍ/NO, en plena corrida), y una línea con los ICP, los postes contados y los
+  que da lo que cree.
+- El supervisor de postes **para el equipo** (PERDIDO, en morado), y se rearma con REINICIAR.
+- `Estimador.activo` ahora incluye `lidar`; se quitó el parche `EstimadorL` de `lidar.py`.
+- `--lidar-geometrico` o `--sin-gazebo` usan el raycast 2D. `--sin-lidar-en-ekf` arranca con la llave en NO (solo
+  cuenta).
+
+| `correr.py --sin-gazebo --sin-gui …` | Resultado |
+|---|---|
+| `--modo odo --lidar` (turno entero) | cree vs real 0.0 cm, uñas 0.0 cm, 8 396 ICP, 0 rechazados, conteo 3 / 3, supervisor OK; margen −4.6 cm (el roce conocido del turno original) |
+| `--modo odo --lidar --sin-lidar-en-ekf` (**control**) | **PERDIDO** a los 265 s: «el LiDAR contó 7 postes y lo que cree dice 8»; cree vs real 54 cm |
+| `--modo ambos` (sin L2, el de siempre) | cree vs real 0.2 cm, uñas 0.1 cm: no cambió |
+| la consola (`--sin-gazebo --lidar --auto 6`) | abre con las tres llaves, corre y cierra sin errores |
+
+**Lo que NO se pudo correr: el L2 en vivo con la nube de Gazebo.** A las 16:37 una actualización automática de Ubuntu
+subió el driver NVIDIA a 595.112 en el sistema, pero el módulo cargado sigue siendo 595.84 («Driver/library version
+mismatch»). Desde entonces Gazebo no renderiza: no hay cámaras, ni `gpu_lidar`, ni capturas, y `captura_lineas.png`
+sigue mostrando las cintas viejas. **Hace falta reiniciar superspeed.** No lo hice: es la máquina de maje y la sesión
+corre en ella. Después del reinicio:
+
+```bash
+python3 sim-gazebo/correr.py --lidar --sin-gui --modo odo --hasta 90
+python3 sim-gazebo/lidar.py --prueba-gazebo        # que siga dando mediana 0.1 cm
+```
+
 ## Paso 3b · El L2 en Gazebo (`gpu_lidar`) (06-dic-2026)
 
 `generar_mundo.py --lidar` escribe `mundo/pasillo_lidar.sdf`: el mismo mundo con un `gpu_lidar` en el equipo, 360° ×

@@ -231,12 +231,6 @@ class Contador:
         return int((self.postes < x_l2).sum())
 
 
-class EstimadorL(N.Estimador):
-    @property
-    def activo(self):
-        return True
-
-
 # ── el turno con la llave LIDAR ───────────────────────────────────────────────────────────────────────────────
 def correr(D, odo, aruco, lidar, semillas=(0, 1, 2), hasta=None, real_dx=0.0, crudo=False):
     rects = rectangulos()
@@ -247,8 +241,7 @@ def correr(D, odo, aruco, lidar, semillas=(0, 1, 2), hasta=None, real_dx=0.0, cr
     e_giro, e_resto, alias, n_icp, falla_icp, cont_mal, cont_n = [], [], 0, 0, 0, 0, 0
     for sem in semillas:
         c = N.Corrida(D, odo, aruco, sem)
-        if lidar:
-            c.est.__class__ = EstimadorL               # con el LiDAR solo, el ejecutor también usa lo que cree
+        c.est.lidar = lidar                            # con el LiDAR solo, el ejecutor también usa lo que cree
         rng_l = np.random.default_rng(1000 + sem)       # el L2 con su propio azar: lo demás sale igual que nucleo.py
         q = c.planta.q
         cont = Contador(D['geo']['postes'], q[0] + MONTAJE_X * math.cos(q[2]))

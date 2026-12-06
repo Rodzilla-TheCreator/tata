@@ -92,7 +92,12 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   ICP (`sim-gazebo/lidar.py`), turno completo: odometría + LiDAR uñas máx 0.1 cm, p95 en giro/alineación 0.1 cm (ArUco 0.6),
   conteo de postes 0 errores; alias del ICP a ~1.1 m, no 1.2. Paso 3b: `gpu_lidar` en Gazebo (`pasillo_lidar.sdf`), 30
   poses con cubos de estorbo: ICP mediana 0.1 cm / 0.01°, igual que el geométrico; postes sin falsos. Falta: el turno
-  completo por carril con la línea, el L2 en vivo en `correr.py`, y la máquina de estados PERDIDO.**
+  completo por carril con la línea, el L2 en vivo en `correr.py`, y la máquina de estados PERDIDO.** **06-dic, tarde,
+  lo que faltaba (`turno_carril.py`, `supervisor.py`):** turno completo por carril (cambios de carril, los dos sentidos)
+  con la línea sola **0/24 fuera, uñas máx 0.7 cm**; cortes del turno 59/61 % de cinta perdida; PERDIDO sin falsos sin
+  falla, y para con patinazo de 40 cm (4.3 m), de un poste (1.35 m; sin él roza 12.5 cm), cinta rota o tapada (al
+  primer paso); `correr.py --lidar` con llave LIDAR, probado con el L2 geométrico. **Falta solo correr `correr.py
+  --lidar` con la nube de Gazebo: reiniciar superspeed (driver NVIDIA desparejo desde el update de las 16:37).**
 
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por

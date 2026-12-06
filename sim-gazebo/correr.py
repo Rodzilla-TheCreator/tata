@@ -6,6 +6,9 @@ TaTa · correr.py — el turno del EDR18N2 en Gazebo, en 3D, con las llaves de l
     python3 sim-gazebo/correr.py                    # abre Gazebo (3D) y la consola: START, STOP, ODOMETRÍA, ARUCO
     python3 sim-gazebo/correr.py --sin-gui --modo ambos --hasta 100     # sin ventanas: corre y resume
     python3 sim-gazebo/correr.py --prueba-vision    # pone el equipo frente a marcas y compara lo que mide la cámara
+    python3 sim-gazebo/correr.py --lidar            # (06-dic) con el L2: mundo pasillo_lidar.sdf, la nube del gpu_lidar
+                                                    # → ICP contra el mapa → EKF, y la llave LIDAR en la consola
+    python3 sim-gazebo/correr.py --sin-gazebo --sin-gui --modo odo --lidar --hasta 90    # el L2 geométrico, sin 3D
     opciones: --no-lanzar (Gazebo ya abierto)  --aruco-geometrico (sin procesar imágenes: más liviano)
               --velocidad 2   --semilla 0
 
@@ -14,6 +17,12 @@ tiempo real, mueve los modelos en Gazebo (/world/pasillo/set_pose_vector), toma 
 (montaje A2, 640×480: lateral C920 54.3°, trasera 1080p 42.6°), detecta ArUco con OpenCV (DICT_4X4_50, 15 cm), saca la pose de cada marca con
 solvePnP y se la da al EKF. El fantasma azul es dónde CREE el equipo que está; el amarillo es dónde está.
 Las llaves se pueden cambiar en plena corrida.
+
+El L2 (06-dic, lidar.py): con --lidar, la nube de /tata/lidar/points se corta a la banda de 0.5–1.5 m, se hace ICP
+punto-a-línea contra los rectángulos del SDF (desde lo que cree el EKF cuando se mandó la pose a Gazebo, y se corre
+con lo que anduvo desde entonces) y entra al EKF. Sin Gazebo, el escaneo es el geométrico. Además el L2 CUENTA POSTES
+(sin mapa) y el supervisor (supervisor.py) para el equipo si el conteo no coincide con lo que cree: PERDIDO, rearme
+manual (REINICIAR).
 """
 import argparse
 import math
@@ -29,6 +38,8 @@ import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import nucleo as N                                  # noqa: E402
+import lidar as LD                                  # noqa: E402
+import supervisor as SV                             # noqa: E402
 
 MUNDO = os.path.join(AQUI, 'mundo', 'pasillo.sdf')
 W_IMG, H_IMG = 640, 480
@@ -139,6 +150,10 @@ class Gazebo:
                 cb(top, a.reshape(msg.height, msg.width, 3))
             self.node.subscribe(self.Image, '/tata/' + top, f)
 
+    def lidar(self, cb):
+        from gz.msgs10.pointcloud_packed_pb2 import PointCloudPacked
+        self.node.subscribe(PointCloudPacked, '/tata/lidar/points', cb)
+
     def _poner(self, poses):
         req = self.Pose_V()
         for nombre, x, y, z, yaw, pitch in poses:
@@ -209,10 +224,18 @@ class Gazebo:
 
 # ── la simulación en tiempo real ───────────────────────────────────────────────────────────────────────────────
 class Sim:
-    def __init__(self, D, gz, odo=True, aruco=True, geometrico=False, semilla=0):
+    def __init__(self, D, gz, odo=True, aruco=True, geometrico=False, semilla=0, lidar=None):
+        """lidar: None (sin L2) · 'gazebo' (la nube del gpu_lidar) · 'geometrico' (el raycast 2D de lidar.py)."""
         self.D, self.gz, self.geometrico = D, gz, geometrico
         self.semilla = semilla
-        self.odo0, self.aruco0 = odo, aruco
+        self.odo0, self.aruco0, self.lidar0 = odo, aruco, bool(lidar)
+        self.l2 = lidar
+        self.q_nube = queue.Queue(maxsize=2)
+        self.enviado = None
+        if lidar:
+            self.S_mapa = LD.segmentos(LD.rectangulos(LD.MUNDO_LIDAR if os.path.exists(LD.MUNDO_LIDAR) else LD.MUNDO))
+            if lidar == 'gazebo' and gz:
+                gz.lidar(self._nube)
         self.vision = Vision(D) if (gz and not geometrico) else None
         self.q_med = queue.Queue()
         self.vistas = {'cam_lateral': 0, 'cam_trasera': 0}
@@ -224,7 +247,17 @@ class Sim:
     def reiniciar(self):
         odo = self.c.est.odo if hasattr(self, 'c') else self.odo0
         aruco = self.c.est.aruco if hasattr(self, 'c') else self.aruco0
+        lidar = self.c.est.lidar if hasattr(self, 'c') else self.lidar0
         self.c = N.Corrida(self.D, odo, aruco, self.semilla)
+        self.c.est.lidar = lidar
+        self.l2_icp = self.l2_rech = 0
+        if self.l2:
+            q0 = self.c.planta.q
+            self.rng_l = np.random.default_rng(1000 + self.semilla)
+            self.cont = LD.Contador(self.D['geo']['postes'], q0[0] + LD.MONTAJE_X * math.cos(q0[2]))
+            self.sup = SV.Supervisor(None, self.D['geo']['postes'], LD.MONTAJE_X, vigila=(5,))
+        else:
+            self.cont = self.sup = None
         self.corriendo = False
         self.k = 0
         self.ultima_llegada = None
@@ -237,6 +270,40 @@ class Sim:
         self.t_pose = 0.0
         while not self.q_med.empty():
             self.q_med.get_nowait()
+
+    def _nube(self, msg):
+        """Hilo de gz-transport: corta la nube y la encola con lo que creía el EKF al mandar la pose a Gazebo."""
+        if not self.corriendo or self.enviado is None:
+            return
+        try:
+            self.q_nube.put_nowait((LD.nube_a_corte(msg), LD.nube_a_corte(msg, voxel=None), self.enviado))
+        except queue.Full:
+            pass
+
+    def _l2(self, corte, crudo, cree_antes):
+        """Un escaneo: contar postes (siempre), ICP → EKF (si la llave LIDAR está), supervisor."""
+        c = self.c
+        self.cont.paso(crudo, c.est.pose[2])
+        if c.est.lidar:
+            ahora = c.est.pose
+            res = LD.icp(corte, cree_antes, self.S_mapa)
+            if res is not None:
+                z, R, _ = res
+                # lo que anduvo (según el EKF) desde que se tomó el escaneo, aplicado a la pose del ICP
+                dth = N.envolver(ahora[2] - cree_antes[2])
+                ca, sa = math.cos(cree_antes[2]), math.sin(cree_antes[2])
+                dx, dy = ahora[0] - cree_antes[0], ahora[1] - cree_antes[1]
+                lx, ly = ca * dx + sa * dy, -sa * dx + ca * dy
+                cz, sz = math.cos(z[2]), math.sin(z[2])
+                z = np.array([z[0] + cz * lx - sz * ly, z[1] + sz * lx + cz * ly, z[2] + dth])
+                antes = c.est.ekf.rechazadas if hasattr(c.est.ekf, 'rechazadas') else None
+                c.est.ekf.update_aruco(z, R)
+                self.l2_icp += 1
+                if antes is not None and c.est.ekf.rechazadas > antes:
+                    self.l2_rech += 1
+        self.sup.conteo(c.t, self.cont, c.est.pose)
+        if self.sup.perdido:
+            self.corriendo = False                     # PARA: el rearme es manual (REINICIAR)
 
     def _imagen(self, cam, rgb):
         self.ultimas[cam] = (time.time(), rgb)
@@ -260,6 +327,11 @@ class Sim:
                 for nom, mid, z, R in N.aruco_geometrico(c.planta.q, c.M, c.cams, c.rng):
                     c.est.marca(z, R)
                     self.vistas[nom] += 1
+            if self.l2 == 'geometrico' and self.k % 5 == 0:              # 10 Hz
+                scan = LD.escanear(c.planta.q, self.S_mapa, self.rng_l, cargado=r['c'])
+                self._l2(scan, scan, c.est.pose)
+                if not self.corriendo:
+                    break
             if r['etapa'] == 'EXTIENDE' and getattr(self, '_et', None) != 'EXTIENDE':
                 self.ultima_llegada = c.llegada(r)
             self._et = r['etapa']
@@ -269,7 +341,14 @@ class Sim:
             cam, mid, z, R = self.q_med.get_nowait()
             c.est.marca(z, R)
             self.vistas[cam] += 1
+        while self.l2 == 'gazebo' and not self.q_nube.empty():
+            corte, crudo, cree_antes = self.q_nube.get_nowait()
+            self._l2(corte, crudo, cree_antes)
         return r
+
+    def esperado(self):
+        q = self.c.est.pose
+        return int((self.cont.postes < q[0] + LD.MONTAJE_X * math.cos(q[2])).sum())
 
     def estado(self):
         c = self.c
@@ -310,6 +389,14 @@ class Sim:
         self.gz.camara(e['q'])
         fant = e['cree'] if e['cree'] is not None else e['ref']
         self.gz.escena(e['q'], e['d_rueda'], e['vert'], e['desplazador'], fant, pz)
+        self.enviado = tuple(self.c.est.pose)          # el próximo escaneo del gpu_lidar es de esta pose
+
+
+def nombre_modo(est):
+    p = [n for n, k in (('odometría', est.odo), ('ArUco', est.aruco), ('LiDAR', getattr(est, 'lidar', False))) if k]
+    if not p:
+        return 'NINGUNO: a ciegas (lazo abierto)'
+    return ('solo ' + p[0]) if len(p) == 1 else ' + '.join(p)
 
 
 # ── la consola (a prueba de tontos: START verde, STOP rojo) ────────────────────────────────────────────────────
@@ -332,21 +419,27 @@ def consola(sim, velocidad, auto=0.0):
     boton(fila, 'seguir al equipo', '#37474f', lambda: sim.gz and sim.gz.seguir(), 14).pack(side='left', padx=4)
 
     llaves = tk.Frame(r, bg='#1e2228'); llaves.pack(padx=10, pady=4)
-    bo = boton(llaves, '', '#2e7d32', None, 22)
-    ba = boton(llaves, '', '#2e7d32', None, 22)
+    bo = boton(llaves, '', '#2e7d32', None, 18)
+    ba = boton(llaves, '', '#2e7d32', None, 18)
+    bl = boton(llaves, '', '#2e7d32', None, 18)
 
     def pintar_llaves():
-        o, a = sim.c.est.odo, sim.c.est.aruco
+        o, a, l = sim.c.est.odo, sim.c.est.aruco, sim.c.est.lidar
         bo.configure(text=f"ODOMETRÍA: {'SÍ' if o else 'NO'}", bg='#2e7d32' if o else '#5d4037')
         ba.configure(text=f"ARUCO: {'SÍ' if a else 'NO'}", bg='#2e7d32' if a else '#5d4037')
+        if sim.l2:
+            bl.configure(text=f"LIDAR: {'SÍ' if l else 'NO'}", bg='#2e7d32' if l else '#5d4037', state='normal')
+        else:
+            bl.configure(text='LIDAR: (sin --lidar)', bg='#37474f', state='disabled')
 
     def cambiar(cual):
         setattr(sim.c.est, cual, not getattr(sim.c.est, cual))
-        sim.odo0, sim.aruco0 = sim.c.est.odo, sim.c.est.aruco
+        sim.odo0, sim.aruco0, sim.lidar0 = sim.c.est.odo, sim.c.est.aruco, sim.c.est.lidar
         pintar_llaves()
 
     bo.configure(command=lambda: cambiar('odo')); ba.configure(command=lambda: cambiar('aruco'))
-    bo.pack(side='left', padx=4); ba.pack(side='left', padx=4)
+    bl.configure(command=lambda: cambiar('lidar'))
+    bo.pack(side='left', padx=4); ba.pack(side='left', padx=4); bl.pack(side='left', padx=4)
     pintar_llaves()
 
     vf = tk.Frame(r, bg='#1e2228'); vf.pack(pady=2)
@@ -373,9 +466,7 @@ def consola(sim, velocidad, auto=0.0):
         if ahora - reloj['pose'] >= 1.0 / HZ_POSES:
             sim.a_gazebo(e)
             reloj['pose'] = ahora
-        o, a = sim.c.est.odo, sim.c.est.aruco
-        modo = {(True, True): 'odometría + ArUco', (True, False): 'solo odometría', (False, True): 'solo ArUco',
-                (False, False): 'NINGUNO: a ciegas (lazo abierto)'}[(o, a)]
+        modo = nombre_modo(sim.c.est)
         lModo.configure(text=f"{'▶' if sim.corriendo else '■'}  {modo}")
         ll = sim.ultima_llegada
         lNum.configure(text=(
@@ -384,8 +475,12 @@ def consola(sim, velocidad, auto=0.0):
             f"cree vs real        {'—' if e['e_cree_real'] is None else '%7.1f cm' % (100 * e['e_cree_real'])}\n"
             f"margen a los racks  {100 * e['margen']:7.1f} cm   (mínimo de la corrida {100 * sim.m_min:.1f})\n"
             f"última llegada      {'—' if ll is None else 'uñas %.1f cm de lado, punta %.1f cm, rumbo %.1f°' % (100 * ll[0], 100 * ll[1], ll[2])}\n"
-            f"ArUco aceptados     lateral {sim.vistas['cam_lateral']} · trasera {sim.vistas['cam_trasera']}"))
-        if e['margen'] < 0:
+            f"ArUco aceptados     lateral {sim.vistas['cam_lateral']} · trasera {sim.vistas['cam_trasera']}"
+            + ('' if not sim.l2 else f"\nL2 ({sim.l2})        ICP {sim.l2_icp} (rechazados {sim.l2_rech}) · postes "
+               f"contados {sim.cont.n} / según lo que cree {sim.esperado()}")))
+        if sim.sup is not None and sim.sup.perdido:
+            lAlarma.configure(text=f"PERDIDO — {sim.sup.razon}. Rearme manual: REINICIAR", bg='#6a1b9a')
+        elif e['margen'] < 0:
             lAlarma.configure(text=f"¡ROCE / CHOQUE: {-100 * e['margen']:.1f} cm adentro de la cara!", bg='#c62828')
         elif ll is not None and ll[0] > N.REQ_LAT:
             lAlarma.configure(text=f"uñas fuera de ±4.5 cm en la última bahía ({100 * ll[0]:.1f} cm)", bg='#c77700')
@@ -459,12 +554,26 @@ def main():
     ap.add_argument('--gz-sin-ventana', action='store_true', help='Gazebo sin su ventana 3D (solo la consola)')
     ap.add_argument('--auto', type=float, default=0.0, help='(prueba) arranca solo y cierra la consola a los N s')
     ap.add_argument('--seguir', action='store_true', help='arranca con la cámara 3D persiguiendo al equipo')
+    ap.add_argument('--lidar', action='store_true', help='(06-dic) el L2: llave LIDAR, ICP → EKF, conteo de postes')
+    ap.add_argument('--lidar-geometrico', action='store_true', help='el L2 sin la nube de Gazebo (raycast 2D)')
+    ap.add_argument('--sin-lidar-en-ekf', action='store_true', help='con --lidar: arranca con la llave LIDAR en NO')
     a = ap.parse_args()
+    global MUNDO
+    l2 = None
+    if a.lidar or a.lidar_geometrico:
+        l2 = 'geometrico' if (a.lidar_geometrico or a.sin_gazebo) else 'gazebo'
+        if l2 == 'gazebo':
+            import generar_mundo
+            if not os.path.exists(LD.MUNDO_LIDAR):
+                generar_mundo.main(lidar=True, nombre='pasillo_lidar.sdf')
+            MUNDO = LD.MUNDO_LIDAR
     D = N.cargar()
     odo, aruco = {'ambos': (True, True), 'odo': (True, False), 'aruco': (False, True), 'ninguno': (False, False)}[a.modo]
     headless = a.sin_gui or a.prueba_vision or a.gz_sin_ventana
     gz = None if a.sin_gazebo else Gazebo(D, lanzar=not a.no_lanzar, headless=headless)
-    sim = Sim(D, gz, odo, aruco, geometrico=a.aruco_geometrico or a.sin_gazebo, semilla=a.semilla)
+    sim = Sim(D, gz, odo, aruco, geometrico=a.aruco_geometrico or a.sin_gazebo, semilla=a.semilla, lidar=l2)
+    if l2 and a.sin_lidar_en_ekf:
+        sim.c.est.lidar = sim.lidar0 = False
     if a.seguir and gz:
         gz.seguir()
     try:
@@ -475,7 +584,7 @@ def main():
             sim.corriendo = True
             hasta = a.hasta or sim.c.plan.T_FIN
             t0, ultimo = time.time(), 0.0
-            while sim.corriendo and sim.c.ejec.S_t() < hasta:
+            while sim.corriendo and sim.c.ejec.S_t() < hasta and not (sim.sup and sim.sup.perdido):
                 sim.tic(N.DT * a.velocidad)
                 e = sim.estado()
                 if gz and time.time() - ultimo > 1.0 / HZ_POSES:
@@ -488,7 +597,9 @@ def main():
                   f"real vs plan {100 * e['e_real_plan']:.1f} cm · cree vs real "
                   f"{'—' if e['e_cree_real'] is None else '%.1f cm' % (100 * e['e_cree_real'])} · margen mínimo {100 * sim.m_min:.1f} cm · "
                   f"última llegada {('—' if ll is None else 'uñas %.1f cm, punta %.1f cm, %.1f°' % (100 * ll[0], 100 * ll[1], ll[2]))} · "
-                  f"ArUco aceptados {sim.vistas}")
+                  f"ArUco aceptados {sim.vistas}"
+                  + ('' if not l2 else f" · L2 {l2}: ICP {sim.l2_icp} (rechazados {sim.l2_rech}), postes contados "
+                     f"{sim.cont.n} / según lo que cree {sim.esperado()} · supervisor {sim.sup.estado} {sim.sup.razon}"))
             return
         consola(sim, a.velocidad, a.auto)
     finally:

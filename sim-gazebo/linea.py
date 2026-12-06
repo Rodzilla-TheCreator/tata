@@ -3,7 +3,7 @@
 """
 TaTa · linea.py — la línea de carril con cortes en el turno de nucleo.py (06-dic-2026, Claude local de superspeed).
 
-    python3 sim-gazebo/linea.py --cortes      # calcula los cortes (la regla de sim/linea.html) y escribe mundo/linea.json
+    python3 sim-gazebo/linea.py --cortes      # calcula los cortes (la regla de sim/linea.html) y escribe mundo/linea_html.json
     python3 sim-gazebo/linea.py --prueba      # el recorrido por un carril con entradas a 4 bahías, con las llaves
 
 QUÉ ES. Lo de sim/linea.html dentro de la simulación del turno: dos líneas de carril a ±0.349 m del centro (donde la
@@ -40,7 +40,7 @@ from odometria import E, WB                                    # noqa: E402
 from ekf import envolver                                       # noqa: E402
 
 RAD = math.radians
-SALIDA = os.path.join(AQUI, 'mundo', 'linea.json')
+SALIDA = os.path.join(AQUI, 'mundo', 'linea_html.json')     # (mundo/linea.json es la del turno: turno_carril.py)
 
 # ── el pasillo B en el marco de sim/linea.html (primer poste en x = 0) ──────────────────────────────────────────
 MEDIA, POSTE, PASO, BAHIA, N1, HUECO, N2, FONDO = 1.50, 0.12, 2.47, 2.35, 7, 2.66, 6, 3.05
@@ -247,6 +247,7 @@ class SensorLinea:
         self.real, self.mapa, self.rng = real, mapa, rng
         self.ant = None
         self.n_lat = self.n_bordes = self.n_sin_asociar = self.n_rechazos = 0
+        self.lect, self.evento = None, None
 
     def paso(self, q, q_ant, ekf, lateral=True):
         lect = self.real.lee(*q)
@@ -259,6 +260,7 @@ class SensorLinea:
             self.n_lat += 1
             self.n_rechazos += not ok
         ant, self.ant = self.ant, lect
+        self.lect, self.evento = lect, None
         if lect is None or ant is None or lect[0] != ant[0] or lect[2] == ant[2]:
             return
         # cruzó un borde de corte estando en su línea
@@ -273,11 +275,14 @@ class SensorLinea:
         j = int(np.argmin(np.abs(cand - xe)))
         if abs(cand[j] - xe) > VENTANA_CORTE:
             self.n_sin_asociar += 1
+            self.evento = ('sin_asociar', l, tipo, None, xe)
             return
         z = cand[j] + (q[0] - x_real) + SIG_X * self.rng.standard_normal()
         ok = ekf.update_lineal([z], [[1, 0, 0, 0, 0]], [[SIG_X ** 2]])
         self.n_bordes += 1
         self.n_rechazos += not ok
+        self.n_bordes_rechazados = getattr(self, 'n_bordes_rechazados', 0) + (not ok)
+        self.evento = ('borde', l, tipo, j, xe, ok)
 
 
 # ── el recorrido: ida por un carril con entradas a bahías de su lado, vuelta en reversa ─────────────────────
