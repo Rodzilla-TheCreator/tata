@@ -2,6 +2,41 @@
 
 Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin maje. Lo más nuevo arriba de cada paso.
 
+## Paso 3b · El L2 en Gazebo (`gpu_lidar`) (06-dic-2026)
+
+`generar_mundo.py --lidar` escribe `mundo/pasillo_lidar.sdf`: el mismo mundo con un `gpu_lidar` en el equipo, 360° ×
+96° (900 × 48 rayos), 30 m, ruido 2 cm, 10 Hz. Es aparte para no cargarle la GPU a `lanzar.sh`. Montaje **supuesto**:
+2.3 m de alto (lo que pide el encargo) y 0.95 m detrás del eje de carga. **Ojo:** 2.3 m queda 11 cm *debajo* de la placa
+del techo del modelo (2.413, VDI): «sobre la jaula» serían ≥ 2.44 m. Para la banda de 0.5–1.5 m no cambia nada (mira
+hacia abajo); es `lidar.ALTURA_L2`. El reparto del vertical (±48°, `lidar.V_FOV`) también es supuesto: a 2.3 m, la cara
+del rack a 1 m de alto pide −41°.
+
+`python3 sim-gazebo/lidar.py --prueba-gazebo` (Gazebo sin ventana, ~1.5 min): pone el equipo en 30 poses (18 de tránsito
+por el centro y los carriles en los dos sentidos, 4 a mitad del giro, 8 alineadas en una bahía), con **los cubos del turno
+puestos como estorbo que el mapa no tiene**; toma la nube, la corta a 0.5–1.5 m, saca el propio chasis, la ralea a 3 cm
+(~1 000–1 500 puntos) y hace ICP desde una pose corrida (±25 cm, ±3°). Corre a la vez que las dos cámaras: la RTX 4070
+alcanza.
+
+| Poses | ICP con la nube de Gazebo (máx) | Rumbo (máx) | El L2 geométrico, misma pose |
+|---|---|---|---|
+| tránsito (18) | 0.2 cm, salvo **una a 20 cm** | 0.03° | igual: la misma a 12.5 cm, y otra a 18 cm |
+| a mitad del giro, 45° (4) | 0.2 cm | 0.02° | 0.2 cm |
+| alineado en la bahía L / R (8) | 0.1 cm | 0.03° | 0.2 cm |
+| **todas (30)** | **mediana 0.1 cm** | **mediana 0.01°** | mediana 0.1 cm |
+
+- **El 3D de Gazebo da lo mismo que el corte geométrico**: el modelo del paso 3a no le regala nada al L2.
+- **La que falla** (5.70, −0.35) está frente a la zona de descarga, donde falta el rack de un lado: desde 25 cm de
+  arranque cae en un mínimo local a 20 cm (las dos versiones). En el lazo no pasa porque el EKF arranca al ICP con mm;
+  es el mismo aviso del alias: el ICP necesita arrancar cerca.
+- **Contar postes con la nube de verdad:** en las 30 poses, todo lo que vio es un poste real (0 falsos) y vio todos los
+  postes a < 0.8 m. Hubo que arreglar dos cosas que el geométrico no mostraba: en 3D el poste se ve con sus costados
+  (hasta 21 cm de ancho, se cortaba en 18) y la caja que saca al propio equipo, si llega a las uñas, corta la cara del rack
+  con el equipo a 90° y deja falsos postes (ahora solo el chasis: las uñas van por debajo de la banda).
+
+**Lo que falta del paso 3:** el L2 en el lazo de `correr.py` (la consola con la llave LIDAR, la nube de Gazebo entrando
+al EKF en vivo). Las piezas están (`nube_a_corte`, `icp`, `Contador`); el turno completo se corrió con el L2 geométrico,
+que la prueba de arriba muestra equivalente.
+
 ## Paso 3a · El L2 geométrico en el turno (06-dic-2026)
 
 `sim-gazebo/lidar.py` (nuevo). Lo que hace y lo que supone:
@@ -29,7 +64,7 @@ ArUco y la planta usan el mismo azar que `nucleo.py`; el L2 tiene el suyo. «odo
 | odometría + ArUco | 0.6 / 0.1 cm | 0 de 24 | 2.15° · 0.13° | 2.0 cm | 0.6 · 0.8 cm | 0 de 25 187 escaneos |
 | **odometría + LiDAR** | **0.1 / 0.0** | **0 de 24** | 1.96° · **0.01°** | **0.5** | **0.1 · 0.2** | **0 de 25 183** |
 | odometría + LiDAR + ArUco | 0.1 / 0.0 | 0 de 24 | 2.02° · 0.01° | 0.8 | 0.1 · 0.2 | 0 |
-| solo LiDAR (predice con el mando) | 14.0 / 0.0 | 8 de 24 | 3.82° · 0.14° | 64 | 20 · 20 | 13 449 de 26 361 |
+| solo LiDAR (predice con el mando) | 14.0 / 0.0 | 8 de 24 | 3.82° · 0.14° | 64 | 20 · 20 | 8 965 de 26 361 |
 | CONTROL: el mundo 5 cm corrido a lo largo del mapa | **5.0 / 5.0** | **24 de 24** | 2.03° · 0.01° | **5.5** | **5.1 · 5.2** | 138 |
 
 («conteo errado» = el conteo difiere de la verdad más de 2 escaneos seguidos; en el cruce mismo puede ir uno atrasado.)

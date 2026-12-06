@@ -103,6 +103,8 @@ hasta 2° al llegar **es del ejecutor, no de la localización** (el filtro sabe 
 Un L2 geométrico (corte a 1.0 m, 720 rayos, 2 cm) con ICP contra el mapa sacado de `pasillo.sdf`, llave `LIDAR`. En el
 turno: **odometría + LiDAR, uñas máx 0.1 cm, cree vs real máx 0.5 cm, p95 en giro y alineación 0.1 cm** (ArUco: 0.6);
 el conteo de postes nunca se equivoca. El ICP cae en un alias de ~1.1 m (el paso de los IBC) si arranca a > ~0.5 m.
+Con el `gpu_lidar` de Gazebo (`generar_mundo.py --lidar`, `lidar.py --prueba-gazebo`), en 30 poses: ICP mediana
+0.1 cm, 0.01°, igual que el geométrico; los postes, sin falsos. Montaje supuesto (2.3 m, `lidar.ALTURA_L2`).
 
 ## Instalar y correr
 
@@ -136,7 +138,7 @@ python3 sim-gazebo/correr.py --sin-gui --modo ambos --hasta 90
 
 | Archivo | Qué es |
 |---|---|
-| `generar_mundo.py` | lee `sim/sim_datos.json` y escribe `mundo/pasillo.sdf` y las texturas `mundo/aruco/*.png` |
+| `generar_mundo.py` | lee `sim/sim_datos.json` y escribe `mundo/pasillo.sdf` y las texturas `mundo/aruco/*.png`; las cintas de `mundo/linea.json`; `--lidar` → `mundo/pasillo_lidar.sdf` con el L2 |
 | `nucleo.py` | la lógica sin Gazebo: plan, planta con sus errores, EKF, ejecutor, margen. `--prueba` |
 | `correr.py` | Gazebo + visión (OpenCV) + consola. `--prueba-vision`, `--sin-gui`, `--aruco-geometrico` |
 | `instalar.sh`, `lanzar.sh` | instalar y abrir. Buscan solos el Python que tiene los bindings de Gazebo (un venv activo no los ve) |
@@ -150,7 +152,8 @@ python3 sim-gazebo/correr.py --sin-gui --modo ambos --hasta 90
 - **Física de verdad.** El equipo se mueve con la cinemática del proyecto (`percepcion/odometria.py`). Gazebo dibuja y
   renderiza las cámaras; no simula patinar, ni la batería, ni la carga.
 - **Los choques no frenan nada.** Se miden (margen a las caras, regla del Mundo v2/v3) y se avisan en rojo.
-- **El LiDAR (Unitree L2) no está.** Se puede agregar como sensor `gpu_lidar` cuando toque.
+- ~~**El LiDAR (Unitree L2) no está.**~~ **06-dic:** está en `lidar.py` (geométrico, en el turno) y como `gpu_lidar` en
+  `pasillo_lidar.sdf` (probado en poses sueltas). Todavía no entra en vivo en `correr.py`.
 - No re-planifica: si el equipo se va lejos, sigue intentando la misma ruta.
 - Los errores de la planta son supuestos: los dos del sensor se cierran con la prueba de giros con tiza
   (`campo/giros_odometria/`).

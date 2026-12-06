@@ -141,7 +141,7 @@ def png_aruco(mid, ruta):
     cv2.imwrite(ruta, cv2.cvtColor(img, cv2.COLOR_GRAY2BGR))
 
 
-def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2'):
+def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', lidar=False, nombre='pasillo.sdf'):
     with open(ruta_datos, encoding='utf-8') as fh:
         D = json.load(fh)
     G, EQ = D['geo'], D['equipo']
@@ -272,6 +272,17 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2'):
       <topic>/tata/{top}</topic><update_rate>10</update_rate><always_on>true</always_on>
       <camera><horizontal_fov>{f(HFOV[top])}</horizontal_fov><image><width>{W_IMG}</width><height>{H_IMG}</height><format>R8G8B8</format></image>
       <clip><near>0.05</near><far>30</far></clip></camera></sensor>""")
+    if lidar:
+        # 06-dic · el Unitree L2 (sim-gazebo/lidar.py): 360° × 96°, 30 m, 2 cm. Montaje SUPUESTO (lidar.ALTURA_L2,
+        # lidar.MONTAJE_X). 900 × 48 rayos a 10 Hz (el L2 real da ~64 000 puntos/s, sin patrón fijo).
+        import lidar as LD
+        sensores.append(f"""<sensor name='lidar' type='gpu_lidar'>{pose(LD.MONTAJE_X, 0, LD.ALTURA_L2)}
+      <topic>/tata/lidar</topic><update_rate>{LD.HZ_LIDAR}</update_rate><always_on>true</always_on>
+      <lidar><scan><horizontal><samples>900</samples><resolution>1</resolution><min_angle>{f(-math.pi)}</min_angle>
+      <max_angle>{f(math.pi * (1 - 2 / 900))}</max_angle></horizontal><vertical><samples>48</samples><resolution>1</resolution>
+      <min_angle>{f(math.radians(LD.V_FOV[0]))}</min_angle><max_angle>{f(math.radians(LD.V_FOV[1]))}</max_angle></vertical></scan>
+      <range><min>0.05</min><max>{f(LD.ALCANCE)}</max><resolution>0.01</resolution></range>
+      <noise><type>gaussian</type><mean>0</mean><stddev>{f(LD.RUIDO)}</stddev></noise></lidar></sensor>""")
     p0 = D['S'][0]
     m.append(modelo_movil('edr', ''.join(vis) + ''.join(sensores), p0[1], p0[2], 0, p0[3]))
 
@@ -296,7 +307,7 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2'):
     # el fantasma: dónde cree el equipo que está
     m.append(modelo_movil('fantasma', poligono('f', cuerpo, 0.0, 0.06, (0.1, 0.45, 1.0), alfa=0.55), 0, 0, -5))
     m.append("</world>\n</sdf>\n")
-    ruta = os.path.join(SALIDA, 'pasillo.sdf')
+    ruta = os.path.join(SALIDA, nombre)
     with open(ruta, 'w', encoding='utf-8') as fh:
         fh.write('\n'.join(m))
     print(f"{ruta}: {len(G['postes'])} postes por lado, {len(G['bahias'])} bahías por lado, {len(D['marcas'])} marcas, "
@@ -310,5 +321,6 @@ if __name__ == '__main__':
     ap.add_argument('datos', nargs='?', default=os.path.join(RAIZ, 'sim', 'sim_datos.json'))
     ap.add_argument('--motor', default='ogre2', choices=['ogre2', 'ogre'],
                     help='ogre2 (por defecto); ogre si la gráfica es vieja o en WSL2 se ve mal')
+    ap.add_argument('--lidar', action='store_true', help='con el L2 (gpu_lidar); escribe mundo/pasillo_lidar.sdf')
     a = ap.parse_args()
-    main(a.datos, a.motor)
+    main(a.datos, a.motor, a.lidar, 'pasillo_lidar.sdf' if a.lidar else 'pasillo.sdf')

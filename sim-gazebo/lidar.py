@@ -5,6 +5,7 @@ TaTa · lidar.py — el Unitree L2 en la simulación del turno (06-dic-2026, Cla
 
     python3 sim-gazebo/lidar.py --prueba          # el turno de nucleo.py con la llave LIDAR (L2 geométrico)
     python3 sim-gazebo/lidar.py --prueba --hasta 200
+    python3 sim-gazebo/lidar.py --prueba-gazebo   # el gpu_lidar en Gazebo (sin ventana): poses sueltas, ICP y postes
 
 QUÉ HACE.
   · El MAPA en planta sale del propio mundo de Gazebo (mundo/pasillo.sdf): cada caja de los modelos quietos (racks,
@@ -44,6 +45,8 @@ Z_CORTE = 1.0
 ALTURA_L2 = 2.3               # SUPUESTO (no medido): sobre la jaula del techo (H_TECHO 2.413 en el mundo)
 MONTAJE_X = -0.95             # SUPUESTO: centro del techo, respecto del eje de carga (+ hacia las uñas)
 N_RAYOS, ALCANCE, RUIDO = 720, 30.0, 0.02
+V_FOV = (-48.0, 48.0)         # ° · el L2 da 96° de vertical; cómo se reparten respecto del horizonte depende de cómo se
+                              # monte (SUPUESTO: centrado). A 2.3 m, −41° alcanza la cara del rack a 1 m de alto
 HZ_LIDAR = 10
 NO_MAPA = ('edr', 'rueda', 'carro', 'fantasma', 'lineas')
 # lo que tapa en el propio equipo (marco del equipo): la torre, y el cubo cargado
@@ -186,9 +189,10 @@ class Contador:
     def postes_en(scan):
         """x (escaneo ya girado al marco del pasillo, origen en el L2) de los postes vistos. Por lado: la cara más cercana
         (percentil 5 de |y|) es la de los postes; en una franja que toma también la cara de los IBC (6 cm más
-        adentro), los puntos se agrupan por huecos de > 4 cm: un IBC da un grupo de ~1 m, un poste uno de 12 cm.
+        adentro), los puntos se agrupan por huecos de > 4 cm: un IBC da un grupo de ~1 m, un poste uno de 12 cm (hasta
+        24: en 3D también se ven sus costados, de 8 cm de fondo).
         Solo en |x| < 1.6 m: más lejos los puntos quedan a > 4 cm entre sí y la cara se parte; y el poste tiene que
-        estar a |x| < 1.0 y en la cara de los postes (|y| media < cara + 3 cm), no en la del IBC."""
+        estar a |x| < 1.0 y en la cara de los postes (|y| mediana < cara + 3 cm), no en la del IBC."""
         out = []
         for lado in (1, -1):
             ly = lado * scan[:, 1]
@@ -204,7 +208,7 @@ class Contador:
             cortes = np.where(np.diff(xs) > 0.04)[0] + 1
             for g, gy in zip(np.split(xs, cortes), np.split(ys, cortes)):
                 c = (g[0] + g[-1]) / 2
-                if 0.06 <= g[-1] - g[0] <= 0.18 and len(g) >= 4 and abs(c) < 1.0 and gy.mean() < yf + 0.03:
+                if 0.06 <= g[-1] - g[0] <= 0.24 and len(g) >= 4 and abs(c) < 1.0 and np.median(gy) < yf + 0.03:
                     out.append(float(c))
         return out
 
@@ -331,8 +335,112 @@ def prueba(hasta=None, semillas=(0, 1, 2), casos=CASOS):
     return filas
 
 
+# ── con Gazebo: el gpu_lidar de verdad ───────────────────────────────────────────────────────────────────────
+MUNDO_LIDAR = os.path.join(AQUI, 'mundo', 'pasillo_lidar.sdf')
+CUERPO = (-1.98, 0.05, -0.68, 0.68)     # lo que es del propio equipo (marco del equipo): se descarta. Solo el chasis y la
+                                        # torre: las uñas van por debajo de la banda. (Con una caja que llegaba hasta las
+                                        # puntas, a 90° en la bahía cortaba la cara del rack y dejaba falsos postes)
+
+
+def nube_a_corte(msg, banda=Z_BANDA, voxel=0.03):
+    """PointCloudPacked del gpu_lidar → puntos (x, y) en el marco del L2, de la banda de alturas, sin el propio equipo,
+    raleados a una grilla de 3 cm."""
+    off = {f.name: f.offset for f in msg.field}
+    n = msg.width * msg.height
+    a = np.frombuffer(msg.data, dtype=np.uint8).reshape(n, msg.point_step)
+    xyz = np.stack([a[:, off[k]:off[k] + 4].copy().view(np.float32)[:, 0] for k in ('x', 'y', 'z')], axis=1)
+    ok = np.isfinite(xyz).all(axis=1) & (np.linalg.norm(xyz, axis=1) < ALCANCE - 0.05)
+    xyz = xyz[ok]
+    z = xyz[:, 2] + ALTURA_L2
+    xv = xyz[:, 0] + MONTAJE_X
+    propio = (xv > CUERPO[0]) & (xv < CUERPO[1]) & (xyz[:, 1] > CUERPO[2]) & (xyz[:, 1] < CUERPO[3])
+    m = (z > banda[0]) & (z < banda[1]) & ~propio
+    P = xyz[m, :2]
+    if len(P) == 0 or not voxel:
+        return P
+    _, i = np.unique(np.floor(P / voxel).astype(np.int64), axis=0, return_index=True)
+    return P[i]
+
+
+def prueba_gazebo(casos=None, semilla=0):
+    """Pone el equipo en poses (tránsito, giro, alineación), toma la nube del gpu_lidar, la corta a la banda y hace ICP
+    desde una pose corrida (±25 cm, ±3°). Compara con el L2 geométrico en la misma pose y cuenta postes."""
+    import time
+    import correr as C
+    import generar_mundo
+    from gz.msgs10.pointcloud_packed_pb2 import PointCloudPacked
+    generar_mundo.main(lidar=True, nombre='pasillo_lidar.sdf')
+    D = N.cargar()
+    C.MUNDO = MUNDO_LIDAR
+    gz = C.Gazebo(D, lanzar=True, headless=True)
+    ult = {}
+
+    def llega(msg):
+        ult['t'], ult['msg'] = time.time(), msg
+    gz.node.subscribe(PointCloudPacked, '/tata/lidar/points', llega)
+    # los cubos del turno, donde arrancan: estorbo que el mapa NO tiene
+    cubos = [(c['x'], c['y'], z, c['th'], 0.0) for c, z in zip(D['cubos'], gz._alturas_cubos(D))]
+    S = segmentos(rectangulos(MUNDO_LIDAR))
+    rng = np.random.default_rng(semilla)
+    if casos is None:
+        casos = []
+        for x in (6.0, 11.3, 16.9, 21.7, 27.2, 33.5):              # tránsito, por el centro y por los carriles
+            casos += [((x, 0.0, 0.0), 'tránsito'), ((x + 0.4, 0.35, math.pi), 'tránsito'), ((x - 0.3, -0.35, 0.03), 'tránsito')]
+        for x in (8.9, 14.8, 26.3, 31.4):                           # el giro a la bahía y la alineación
+            casos += [((x, 0.42, math.pi / 4), 'giro 45°'), ((x, 0.55, math.pi / 2), 'alineado en la bahía L'),
+                      ((x, -0.55, -math.pi / 2), 'alineado en la bahía R')]
+    P_postes = np.array(D['geo']['postes']) + 0.06
+    filas = []
+    for q, que in casos:
+        gz.escena(q, 0.0, dict(h=0.05, ext=0.0, ibc='nada', inc=0.0), 0.0, None, cubos)
+        t_puesto = time.time() + 0.5
+        while time.time() - t_puesto < 5.0 and ult.get('t', 0) < t_puesto:
+            time.sleep(0.05)
+        if ult.get('t', 0) < t_puesto:
+            print('  (no llega la nube del L2)')
+            continue
+        corte = nube_a_corte(ult['msg'])
+        crudo = nube_a_corte(ult['msg'], voxel=None)            # para contar postes: sin ralear
+        p0 = np.array(q) + np.r_[rng.uniform(-0.25, 0.25, 2), math.radians(rng.uniform(-3, 3))]
+        res = icp(corte, p0, S)
+        geo = icp(escanear(q, S, rng), p0, S)
+        xl = q[0] + MONTAJE_X * math.cos(q[2])
+        cth, sth = math.cos(q[2]), math.sin(q[2])
+        rot = np.c_[crudo[:, 0] * cth - crudo[:, 1] * sth, crudo[:, 0] * sth + crudo[:, 1] * cth]
+        vistos = Contador.postes_en(rot)
+        reales = [p - xl for p in P_postes if abs(p - xl) < 0.8]
+        bien = sum(1 for v in vistos if any(abs(v - (p - xl)) < 0.05 for p in P_postes))   # (el detector mira hasta 1.0 m)
+        if res is None:
+            print(f"  {que:24s} {q}: {len(corte)} puntos, ICP no converge")
+            filas.append((que, np.nan, np.nan, np.nan, len(corte), bien, len(vistos), len(reales)))
+            continue
+        z, R, n = res
+        e = z - np.array(q)
+        eg = geo[0] - np.array(q) if geo else np.full(3, np.nan)
+        filas.append((que, math.hypot(e[0], e[1]), abs(math.degrees(envolver(e[2]))), math.hypot(eg[0], eg[1]),
+                      len(corte), bien, len(vistos), len(reales)))
+        print(f"  {que:24s} ({q[0]:5.2f}, {q[1]:+.2f}, {math.degrees(q[2]):5.1f}°): {len(corte):5d} puntos en la banda, "
+              f"ICP error {100 * math.hypot(e[0], e[1]):4.1f} cm ({100 * e[0]:+.1f}, {100 * e[1]:+.1f}), "
+              f"{math.degrees(envolver(e[2])):+.2f}° · σ que dice {100 * math.sqrt(R[0, 0]):.1f}/{100 * math.sqrt(R[1, 1]):.1f} cm · "
+              f"geométrico {100 * math.hypot(eg[0], eg[1]):4.1f} cm · postes: {bien} bien de {len(vistos)} vistos (a < 1 m), "
+              f"{len(reales)} reales a < 0.8 m", flush=True)
+    gz.cerrar()
+    F = [f for f in filas if np.isfinite(f[1])]
+    if F:
+        E = np.array([f[1:4] for f in F], float)
+        print(f"PRUEBA LIDAR: {len(F)} de {len(filas)} poses · ICP con Gazebo: error mediana {100 * np.median(E[:, 0]):.1f} cm, "
+              f"máx {100 * E[:, 0].max():.1f} · rumbo mediana {np.median(E[:, 1]):.2f}°, máx {E[:, 1].max():.2f}° · "
+              f"geométrico: mediana {100 * np.nanmedian(E[:, 2]):.1f} cm, máx {100 * np.nanmax(E[:, 2]):.1f}")
+        for que in dict.fromkeys(f[0] for f in F):
+            G = np.array([f[1:3] for f in F if f[0] == que])
+            print(f"   {que:24s} máx {100 * G[:, 0].max():4.1f} cm, {G[:, 1].max():.2f}°")
+    return filas
+
+
 if __name__ == '__main__':
-    if '--prueba' in sys.argv:
+    if '--prueba-gazebo' in sys.argv:
+        prueba_gazebo()
+    elif '--prueba' in sys.argv:
         h = float(sys.argv[sys.argv.index('--hasta') + 1]) if '--hasta' in sys.argv else None
         prueba(h)
     else:
