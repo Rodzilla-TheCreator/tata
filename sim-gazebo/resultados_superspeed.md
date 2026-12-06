@@ -226,7 +226,19 @@ turno con cámara. No cambia el margen mínimo: −0.4 cm con y sin soporte. `mu
 C, y `pasillo.sdf` y `pasillo_lidar.sdf` se regeneraron con esas cintas.
 
 **Para maje** (no lo inventé): ¿qué hay en el costado del capó entre x −0.3 y −1.4? ¿Se saca la batería por un costado?
-¿De qué lado sube el operador? ¿A qué altura está el borde inferior del capó en ese tramo?
+~~¿De qué lado sube el operador?~~ **Contestado (maje, 06-dic): por el culo.** Los costados quedan libres. ¿A qué altura
+está el borde inferior del capó en ese tramo?
+
+**Lo que decide la respuesta de la batería:** C usa las **dos** cámaras. En un mismo carril, hacia +x la línea del centro
+queda a la derecha del equipo y hacia −x a la izquierda, y el turno anda en los dos sentidos. Si un costado es la tapa de
+la batería, quedan dos salidas:
+- **B**: una cámara y dos líneas por carril; 4/24 fuera en 1.4, no sirve así.
+- **C con una cámara, y cada carril recorrido siempre en el mismo sentido**: la cámara del lado libre mira al centro en
+  los dos carriles. Eso restringe el planificador y **no está probado**; es el primer experimento si la batería sale por
+  un costado.
+
+La cámara también puede ir en la tapa si el soporte se saca con ella (con una referencia mecánica que la deje en el mismo
+lugar).
 
 ## Lo que faltaba · turno por carril, el L2 en `correr.py`, PERDIDO (06-dic-2026, tarde)
 
