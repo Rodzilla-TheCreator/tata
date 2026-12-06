@@ -69,7 +69,10 @@ class Supervisor:
                 self.destiempo = 0 if ok else self.destiempo + 1
                 if self.destiempo >= DESTIEMPO_SEGUIDOS and 2 in self.vigila:
                     self._perder(t, f'cortes a destiempo en la línea {l} (x {xe:.2f}): el filtro no los espera ahí')
-        x, y, th = pose_cree
+        th = pose_cree[2]
+        # el punto que lee la cámara activa (06-dic, noche: la cámara al costado no lee en el eje de carga)
+        pts = sensor.puntos_cree(pose_cree) if hasattr(sensor, 'puntos_cree') else [pose_cree[:2]]
+        x, y = pts[sensor.cam] if getattr(sensor, 'cam', None) is not None else pts[0]
         lect = sensor.lect
         if lect is None:
             self.x_ant = None
@@ -93,7 +96,7 @@ class Supervisor:
                     break
         # 4. no encuentra la línea
         if 4 in self.vigila and etapa == 'TRANSITO' and abs(math.cos(th)) > math.cos(math.radians(10)):
-            cerca = [l for l in 'LR' if abs(y - self.mapa.y[l]) < 0.04]
+            cerca = [l for l in self.mapa.y for p in pts if abs(p[1] - self.mapa.y[l]) < 0.04]
             if cerca and lect is None:
                 self.sin_linea += abs(ds)
                 if self.sin_linea > SIN_LINEA_M:

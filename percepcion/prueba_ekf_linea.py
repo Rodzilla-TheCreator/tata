@@ -11,6 +11,12 @@ un borde de corte da la x (σ 1 cm). 30 semillas.
    Control 1: sin línea, el mismo recorrido se va > 10 cm (si no, la prueba no distingue nada).
    Control 2: con el signo del desvío al revés (z = 2·y_línea − y), el filtro tiene que fallar (rechaza o se va).
 2. El filtro estima la escala y el sesgo mientras sigue la línea: s → 1/1.015 ± 0.5 % (s = v_real / v_medida), b → 0.6° ± 0.3°.
+3. (06-dic, noche) La cámara AL COSTADO (ENCARGO_CAMARA_LINEA.md): lee el piso en (x_c, y_p) = (−1.0, +0.68) del marco
+   del equipo, la línea está en y = 0.349 + 0.68, y el equipo zigzaguea ±5 cm (rumbo hasta ~4°) para que el brazo de
+   palanca pese. Medición linealizada (update_no_lineal): h = y + x_c·sin θ + y_p·cos θ; el borde da
+   x + x_c·cos θ − y_p·sin θ. Tiene que dar lo mismo que el punto 1.
+   Control 3: el brazo de palanca mal puesto (x_c con el signo al revés en el filtro): tiene que fallar (se va > 2 cm
+   o rechaza).
 """
 import math
 import os
@@ -53,6 +59,43 @@ def corrida(sem, linea=True, signo=1, largo=20.0):
     return err, ekf.P_pose, ekf.x[3], ekf.x[4], getattr(ekf, 'lineal_rechazadas', 0)
 
 
+XC, YP = -1.0, 0.68
+
+
+def corrida_costado(sem, xc_filtro=XC, largo=20.0):
+    rng = np.random.default_rng(sem)
+    q = (0.0, Y_L, 0.0)
+    y_linea = Y_L + YP
+    ekf = EKF(np.array(q), np.diag([0.02, 0.02, math.radians(1.0)]) ** 2, rueda=True)
+    x_borde, k = 1.2, 0
+    pt = lambda q, xc: (q[0] + xc * math.cos(q[2]) - YP * math.sin(q[2]), q[1] + xc * math.sin(q[2]) + YP * math.cos(q[2]))
+    while q[0] < largo:
+        y_ref = Y_L + 0.05 * math.sin(2 * math.pi * ekf.x[0] / 4.0)        # zigzag de ±5 cm cada 4 m
+        e_lat, e_th = ekf.x[1] - y_ref, ekf.x[2] - 0.05 * 2 * math.pi / 4.0 * math.cos(2 * math.pi * ekf.x[0] / 4.0)
+        d_cmd = max(-0.3, min(0.3, 1.0 * (e_th + 1.5 * e_lat)))
+        q_ant = q
+        q = avanzar_rueda(q, V, d_cmd - SESGO, DT)
+        ekf.predict(V * ESCALA * (1 + 0.01 * rng.standard_normal()), d_cmd + math.radians(0.2) * rng.standard_normal(), DT)
+        k += 1
+        x, y, th = ekf.x[0], ekf.x[1], ekf.x[2]
+        c, s_ = math.cos(th), math.sin(th)
+        if k % 5 == 0:
+            py = pt(q, XC)[1]                                   # lo que ve la cámara de verdad
+            z = np.array([y_linea + (py - y_linea) + 0.003 * rng.standard_normal(),
+                          q[2] + math.radians(1.0) * rng.standard_normal()])
+            h = np.array([y + xc_filtro * s_ + YP * c, th])
+            H = [[0, 1, xc_filtro * c - YP * s_, 0, 0], [0, 0, 1, 0, 0]]
+            ekf.update_no_lineal(z, h, H, np.diag([0.003, math.radians(1.0)]) ** 2, angulo=(1,))
+        pa, pb = pt(q_ant, XC)[0], pt(q, XC)[0]
+        if pa < x_borde <= pb:
+            z = x_borde + (pb - x_borde) + 0.01 * rng.standard_normal()
+            ekf.update_no_lineal([z], [x + xc_filtro * c - YP * s_], [[1, 0, -xc_filtro * s_ - YP * c, 0, 0]],
+                                 [[0.01 ** 2]])
+            x_borde += 1.2
+    err = np.array(q) - ekf.pose
+    return err, ekf.P_pose, getattr(ekf, 'lineal_rechazadas', 0)
+
+
 def main():
     ok = True
     E, NEES, B, S, Ec1, Ec2, R2 = [], [], [], [], [], [], []
@@ -78,6 +121,22 @@ def main():
     bm, sm = math.degrees(np.mean(B)), np.mean(S)
     print(f"2. sesgo estimado {bm:.2f}° (real 0.60), escala {sm:.4f} (real 1/1.015 = {1 / ESCALA:.4f}: s = v_real / v_medida)")
     ok &= abs(bm - 0.6) < 0.3 and abs(sm - 1 / ESCALA) < 0.005
+    E3, N3, E3c, R3c = [], [], [], []
+    for sem in range(30):
+        e, P, _ = corrida_costado(sem)
+        E3.append(e); N3.append(float(e[:2] @ np.linalg.solve(P[:2, :2], e[:2])))
+        e, _, r = corrida_costado(sem, xc_filtro=-XC)
+        E3c.append(e); R3c.append(r)
+    E3, E3c = np.array(E3), np.array(E3c)
+    lat3, lon3 = np.abs(E3[:, 1]).max() * 100, np.abs(E3[:, 0]).max() * 100
+    d3 = np.mean(np.array(N3) < 11.83)
+    print(f"3. cámara al costado (x_c {XC}, y_p {YP}), zigzag ±5 cm: lateral máx {lat3:.2f} cm, x máx {lon3:.2f} cm, "
+          f"rumbo máx {math.degrees(np.abs(E3[:, 2]).max()):.2f}° · dentro de 3σ: {100 * d3:.0f} %")
+    ok &= lat3 < 1.0 and lon3 < 3.0 and d3 >= 0.9
+    c3 = np.hypot(E3c[:, 0], E3c[:, 1]).max() * 100
+    print(f"   control 3, brazo de palanca al revés (x_c {-XC} en el filtro): error máx {c3:.1f} cm, rechazadas por corrida "
+          f"(mediana) {np.median(R3c):.0f} (tiene que irse > 2 cm o rechazar)")
+    ok &= c3 > 2 or np.median(R3c) > 20
     print('PASA' if ok else 'FALLA')
     return ok
 

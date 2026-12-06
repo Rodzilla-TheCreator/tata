@@ -105,6 +105,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   0.75) **no cuesta nada**. Pasos: (1) la cámara al costado, líneas fuera de las huellas (|y| ≥ ~0.68), cortes y turno;
   (2) la marca frente a cada bahía leída al terminar el giro; (3) el ejecutor (rumbo de 2° al llegar, roce de −4.6 cm);
   (4) la cámara renderizada + OpenCV (tras reiniciar superspeed); (5) el L2 con mapa ≠ mundo; (6) `sim/linea.html`.
+  **◐ 06-dic, noche (superspeed sin reiniciar: sin el paso 4):** paso 1 hecho. **Cámara al costado en x −1.0, ±0.68,
+  dos, línea del lado del CENTRO (∓0.331)** (la del rack pierde el 85 % de la cinta): turno 0/24 fuera, uñas 1.0 cm,
+  57–60 % de cinta perdida; arranque frágil en 2/30 (abierto). `resultados_superspeed.md`.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:

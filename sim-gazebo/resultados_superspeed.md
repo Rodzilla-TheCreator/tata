@@ -2,6 +2,101 @@
 
 Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin maje. Lo más nuevo arriba de cada paso.
 
+
+> **Falta reiniciar superspeed (driver).** 06-dic, noche: `nvidia-smi` sigue dando «Driver/library version mismatch»
+> (el módulo cargado es 595.84 y la biblioteca 595.112). Sin render no corren el paso 4 de `ENCARGO_CAMARA_LINEA.md`,
+> `correr.py --lidar` con la nube de Gazebo ni `lidar.py --prueba-gazebo`. Los demás pasos van sin render.
+
+
+## G · Paso 1 · La cámara de línea al costado (06-dic-2026, noche)
+
+`ENCARGO_CAMARA_LINEA.md`. Sin render: `analisis/camara_linea.py`, `linea.py` (sensor con brazo de palanca),
+`turno_carril.py --layouts | --prueba --lay C | --perdido --lay C`, `percepcion/prueba_ekf_linea.py`.
+
+**1.1 · Dónde se monta.** `analisis/camara_linea.py` reproduce la tabla del encargo. Usa la receta de
+`giro_opciones.py` (y_c ±0.13, retroceder 7 cm) en los 16 casos, con un bulto agregado al chasis. Sale `camara_linea.png`.
+
+| Bulto | Encargo | Reproducido |
+|---|---|---|
+| sin nada | 8.0 cm | **8.0** |
+| culo +3 / +5 / +10 / +15 cm | 7.2 / 5.2 / 0.2 / −4.0 | 7.4 / 5.4 / **0.4** / −4.8 |
+| costado x −0.3 a −1.75, y ±0.60–0.75 | 8.0 | 8.0 (soporte de 6 × 6 cm), salvo x −1.75 · y 0.75: 4.0 |
+| x −1.85, y ±0.60 / ±0.70 | 5.0 / 1.1 | 1.1 / −2.8 (con el soporte de 6 cm, que suma 3 cm hacia atrás) |
+
+- **En la receta, sin costo**: x_c de −0.20 a −1.70 con |y_c| hasta 0.75, y a −1.75 con |y_c| ≤ 0.65.
+- **En el turno por carril (pasillo del DXF) aprieta más**: el soporte es lo que manda en el margen de los giros y del
+  cambio de carril recién en **x_c ≤ ~−1.5**. Con x −1.75 y |y| 0.68 queda en −0.8 cm. Hasta x −1.4, con |y| 0.75,
+  sigue en ≥ 8 cm, cuando el chasis da 2.0. **Va entre x −0.2 y −1.4.** Elegí **x_c = −1.0**.
+- En el recto el soporte queda a ≥ 37 cm de la cara; en el cambio de carril, a ≥ 21 cm (x −1.0).
+
+**1.2 · El sensor con brazo de palanca.** La cámara lee el piso en (x_c, ±y_p). Su desvío lateral es
+h = y + x_c·sin θ + y_p·cos θ, y el borde de un corte da x + x_c·cos θ − y_p·sin θ. Entra con
+`ekf.update_no_lineal`, un EKF linealizado que usa la misma compuerta de `update_lineal`.
+`percepcion/prueba_ekf_linea.py`, punto 3: con x_c −1.0, y_p 0.68 y un zigzag de ±5 cm da lateral 0.28 cm, x 1.28 cm,
+100 % dentro de 3σ (el sensor del eje da 0.22 / 1.09). **Control 3, el brazo con el signo al revés: se va 7.8 m. PASA.**
+Con el brazo en (0, 0) se llama a `update_lineal` como antes, y `linea.py --prueba` y el turno con el sensor del eje
+reproducen idéntico.
+- *Bug encontrado y corregido:* el borde usaba la x del filtro de antes de la medición lateral del mismo paso. Con el
+  sensor del eje no importa; con brazo, la lateral mueve la x.
+- *Lección:* el lazo cerrado amplifica el ruido numérico de 1e-16. Con `z − h + H·x` en lugar de `z`, el turno con el
+  sensor del eje daba 0.9 cm en vez de 0.7. Las dos cifras están dentro del ruido entre semillas, pero «reproduce» tiene
+  que ser bit a bit.
+
+**1.3 · Las líneas.** Mismos cortes (las ruedas en todas las maniobras, cinta 5 cm + 2 cm, `TRAMO_MIN` 10 cm).
+`--layouts`:
+
+| Layout | Cámaras | Líneas (y) | Cinta perdida | Tramo mediano |
+|---|---|---|---|---|
+| eje (antes) | 1, en (0, 0): **no se puede montar** | ±0.349 | 59 / 61 % | 43 cm |
+| **A** (encargo): una línea por carril, del lado del rack | 2 (±y_p) | ±1.029 | **85 / 83 %** | 92 / 202 cm |
+| **B** (encargo): dos líneas por carril | 1 | ±1.029 y ±0.331 | 85 / 60 / 57 / 83 % | 92 / 45 / 45 / 202 cm |
+| **C** (nuevo): una línea por carril, del lado del CENTRO | 2 (±y_p) | ∓0.331 | **60 / 57 %** | 45 cm |
+
+**El lado del rack no sirve**: los giros a TODAS las bahías barren la franja de ±1.03, y quedan unos 6 m de cinta por
+línea. Por eso salió el C. Con y_p 0.70, A y B dejan tiras de < 15 cm. **Elegí C con y_p 0.68.** Es lo justo para que
+la rueda de carga no pise la cinta en el recto: queda a 8.55 cm de su centro y pide 8.5.
+
+**1.4 · El turno** (3 semillas, 24 llegadas; con el soporte de 6 × 6 cm en la silueta):
+
+| odometría + línea | Fuera de ±4.5 | Uñas máx | Cree vs real máx | Margen mín | Bordes por turno |
+|---|---|---|---|---|---|
+| eje (decía) | 0 | 0.7 cm | 2.0 cm | −0.2 cm | 299 |
+| A | **9** | 39.5 cm | 131 cm | −83 cm | 13 |
+| B | **4** | 13.9 cm | 31 cm | −19 cm | 134 |
+| **C (es)** | **0** | **1.0 cm** | **2.6 cm** | −0.4 cm | 294 |
+| C, control: línea 5 cm de lado | 0 | 0.9 | 6.0 | **−5.4** | |
+| C, control: cortes 5 cm a lo largo | **20** | 6.4 | 11.2 | | |
+| C, control: brazo al revés | **22** | 199 | 961 | | |
+
+- Los tres controles fallan.
+- Con LiDAR o ArUco, C da lo mismo que el eje: uñas 0.0–0.5 cm.
+- x_c −0.5 / −1.0 / −1.4 e y_p 0.68 / 0.70 dan todos 0 fuera y uñas 0.7–1.3 cm.
+
+**`--perdido --lay C`**:
+- Sin falla, 0 PERDIDO.
+- Patina 40 cm: para a los 3.3 m (con el sensor del eje, 4.3 m).
+- Cinta rota: para al primer paso, igual que con el eje; cinta tapada, también.
+- El LiDAR, igual que antes.
+
+**Lo que quedó abierto: el arranque.**
+- **Qué pasa.** En 30 semillas × 120 s, C deja 2 corridas con lo que cree a más de 4 cm de lo real (máx 9.7). El
+  sensor del eje deja 0.
+  - El filtro arranca con la escala a σ 5 %.
+  - Un par de bordes con mala suerte (2.4σ, 3.1σ) la llevan a 0.963, cuando la real es 0.985.
+  - La x deriva, y la compuerta (que no se reabre) rechaza los bordes que la corregirían.
+- **El supervisor lo para a los ~3.6 s** («cortes a destiempo»). Probé armar esa regla recién después de 10 bordes:
+  el turno sigue y deja una llegada a 9.3 cm. **No era un falso: lo volví atrás.**
+- **Una duda inicial de σ 2 % no alcanza**: queda en 2 de 30, con el peor en 5.6 cm.
+- **Qué falta.** Reabrir la compuerta de los bordes como la del ArUco, o arrancar sobre una marca conocida. Hay que
+  decidirlo, no lo inventé.
+
+**1.5 · El soporte en la geometría.** La caja de 6 × 6 cm en (x_c, ±y_p) entra a `nucleo.Margen` (`extra=`) en el
+turno con cámara. No cambia el margen mínimo: −0.4 cm con y sin soporte. `mundo/linea.json` tiene ahora las líneas de
+C, y `pasillo.sdf` y `pasillo_lidar.sdf` se regeneraron con esas cintas.
+
+**Para maje** (no lo inventé): ¿qué hay en el costado del capó entre x −0.3 y −1.4? ¿Se saca la batería por un costado?
+¿De qué lado sube el operador? ¿A qué altura está el borde inferior del capó en ese tramo?
+
 ## Lo que faltaba · turno por carril, el L2 en `correr.py`, PERDIDO (06-dic-2026, tarde)
 
 ### (a) El turno por carril, con la línea en el lazo (`turno_carril.py`)

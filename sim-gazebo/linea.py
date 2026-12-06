@@ -209,15 +209,18 @@ def resumen_cortes(cortes):
 
 # ── la línea en el mundo: la del mapa y la de verdad (pueden diferir: los controles) ─────────────────────────
 class Linea:
-    def __init__(self, cortes, X0, dy=0.0, dx=0.0):
-        self.y = {l: YCAR[l] + dy for l in 'LR'}
-        self.c = {l: np.array(cortes[l]) + X0 + dx for l in 'LR'}
+    def __init__(self, cortes, X0, dy=0.0, dx=0.0, ys=None):
+        """ys: {nombre: y} de cada línea (por omisión las dos de linea.html, YCAR). (06-dic, noche: la cámara al
+        costado usa otras líneas, ver turno_carril.LAYOUTS.)"""
+        ys = ys or YCAR
+        self.y = {l: ys[l] + dy for l in ys}
+        self.c = {l: np.array(cortes[l]).reshape(-1, 2) + X0 + dx for l in ys}
 
     def lee(self, x, y, th):
-        """(línea, desvío, en_corte) si el sensor está sobre alguna línea; None si no."""
+        """(línea, desvío, en_corte) si el punto que lee el sensor está sobre alguna línea; None si no."""
         if abs(math.cos(th)) < SENSOR_COS:
             return None
-        for l in 'LR':
+        for l in self.y:
             dy = y - self.y[l]
             if abs(dy) < SENSOR_DY:
                 c = self.c[l]
@@ -240,45 +243,84 @@ class Linea:
         return None
 
 
-class SensorLinea:
-    """Lee la línea de VERDAD, mide con el MAPA. Lleva la cuenta de lo que pasó."""
+def punto(q, cam):
+    """El punto del piso que lee una cámara (x_c, y_p) del marco del equipo, en el mundo."""
+    xc, yp = cam
+    c, s = math.cos(q[2]), math.sin(q[2])
+    return q[0] + xc * c - yp * s, q[1] + xc * s + yp * c
 
-    def __init__(self, real, mapa, rng):
+
+class SensorLinea:
+    """Lee la línea de VERDAD, mide con el MAPA. Lleva la cuenta de lo que pasó.
+    camaras: los puntos del piso que lee cada cámara, (x_c, y_p) en el marco del equipo. (0, 0) es el sensor del medio
+    del eje de carga de antes; (06-dic, noche) la cámara al costado lee lejos del eje y su medición depende del rumbo
+    (brazo de palanca): ekf.update_no_lineal. brazo_filtro: lo que el FILTRO cree del brazo (el control lo pone mal)."""
+
+    def __init__(self, real, mapa, rng, camaras=((0.0, 0.0),), brazo_filtro=None):
         self.real, self.mapa, self.rng = real, mapa, rng
+        self.camaras = [tuple(c) for c in camaras]
+        self.brazo = [tuple(c) for c in (brazo_filtro or camaras)]
         self.ant = None
         self.n_lat = self.n_bordes = self.n_sin_asociar = self.n_rechazos = 0
-        self.lect, self.evento = None, None
+        self.lect, self.evento, self.cam = None, None, None
+
+    def puntos_cree(self, pose):
+        return [punto(pose, c) for c in self.brazo]
 
     def paso(self, q, q_ant, ekf, lateral=True):
-        lect = self.real.lee(*q)
-        if lect is not None and lateral and not lect[2]:
-            l, dy, _ = lect
-            th_l = 0.0 if math.cos(q[2]) > 0 else math.pi
-            z = np.array([self.mapa.y[l] + dy + SIG_LAT * self.rng.standard_normal(),
-                          envolver(q[2] - th_l) + th_l + SIG_TH * self.rng.standard_normal()])
-            ok = ekf.update_lineal(z, [[0, 1, 0, 0, 0], [0, 0, 1, 0, 0]], np.diag([SIG_LAT, SIG_TH]) ** 2, angulo=(1,))
-            self.n_lat += 1
-            self.n_rechazos += not ok
-        ant, self.ant = self.ant, lect
-        self.lect, self.evento = lect, None
-        if lect is None or ant is None or lect[0] != ant[0] or lect[2] == ant[2]:
+        lect, cam = None, None
+        for i, c in enumerate(self.camaras):
+            p = punto(q, c)
+            lect = self.real.lee(p[0], p[1], q[2])
+            if lect is not None:
+                cam = i
+                break
+        x, y, th = ekf.x[0], ekf.x[1], ekf.x[2]
+        cs, sn = math.cos(th), math.sin(th)
+        if lect is not None:
+            xc, yp = self.brazo[cam]
+            p_real = punto(q, self.camaras[cam])
+            if lateral and not lect[2]:
+                l, dy, _ = lect
+                th_l = 0.0 if math.cos(q[2]) > 0 else math.pi
+                z = np.array([self.mapa.y[l] + dy + SIG_LAT * self.rng.standard_normal(),
+                              envolver(q[2] - th_l) + th_l + SIG_TH * self.rng.standard_normal()])
+                if xc == 0.0 and yp == 0.0:            # el sensor del eje: lineal, exactamente como antes
+                    ok = ekf.update_lineal(z, [[0, 1, 0, 0, 0], [0, 0, 1, 0, 0]], np.diag([SIG_LAT, SIG_TH]) ** 2,
+                                           angulo=(1,))
+                else:
+                    h = np.array([y + xc * sn + yp * cs, th])
+                    H = [[0, 1, xc * cs - yp * sn, 0, 0], [0, 0, 1, 0, 0]]
+                    ok = ekf.update_no_lineal(z, h, H, np.diag([SIG_LAT, SIG_TH]) ** 2, angulo=(1,))
+                self.n_lat += 1
+                self.n_rechazos += not ok
+        ant, self.ant = self.ant, (lect, cam)
+        self.lect, self.evento, self.cam = lect, None, cam
+        if lect is None or ant is None or ant[0] is None or ant[1] != cam or lect[0] != ant[0][0] or lect[2] == ant[0][2]:
             return
         # cruzó un borde de corte estando en su línea
         l = lect[0]
-        x_real = self.real.borde_entre(l, q_ant[0], q[0])
+        pa = punto(q_ant, self.camaras[cam])
+        x_real = self.real.borde_entre(l, pa[0], p_real[0])
         if x_real is None:
             return
-        avanza = q[0] - q_ant[0]
+        avanza = p_real[0] - pa[0]
         tipo = 'ini' if (avanza > 0) == lect[2] else 'fin'
         cand = self.mapa.bordes(l, tipo)
-        xe = ekf.x[0] - (q[0] - x_real)                  # dónde cree que estaba al cruzar
+        x, th = ekf.x[0], ekf.x[2]              # después de la lateral de este mismo paso (con brazo, la mueve)
+        cs, sn = math.cos(th), math.sin(th)
+        px_cree = x + xc * cs - yp * sn
+        xe = px_cree - (p_real[0] - x_real)              # dónde cree que estaba el punto al cruzar
         j = int(np.argmin(np.abs(cand - xe)))
         if abs(cand[j] - xe) > VENTANA_CORTE:
             self.n_sin_asociar += 1
             self.evento = ('sin_asociar', l, tipo, None, xe)
             return
-        z = cand[j] + (q[0] - x_real) + SIG_X * self.rng.standard_normal()
-        ok = ekf.update_lineal([z], [[1, 0, 0, 0, 0]], [[SIG_X ** 2]])
+        z = cand[j] + (p_real[0] - x_real) + SIG_X * self.rng.standard_normal()
+        if xc == 0.0 and yp == 0.0:
+            ok = ekf.update_lineal([z], [[1, 0, 0, 0, 0]], [[SIG_X ** 2]])
+        else:
+            ok = ekf.update_no_lineal([z], [px_cree], [[1, 0, -xc * sn - yp * cs, 0, 0]], [[SIG_X ** 2]])
         self.n_bordes += 1
         self.n_rechazos += not ok
         self.n_bordes_rechazados = getattr(self, 'n_bordes_rechazados', 0) + (not ok)
@@ -365,11 +407,12 @@ def plan_carril(D, lado='L', bahias=((2, 'a'), (5, 'b'), (9, 'a'), (12, 'b')), x
 
 # ── la corrida, con las llaves ────────────────────────────────────────────────────────────────────────────────
 class CorridaLinea(N.Corrida):
-    def __init__(self, D2, s_acum, odo, aruco, linea, semilla=0, real=None, mapa=None):
+    def __init__(self, D2, s_acum, odo, aruco, linea, semilla=0, real=None, mapa=None, camaras=((0.0, 0.0),),
+                 brazo_filtro=None):
         super().__init__(D2, odo, aruco, semilla)
         self.ejec.s = s_acum                    # la distancia de rueda exacta del plan (no la de v·dt)
         self.linea = linea
-        self.sensor = SensorLinea(real, mapa, self.rng) if linea else None
+        self.sensor = SensorLinea(real, mapa, self.rng, camaras, brazo_filtro) if linea else None
         if linea:
             self.est.ekf.update_lineal  # noqa: B018 (existe)
 

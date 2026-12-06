@@ -320,7 +320,9 @@ class Ejecutor:
 
 # ── margen contra los racks (la regla del Mundo v2/v3, como sim/exportar.holguras) ───────────────────────────
 class Margen:
-    def __init__(self, D, rec=0.06):
+    def __init__(self, D, rec=0.06, extra=None):
+        """extra (06-dic, noche): puntos (x, y) del marco del equipo que se suman al CHASIS, como el soporte de la cámara
+        de línea al costado (turno_carril.py)."""
         G, EQ = D['geo'], D['equipo']
         self.G, self.rec = G, rec
         self.HALF = G['PASILLO'] / 2
@@ -338,6 +340,9 @@ class Margen:
                     p = np.array(q)
                 pts.append(p)
                 fr.append(np.full(len(p), k > 0))
+            if extra is not None and len(extra):
+                pts.append(np.asarray(extra, float))
+                fr.append(np.zeros(len(extra), bool))
             self.puntos[nombre], self.frente[nombre] = np.vstack(pts), np.concatenate(fr)
 
     def __call__(self, pose, cargado, etapa):

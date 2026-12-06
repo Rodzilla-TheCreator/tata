@@ -171,6 +171,15 @@ class EKF:
         self.P = I_KH @ self.P @ I_KH.T + K @ R @ K.T
         return True
 
+    def update_no_lineal(self, z, h, H, R, angulo=None):
+        """06-dic (noche) · la misma compuerta y la misma forma de Joseph que update_lineal, pero con la medición
+        linealizada (EKF de verdad): z medido, h = h(x̂) predicho, H = ∂h/∂x en x̂. Es update_lineal con
+        z' = z − h + H·x̂ (así la innovación queda z − h). La usa la cámara de línea al costado (sim-gazebo/linea.py):
+        el punto que lee está a un brazo de palanca del eje de carga, y su desvío lateral depende del rumbo."""
+        H = np.atleast_2d(np.asarray(H, float))
+        z = np.atleast_1d(np.asarray(z, float)) - np.atleast_1d(np.asarray(h, float)) + H @ self.x
+        return self.update_lineal(z, H, R, angulo)
+
 
 CHI2_99 = {1: 6.635, 2: 9.210, 3: CHI2_3_99}
 

@@ -45,6 +45,37 @@ SLOT_CARGA = 39.605 - X0                     # donde toma en la zona de carga
 SLOT_VUELTA = BAHIAS[6]['x0'] + (BAHIAS[6]['x1'] - BAHIAS[6]['x0']) / 2    # el medio de R7 (19.18 en el turno)
 DS_CAMBIO = 30.0
 V_TRANSITO, V_APROX, V_GIRO, V_CORTO = 1.0, 0.3, 0.3, 0.1
+# 06-dic, noche (ENCARGO_CAMARA_LINEA.md): la cámara de línea no puede ir en el medio del eje de carga. Va al COSTADO
+# del capó, en (x_c, ±y_c) del marco del equipo, y lee el piso en (x_c, ±y_p). Layouts:
+#   'eje'  el sensor de antes (0, 0) y las líneas del carril (YCAR): la referencia
+#   'A'    dos cámaras (izquierda y derecha) y UNA línea por carril, del lado del rack: y = YCAR ± y_p
+#   'B'    una cámara (izquierda) y DOS líneas por carril: YCAR + y_p (yendo a +x) y YCAR − y_p (yendo a −x)
+#   'C'    dos cámaras y UNA línea por carril, del lado del CENTRO: y = YCAR ∓ y_p (≈ ∓0.33). No estaba en el encargo:
+#          salió de los cortes. La del lado del rack (A) pierde el 83–85 % de la cinta, porque los giros a TODAS las
+#          bahías barren esa franja; la del centro, lo mismo que la del eje (~60 %)
+CAMARA_X, CAMARA_YP = -1.0, 0.68
+
+
+def soporte(xc, yc, lado=0.06):
+    """El borde de la caja de 6 × 6 cm del soporte de la cámara (supuesto), centrada en (x_c, y_c), cada 1 cm."""
+    u = np.linspace(-lado / 2, lado / 2, 7)
+    return np.vstack([np.c_[xc + u, np.full(7, yc - lado / 2)], np.c_[xc + u, np.full(7, yc + lado / 2)],
+                      np.c_[np.full(7, xc - lado / 2), yc + u], np.c_[np.full(7, xc + lado / 2), yc + u]])
+
+
+def layout(nombre='eje', xc=CAMARA_X, yp=CAMARA_YP):
+    if nombre == 'eje':
+        return dict(ys=dict(YCAR), cams=[(0.0, 0.0)], falla='R')
+    if nombre == 'A':
+        return dict(ys={'L': YCAR['L'] + yp, 'R': YCAR['R'] - yp}, cams=[(xc, yp), (xc, -yp)], falla='R')
+    if nombre == 'C':
+        return dict(ys={'L': YCAR['L'] - yp, 'R': YCAR['R'] + yp}, cams=[(xc, yp), (xc, -yp)], falla='R')
+    if nombre == 'B':
+        return dict(ys={'L+': YCAR['L'] + yp, 'L-': YCAR['L'] - yp, 'R+': YCAR['R'] + yp, 'R-': YCAR['R'] - yp},
+                    cams=[(xc, yp)], falla='R-')         # carril R hacia −x: la cámara izquierda lee −y_p
+    raise ValueError(nombre)
+
+
 TRAMO_MIN = 0.10            # dos cortes a menos de esto se unen. (Con 1 cm, como linea.html, quedó una tira de 11 mm entre
                             # dos cortes que el sensor salta a 1 m/s y 50 Hz: el supervisor la esperaba y paraba sin falla)
 
@@ -96,8 +127,9 @@ def maniobras():
     return man
 
 
-def cortes_de(man):
-    cortes = {'L': [], 'R': []}
+def cortes_de(man, ys=None):
+    ys = ys or YCAR
+    cortes = {l: [] for l in ys}
     for _, poses in man:
         P = np.array(poses)
         for _, wx_, wy_, ancho in RUEDAS:
@@ -105,10 +137,10 @@ def cortes_de(man):
             wx = P[:, 0] + wx_ * c - wy_ * s
             wy = P[:, 1] + wx_ * s + wy_ * c
             rad = ancho / 2 + CINTA / 2 + MARGEN
-            for l in 'LR':
-                m = np.abs(wy - YCAR[l]) < rad
+            for l in ys:
+                m = np.abs(wy - ys[l]) < rad
                 cortes[l] += [[x - rad, x + rad] for x in wx[m]]
-    for l in 'LR':
+    for l in ys:
         v, u = sorted(cortes[l]), []
         for c in v:
             if u and c[0] <= u[-1][1] + TRAMO_MIN:      # una tira de cinta de menos de 10 cm no se pega ni se ve
@@ -122,9 +154,10 @@ def cortes_de(man):
 TRAMO = (-X0 + 0.05, LARGO + FONDO - 0.05)                      # del principio (pared) al fondo, marco linea.html
 
 
-def resumen(cortes, nombre):
+def resumen(cortes, nombre, ys=None):
     largo = TRAMO[1] - TRAMO[0]
-    for l in 'LR':
+    out = {}
+    for l in (ys or YCAR):
         cs = [c for c in cortes[l] if c[1] > TRAMO[0] and c[0] < TRAMO[1]]
         perd = sum(min(b, TRAMO[1]) - max(a, TRAMO[0]) for a, b in cs)
         trozos = []
@@ -135,15 +168,19 @@ def resumen(cortes, nombre):
             x = max(x, b)
         if TRAMO[1] > x:
             trozos.append(TRAMO[1] - x)
-        print(f"  {nombre}: línea {l}: {len(cs)} cortes · se pierde el {100 * perd / largo:.0f} % de {largo:.1f} m · "
-              f"tramos de cinta: mediana {100 * np.median(trozos):.0f} cm, {sum(t < 0.15 for t in trozos)} de < 15 cm")
+        print(f"  {nombre}: línea {l} (y {(ys or YCAR)[l]:+.3f}): {len(cs)} cortes · se pierde el {100 * perd / largo:.0f} % "
+              f"de {largo:.1f} m · tramos de cinta: mediana {100 * np.median(trozos):.0f} cm, "
+              f"{sum(t < 0.15 for t in trozos)} de < 15 cm")
+        out[l] = dict(cortes=len(cs), perdida=perd / largo, mediana=float(np.median(trozos)))
+    return out
 
 
-def escribir(cortes, ruta, regla):
+def escribir(cortes, ruta, regla, ys=None):
+    ys = ys or YCAR
     out = dict(generado=f'sim-gazebo/turno_carril.py (06-dic-2026): {regla}', marco='sim/sim_datos.json (x = x_linea + X0)',
                X0=X0, cinta=CINTA, margen=MARGEN, x_desde=TRAMO[0] + X0, x_hasta=TRAMO[1] + X0,
-               lineas={l: dict(y=round(YCAR[l], 4), cortes=[[round(a + X0, 4), round(b + X0, 4)] for a, b in cortes[l]])
-                       for l in 'LR'})
+               lineas={l: dict(y=round(ys[l], 4), cortes=[[round(a + X0, 4), round(b + X0, 4)] for a, b in cortes[l]])
+                       for l in ys})
     with open(ruta, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, indent=1)
 
@@ -290,13 +327,19 @@ def plan_turno(D):
     return D2, s, P
 
 
-def cortes_turno():
-    return cortes_de(maniobras())
+_MAN = []
+
+
+def cortes_turno(ys=None):
+    if not _MAN:
+        _MAN.append(maniobras())
+    return cortes_de(_MAN[0], ys)
 
 
 # ── el turno por carril, con las llaves, el supervisor y fallas ───────────────────────────────────────────────
 def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=False, falla=None, real_dx=0.0,
-                 real_dy=0.0, hasta=None, t_falla=200.0, icp=True):
+                 real_dy=0.0, hasta=None, t_falla=200.0, icp=True, lay='eje', xc=CAMARA_X, yp=CAMARA_YP,
+                 brazo_mal=False):
     """falla: None · 'patina' o 'patina:1.10' (a los t_falla s de plan, en tránsito, el equipo se corre 40 cm, o lo que
     diga, sin que la rueda lo mida) · 'cinta_rota' (la cinta de verdad tiene un hueco de 25 cm, en x 3.75–4.00, que el mapa no tiene) ·
     'cinta_tapada' (el primer corte de la línea R pasado x = 15 se volvió a tapar con cinta)."""
@@ -304,19 +347,28 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
     import supervisor as SV
     D = N.cargar()
     D2, s_acum, P = plan_turno(D)
-    cortes = cortes_turno()
-    mapa = LN.Linea(cortes, X0)
-    real = LN.Linea(cortes, X0, dx=real_dx, dy=real_dy)
+    L_ = layout(lay, xc, yp)
+    ys = L_['ys']
+    cortes = cortes_turno(ys)
+    mapa = LN.Linea(cortes, X0, ys=ys)
+    real = LN.Linea(cortes, X0, dx=real_dx, dy=real_dy, ys=ys)
     if falla in ('cinta_rota', 'cinta_tapada'):
-        cr = {l: [list(c) for c in cortes[l]] for l in 'LR'}
+        lf = L_['falla']                         # la línea que se lee en el carril R yendo a −x (el principio del turno)
+        cr = {l: [list(c) for c in cortes[l]] for l in ys}
         if falla == 'cinta_rota':                # un hueco nuevo de 25 cm en el medio del tramo de cinta más largo de
-            cr['R'].append([3.745 - X0, 3.995 - X0])     # la línea R entre la descarga y R7 (3.49–4.25 del turno)
-            cr['R'].sort()
-        else:                                    # el primer corte de la línea R pasado x = 15 del turno, tapado
-            k = next(i for i, c in enumerate(cr['R']) if c[0] > 15.0 - X0)
-            cr['R'].pop(k)
-        real = LN.Linea(cr, X0, dx=real_dx, dy=real_dy)
-    c = LN.CorridaLinea(D2, s_acum, odo, aruco, linea, semilla, real, mapa)
+            v = sorted(cr[lf])                   # esa línea entre la descarga y R7 (x 2–19 del turno). (En 'eje': 3.49–4.25)
+            tr = [(v[i][1], v[i + 1][0]) for i in range(len(v) - 1) if 2.0 - X0 < v[i][1] < 19.0 - X0]
+            a, b = max(tr, key=lambda t: t[1] - t[0])
+            cr[lf].append([(a + b) / 2 - 0.125, (a + b) / 2 + 0.125])
+            cr[lf].sort()
+        else:                                    # el primer corte de esa línea pasado x = 15 del turno, tapado
+            k = next(i for i, c in enumerate(cr[lf]) if c[0] > 15.0 - X0)
+            cr[lf].pop(k)
+        real = LN.Linea(cr, X0, dx=real_dx, dy=real_dy, ys=ys)
+    brazo = [(-x_, y_) for x_, y_ in L_['cams']] if brazo_mal else None
+    c = LN.CorridaLinea(D2, s_acum, odo, aruco, linea, semilla, real, mapa, L_['cams'], brazo)
+    if linea and lay != 'eje':                   # el soporte de cada cámara (6 × 6 cm, supuesto) se suma a la silueta
+        c.margen = N.Margen(D2, extra=np.vstack([soporte(*cam) for cam in L_['cams']]))
     if lidar:
         c.est.lidar = icp                         # icp=False: el L2 solo cuenta postes (no localiza)
         S_mapa = LD.segmentos(LD.rectangulos())
@@ -394,9 +446,9 @@ def _uno(args):
     return nombre, kw.get('semilla', 0), correr_turno(**kw)
 
 
-def tabla(casos, semillas=(0, 1, 2)):
+def tabla(casos, semillas=(0, 1, 2), extra=None):
     from multiprocessing import Pool
-    trabajos = [(n, dict(kw, semilla=s)) for n, kw in casos for s in semillas]
+    trabajos = [(n, dict(dict(extra or {}, **kw), semilla=s)) for n, kw in casos for s in semillas]
     with Pool(min(len(trabajos), max(1, os.cpu_count() - 2))) as pool:
         res = pool.map(_uno, trabajos)
     filas = []
@@ -433,14 +485,22 @@ def tabla(casos, semillas=(0, 1, 2)):
 
 
 if __name__ == '__main__':
-    if '--cortes' in sys.argv:
+    LAY = sys.argv[sys.argv.index('--lay') + 1] if '--lay' in sys.argv else 'eje'
+    if '--layouts' in sys.argv:
+        for lay in ('eje', 'A', 'B', 'C'):
+            for yp in ((CAMARA_YP, 0.70) if lay != 'eje' else (0.0,)):
+                L_ = layout(lay, yp=yp)
+                resumen(cortes_turno(L_['ys']), f'{lay} y_p {yp:.2f}', L_['ys'])
+    elif '--cortes' in sys.argv:
         c_html = LN.calcular_cortes()
         resumen(c_html, 'regla de linea.html (θ = 0, dos zonas)')
-        escribir(c_html, SALIDA_HTML, 'la regla de sim/linea.html (solo θ = 0)')
-        c = cortes_turno()
-        resumen(c, 'turno (los dos sentidos, VUELTA, zona del hueco)')
-        escribir(c, SALIDA, 'las maniobras del turno por carril, en los dos sentidos')
-        print('→', SALIDA, 'y', SALIDA_HTML)
+        # (mundo/linea_html.json lo escribe linea.py: uno solo escribe cada archivo)
+        L_ = layout(LAY)
+        c = cortes_turno(L_['ys'])
+        resumen(c, f'turno, layout {LAY} (los dos sentidos, VUELTA, zona del hueco)', L_['ys'])
+        escribir(c, SALIDA, f'las maniobras del turno por carril, en los dos sentidos; layout {LAY} '
+                            f'(cámaras {L_["cams"]})', L_['ys'])
+        print('→', SALIDA)
     elif '--prueba' in sys.argv:
         print('el turno por carril (3 semillas): las llaves', flush=True)
         tabla([('solo odometría', dict(odo=True, linea=False)),
@@ -450,7 +510,9 @@ if __name__ == '__main__':
                ('odometría + línea + LiDAR', dict(odo=True, linea=True, lidar=True)),
                ('odometría + línea + LiDAR + ArUco', dict(odo=True, aruco=True, linea=True, lidar=True)),
                ('CONTROL línea 5 cm de lado (odo + línea)', dict(odo=True, linea=True, real_dy=0.05)),
-               ('CONTROL cortes 5 cm a lo largo (odo + línea)', dict(odo=True, linea=True, real_dx=0.05))])
+               ('CONTROL cortes 5 cm a lo largo (odo + línea)', dict(odo=True, linea=True, real_dx=0.05))]
+              + ([('CONTROL brazo de palanca al revés (odo + línea)', dict(odo=True, linea=True, brazo_mal=True))]
+                 if LAY != 'eje' else []), extra=dict(lay=LAY))
     elif '--perdido' in sys.argv:
         print('PERDIDO: sin falla (no tiene que saltar) y con fallas (tiene que parar)', flush=True)
         tabla([('sin falla, odo + línea + supervisor', dict(linea=True, sup=True)),
@@ -466,7 +528,8 @@ if __name__ == '__main__':
                ('PATINA 2.47 m (un poste), odo + LiDAR + supervisor', dict(linea=False, lidar=True, sup=True,
                                                                            falla='patina:2.47')),
                ('CINTA ROTA, odo + línea + supervisor', dict(linea=True, sup=True, falla='cinta_rota')),
-               ('CINTA TAPADA, odo + línea + supervisor', dict(linea=True, sup=True, falla='cinta_tapada'))])
+               ('CINTA TAPADA, odo + línea + supervisor', dict(linea=True, sup=True, falla='cinta_tapada'))],
+              extra=dict(lay=LAY))
     elif '--plan' in sys.argv:
         D2, s, P = plan_turno(N.cargar())
         print(' · '.join(P.eventos))

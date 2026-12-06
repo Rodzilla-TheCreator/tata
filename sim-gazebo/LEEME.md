@@ -120,6 +120,14 @@ no cuadra.
 `correr.py --lidar` trae la llave LIDAR y el L2 en vivo, probado con el L2 geométrico. Con la nube de Gazebo falta
 correrlo: el driver NVIDIA quedó desparejo y hay que reiniciar. Detalle: `resultados_superspeed.md`.
 
+### 06-dic, noche · la cámara de línea al costado (ENCARGO_CAMARA_LINEA.md, paso 1)
+
+El sensor del medio del eje de carga no se puede montar. **La cámara va al costado del capó (x_c −1.0, ±0.68), dos,
+una por lado, y lee una línea por carril del lado del CENTRO (y ∓0.331)**; la del lado del rack pierde el 85 % de la
+cinta en los giros. Turno: **0 de 24 fuera, uñas máx 1.0 cm** (antes 0.7), 57–60 % de cinta perdida. Queda abierto un
+arranque frágil (2 de 30 corridas; el supervisor para). `mundo/linea.json` ya tiene esas líneas. Detalle:
+`resultados_superspeed.md`, G paso 1.
+
 ## Instalar y correr
 
 En **superspeed** (Ubuntu 22.04) o en un Ubuntu 24.04:
