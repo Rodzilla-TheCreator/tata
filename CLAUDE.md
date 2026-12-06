@@ -81,6 +81,12 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   `herramientas/rig/pedal_n` en el ESP, las 9 pruebas con la DROK a 12–13.8 V, anotar en `campo/2026-12-04/resultados.md`
   y **volver a cargar `teleop_wasd`** al terminar.
 
+- **F · Gazebo con la línea y el LiDAR L2 (06-dic, en SUPERSPEED, sin equipo).** Para un Claude Code **local en
+  superspeed** que trabaja solo mientras maje no está. Seguí **`sim-gazebo/ENCARGO_LINEA_L2.md`**: (0) Gazebo instalado y
+  las tres pruebas (cierra la A); (1) la línea de carril con cortes y su sensor en `nucleo.py` + EKF, llave `LINEA`;
+  (2) la línea visible en Gazebo; (3) el L2 como `gpu_lidar`, contar postes y emparejar contra el mapa, llave `LIDAR`.
+  Resultados en `sim-gazebo/resultados_superspeed.md`; commit + push a `main` al cerrar cada paso.
+
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:
