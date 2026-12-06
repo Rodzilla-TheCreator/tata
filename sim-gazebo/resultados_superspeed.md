@@ -8,6 +8,43 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > `correr.py --lidar` con la nube de Gazebo ni `lidar.py --prueba-gazebo`. Los demás pasos van sin render.
 
 
+## G · Paso 3 · El ejecutor frena antes (06-dic-2026, noche)
+
+`nucleo.Ejecutor.FRENA = True`; con `False` se reproduce lo de antes. **El rumbo de ~2° al llegar era del ejecutor.**
+Terminaba el giro a 0.3 m/s y decidía «llegué» en marcha. Con TAU_V de 0.3 s (supuesto), la rueda seguía rodando ~9 cm
+y eso daba ~3° más de giro. Ahora hace dos cosas: frena al final de cada bloque con marcha (manda a lo sumo lo que le
+falta / TAU) y en el arrime descuenta la inercia (v·TAU). Solo da por llegado con el equipo parado.
+
+| | Decía (FRENA=False) | Es (FRENA=True) |
+|---|---|---|
+| `nucleo.py --prueba`, odo + ArUco: rumbo al llegar máx | 2.15° | **0.37°** |
+| ídem: instantes en choque / uñas máx | 174 / 0.6 cm | **4** / 0.6 cm |
+| roce de la salida de la descarga (DESGIRA, x 1.9) | −4.6 cm | **+0.6 cm**: era la inercia, no el plan (el plan da ≥ 1.1 cm en todo el turno) |
+| `turno_carril` C, odo + línea, 6 semillas: rumbo máx | 1.46° | **0.33°** |
+| ídem: margen mín / uñas máx | −0.4 / 1.6 cm | **+1.0** / 1.6 cm |
+| tiempo del turno (nucleo, odo + ArUco) | 840 s | 884 s (+5 %) |
+
+- En `nucleo.py` todavía queda un roce de −0.2/−0.4 cm en un GIRO cerca de x 8.7. El plan ahí tiene 2.0 cm de holgura,
+  así que es del seguimiento. Lo dejo abierto.
+- Los controles siguen fallando como deben: en `linea.py`, cortes corridos 5 cm → 12/12 fuera; en `turno_carril`,
+  cortes corridos → 17–20/24 fuera, y el brazo al revés → 24/24 fuera.
+- **TAU_V de 0.3 s es supuesto: hay que medirlo en el equipo** (escalón de marcha con el log del `0x188`).
+- `lidar.py --prueba` con FRENA: no alcancé a correrlo, queda pendiente.
+
+## G · Paso 5 (en curso) · L2 con un mapa que no es el mundo
+
+Hay código en `lidar.py`: `mundo_imperfecto` (postes con σ 1 cm, hasta ±2 cm; caras ±1 cm; 20 % de los IBC quitados o
+agregados; uno corrido 10 cm), `personas` (una camina, otra parada junto a un poste), `r_min_banda` (altura y reparto
+vertical) y `prueba_imperfecto()`. Solo se corrió **una prueba corta (60 s de plan, 1 semilla)**, así que no son
+resultados:
+
+- el mundo ≠ mapa con personas da cree vs real ≤ 1.6 cm, sin PERDIDO;
+- el control con 5 cm corridos sí aparta (5 cm);
+- **con el L2 montado «derecho» (−6°/+90°) no ve la banda de 0.5–1.5 m antes de 8.9 m**: 404/853 ICP sin resultado y
+  PERDIDO a los 6 s. Montado así habría que usar una banda por encima del L2, que no está modelada.
+
+Falta el turno completo con 3 semillas.
+
 ## G · Paso 2 · La marca después del giro (06-dic-2026, noche)
 
 `turno_carril.marcas()`, `correr_turno(marca=True, marca_dx=…)`.

@@ -100,9 +100,17 @@ def _rect_local(pose, r):
 
 
 # ── el L2 geométrico ──────────────────────────────────────────────────────────────────────────────────────────
-def escanear(pose, segs, rng, cargado=False, n=N_RAYOS):
+def r_min_banda(altura=ALTURA_L2, v_fov=V_FOV, banda=Z_BANDA):
+    """(06-dic, noche) Desde qué distancia el L2 ve la banda de alturas: el rayo más bajo (v_fov[0]) toca el borde de
+    arriba de la banda a esa distancia; más cerca, la cara se ve solo por encima de la banda."""
+    if v_fov[0] >= 0:
+        return math.inf
+    return max(0.0, altura - banda[1]) / math.tan(math.radians(-v_fov[0]))
+
+
+def escanear(pose, segs, rng, cargado=False, n=N_RAYOS, r_min=0.0):
     """Rayos desde el L2 contra los segmentos del mundo (y lo que tapa el equipo). Devuelve los puntos en el marco
-    del L2 (x hacia las uñas), con ruido de rango."""
+    del L2 (x hacia las uñas), con ruido de rango. r_min: más cerca no ve la banda (r_min_banda)."""
     c, s = math.cos(pose[2]), math.sin(pose[2])
     ox, oy = pose[0] + MONTAJE_X * c, pose[1] + MONTAJE_X * s
     tapan = [_rect_local(pose, TORRE)] + ([_rect_local(pose, CUBO)] if cargado else [])
@@ -121,7 +129,7 @@ def escanear(pose, segs, rng, cargado=False, n=N_RAYOS):
     t = np.where(ok, t, np.inf)
     j = np.argmin(t, axis=1)
     r = t[np.arange(n), j]
-    vale = np.isfinite(r) & (r <= ALCANCE) & ~propio[j]
+    vale = np.isfinite(r) & (r <= ALCANCE) & (r >= r_min) & ~propio[j]
     r = r[vale] + RUIDO * rng.standard_normal(vale.sum())
     a = ang[vale] - pose[2]
     return np.c_[r * np.cos(a), r * np.sin(a)]
@@ -232,9 +240,56 @@ class Contador:
 
 
 # ── el turno con la llave LIDAR ───────────────────────────────────────────────────────────────────────────────
-def correr(D, odo, aruco, lidar, semillas=(0, 1, 2), hasta=None, real_dx=0.0, crudo=False):
+# ── el mundo que no es el mapa (G paso 5) ─────────────────────────────────────────────────────────────────────
+def mundo_imperfecto(rects, rng):
+    """El almacén de verdad no es el SDF: postes corridos al azar (σ 1 cm, hasta ±2 cm a lo largo; ±1 cm la cara),
+    un 20 % de los IBC del relleno sacados, otro 20 % agregados en lugares vacíos, y uno corrido 10 cm."""
+    ibc = [r for r in rects if abs(r[2] - 1.0) < 0.01 and abs(r[3] - 1.2) < 0.01]
+    out = []
+    for r in rects:
+        if r in ibc:
+            continue
+        if r[2] < 0.2 and r[3] < 0.2:                                 # un poste
+            dx = float(np.clip(0.01 * rng.standard_normal(), -0.02, 0.02))
+            dy = float(np.clip(0.005 * rng.standard_normal(), -0.01, 0.01))
+            out.append((r[0] + dx, r[1] + dy) + tuple(r[2:]))
+        else:
+            out.append(r)
+    n = len(ibc)
+    quitar = set(rng.permutation(n)[:round(0.2 * n)].tolist())
+    quedan = [ibc[i] for i in range(n) if i not in quitar]
+    k = int(rng.integers(len(quedan)))
+    quedan[k] = (quedan[k][0] + 0.10,) + tuple(quedan[k][1:])         # uno corrido 10 cm
+    ocupados = {(round(r[0], 1), round(r[1], 1)) for r in ibc}
+    nuevos = []
+    for _ in range(200):
+        if len(nuevos) >= round(0.2 * n):
+            break
+        b = ibc[int(rng.integers(n))]
+        x = b[0] + 2.47 * int(rng.choice([-2, -1, 1, 2]))
+        if (round(x, 1), round(b[1], 1)) not in ocupados and 0.5 < x < 40.5:
+            ocupados.add((round(x, 1), round(b[1], 1)))
+            nuevos.append((x,) + tuple(b[1:]))
+    return out + quedan + nuevos
+
+
+def personas(t, q, postes_x, cara_y=1.5):
+    """Dos personas (cilindro de 0.4 m, como un cuadrado): una parada al lado de un poste del lado L (x ~15), y otra
+    caminando a 0.8 m/s de punta a punta del pasillo por el carril de enfrente del equipo (y ∓1.0)."""
+    px = min(postes_x, key=lambda x: abs(x - 15.0)) + 0.35
+    lado = -1.0 if q[1] > 0 else 1.0
+    L = 35.0
+    u = (0.8 * t) % (2 * L)
+    xw = 3.0 + (u if u < L else 2 * L - u)
+    return [(px, cara_y - 0.25, 0.4, 0.4, 0.0), (xw, lado * 1.0, 0.4, 0.4, 0.0)]
+
+
+def correr(D, odo, aruco, lidar, semillas=(0, 1, 2), hasta=None, real_dx=0.0, crudo=False, imperfecto=False,
+           con_personas=False, r_min=0.0):
     rects = rectangulos()
     S_mapa, S_real = segmentos(rects), segmentos(rects, dx=real_dx)
+    import supervisor as SV
+    perdidos, rechazos = [], []
     plan0 = N.Plan(D)
     hasta = hasta or plan0.T_FIN
     lleg, e_est, m_min, choque = [], 0.0, 9.0, 0
@@ -243,8 +298,11 @@ def correr(D, odo, aruco, lidar, semillas=(0, 1, 2), hasta=None, real_dx=0.0, cr
         c = N.Corrida(D, odo, aruco, sem)
         c.est.lidar = lidar                            # con el LiDAR solo, el ejecutor también usa lo que cree
         rng_l = np.random.default_rng(1000 + sem)       # el L2 con su propio azar: lo demás sale igual que nucleo.py
+        if imperfecto:
+            S_real = segmentos(mundo_imperfecto(rects, np.random.default_rng(2000 + sem)), dx=real_dx)
         q = c.planta.q
         cont = Contador(D['geo']['postes'], q[0] + MONTAJE_X * math.cos(q[2]))
+        sup = SV.Supervisor(None, D['geo']['postes'], MONTAJE_X, vigila=(5,))
         k, ant, seguidos = 0, None, 0
         while c.ejec.S_t() < hasta and not c.ejec.fin and c.t < 3 * hasta:
             r = c.paso()
@@ -254,8 +312,12 @@ def correr(D, odo, aruco, lidar, semillas=(0, 1, 2), hasta=None, real_dx=0.0, cr
                     c.est.marca(z, R)
             if k % (50 // HZ_LIDAR) == 0:
                 q = c.planta.q
-                scan = escanear(q, S_real, rng_l, cargado=r['c'])
+                S_ahora = S_real if not con_personas else np.vstack(
+                    [S_real, segmentos(personas(c.t, q, D['geo']['postes']))])
+                scan = escanear(q, S_ahora, rng_l, cargado=r['c'], r_min=r_min)
                 cont.paso(scan, c.est.pose[2] if c.est.activo else q[2])
+                if c.est.activo:
+                    sup.conteo(c.t, cont, c.est.pose)
                 cont_n += 1
                 seguidos = seguidos + 1 if cont.n != cont.verdad(q[0] + MONTAJE_X * math.cos(q[2])) else 0
                 cont_mal += seguidos > 2                    # (en el cruce mismo puede ir un escaneo atrasado)
@@ -279,8 +341,12 @@ def correr(D, odo, aruco, lidar, semillas=(0, 1, 2), hasta=None, real_dx=0.0, cr
             if r['etapa'] == 'EXTIENDE' and ant != 'EXTIENDE':
                 lleg.append(c.llegada(r) + (math.degrees(envolver(e[2] - q[2])),))
             ant = r['etapa']
+        perdidos.append(sup.t if sup.perdido else None)
+        rech = getattr(c.est.ekf, 'rechazadas', 0)
+        rechazos.append(rech)
     cr = dict(lleg=lleg, e_est=e_est, m_min=m_min, choque=choque, e_giro=e_giro, e_resto=e_resto, alias=alias,
-              n_icp=n_icp, falla_icp=falla_icp, cont_mal=cont_mal, cont_n=cont_n)
+              n_icp=n_icp, falla_icp=falla_icp, cont_mal=cont_mal, cont_n=cont_n, perdidos=perdidos,
+              rechazos=sum(rechazos))
     return cr if crudo else resumir([cr])
 
 
@@ -294,7 +360,8 @@ def resumir(crs):
                 cree_max=100 * max(c['e_est'] for c in crs), giro_p95=100 * np.percentile(e_giro, 95),
                 resto_p95=100 * np.percentile(e_resto, 95), margen_min=100 * min(c['m_min'] for c in crs),
                 choque=tot('choque'), alias=tot('alias'), n_icp=tot('n_icp'), falla_icp=tot('falla_icp'),
-                cont_mal=tot('cont_mal'), cont_n=tot('cont_n'))
+                cont_mal=tot('cont_mal'), cont_n=tot('cont_n'),
+                perdidos=sum((c.get('perdidos', []) for c in crs), []), rechazos=tot('rechazos') if 'rechazos' in crs[0] else 0)
 
 
 def _uno(args):
@@ -305,6 +372,42 @@ def _uno(args):
 CASOS = [('odometría + ArUco', True, True, False, 0.0), ('odometría + LiDAR', True, False, True, 0.0),
          ('odometría + LiDAR + ArUco', True, True, True, 0.0), ('solo LiDAR', False, False, True, 0.0),
          ('CONTROL mundo 5 cm corrido a lo largo (odo + LiDAR)', True, False, True, 0.05)]
+
+
+def _uno_imp(args):
+    nombre, kw, sem = args
+    return nombre, sem, correr(N.cargar(), True, False, True, (sem,), kw.pop('hasta', None), kw.pop('dx', 0.0),
+                               crudo=True, **kw)
+
+
+def prueba_imperfecto(semillas=(0, 1, 2), hasta=None):
+    """G paso 5: odometría + LiDAR con un mundo que no es el mapa. La altura y el reparto vertical entran como el
+    alcance mínimo de la banda (r_min_banda)."""
+    from multiprocessing import Pool
+    global ALTURA_L2
+    casos = []
+    for nombre, imp, pers, alt, fov, dx in (
+            ('CONTROL mundo = mapa, L2 a 2.30, ±48° (lo de hoy)', False, False, 2.30, (-48, 48), 0.0),
+            ('mundo = mapa, L2 a 2.44, ±48°', False, False, 2.44, (-48, 48), 0.0),
+            ('postes/caras/IBC ≠ mapa, 2.44, ±48°', True, False, 2.44, (-48, 48), 0.0),
+            ('≠ mapa + 2 personas, 2.44, ±48°', True, True, 2.44, (-48, 48), 0.0),
+            ('≠ mapa + personas, 2.44, invertido (−90°/+6°)', True, True, 2.44, (-90, 6), 0.0),
+            ('≠ mapa + personas, 2.44, derecho (−6°/+90°)', True, True, 2.44, (-6, 90), 0.0),
+            ('CONTROL ≠ mapa + personas, mundo 5 cm corrido', True, True, 2.44, (-48, 48), 0.05)):
+        rm = r_min_banda(alt, fov)
+        casos.append((f"{nombre} [r_min {rm:.2f} m]", dict(imperfecto=imp, con_personas=pers, r_min=rm, dx=dx,
+                                                            hasta=hasta)))
+    trabajos = [(n, dict(kw), s) for n, kw in casos for s in semillas]
+    with Pool(min(len(trabajos), max(1, os.cpu_count() - 2))) as pool:
+        crudos = pool.map(_uno_imp, trabajos)
+    for nombre, _ in casos:
+        f = resumir([cr for n, _, cr in crudos if n == nombre])
+        print(f"  {nombre:62s} fuera de ±4.5 {f['fuera']}/{f['n']} · uñas máx {f['lat_max']:5.1f} cm · cree vs real máx "
+              f"{f['cree_max']:6.1f} cm (p95 giro {f['giro_p95']:.1f}, resto {f['resto_p95']:.1f}) · ICP sin resultado "
+              f"{f['falla_icp']}/{f['n_icp']} · rechazados por el EKF {f['rechazos']} · alias {f['alias']} · conteo "
+              f"errado {f['cont_mal']} · PERDIDO {sum(p is not None for p in f['perdidos'])}/{len(f['perdidos'])}"
+              f"{'' if not any(f['perdidos']) else ' (a los ' + ', '.join(f'{p:.0f}' for p in f['perdidos'] if p) + ' s)'}",
+              flush=True)
 
 
 def prueba(hasta=None, semillas=(0, 1, 2), casos=CASOS):

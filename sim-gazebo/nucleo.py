@@ -171,6 +171,14 @@ class Ejecutor:
     V_ARRIME_MAX = 0.30
     TOL_LON, TOL_TH = 0.01, math.radians(0.3)
     T_ARRIME = 8.0                # s como mucho arrimándose
+    # 06-dic, noche (ENCARGO_CAMARA_LINEA.md, paso 3): el rumbo de ~2° al llegar era de acá. Al terminar el giro a
+    # 0.3 m/s decidía «llegué» y la marcha (TAU_V 0.3 s) seguía ~9 cm de rueda: ~3° más de giro. Ahora (FRENA=True):
+    #   · frena antes: al final de cada bloque con marcha no manda más que lo que le falta / TAU (llega a ~2 cm/s)
+    #   · en el arrime decide con lo que va a rodar por la inercia (v·TAU) y solo da por llegado con el equipo parado
+    # TAU es el de la marcha (supuesto 0.3 s: medirlo en el equipo). FRENA=False reproduce lo de antes.
+    FRENA = True
+    TAU = TAU_V
+    V_FIN = 0.02
 
     def __init__(self, plan):
         self.p = plan
@@ -203,6 +211,14 @@ class Ejecutor:
                     dth = envolver(S[i + 1][3] - S[i][3])
                     sg = 1.0 if S[i][5] > 0 else -1.0
                     self.d_ff[i] = math.asin(max(-1.0, min(1.0, -dth * WB / (sg * ds))))
+        # la fila donde termina el bloque con marcha que contiene cada fila (índice: self.s se puede reemplazar)
+        self.i_fin = np.zeros(n, int)
+        fin = n - 1
+        for i in range(n - 1, -1, -1):
+            if not self.mov[i]:
+                fin = i
+            self.i_fin[i] = fin
+        self.v_med = 0.0
         self.i, self.tau, self.s_hecho = 0, 0.0, 0.0
         self.arrimando, self.t_arrime = None, 0.0
         self.fin = False
@@ -222,6 +238,7 @@ class Ejecutor:
         """est: la pose que cree (None = a ciegas); ds_rueda: lo que avanzó la rueda en este paso (medido o
         mandado); d_rueda: el ángulo que lee el 0x184 (None sin odometría). Devuelve (v, δ, ref)."""
         self.d_rueda = d_rueda
+        self.v_med = ds_rueda / dt if dt > 0 else 0.0
         S, n = self.p.S, len(self.p.S)
         if self.i >= n - 1:
             self.fin = True
@@ -258,6 +275,9 @@ class Ejecutor:
         r['d'] = self.d_ff[self.i]
         sg = 1.0 if a[5] > 0 else -1.0
         v = sg * max(abs(r['v']), self.V_MIN)
+        if self.FRENA:                                               # frena antes del final del bloque
+            falta = self.s[self.i_fin[self.i]] - (self.s[self.i] + self.s_hecho)
+            v = sg * max(self.V_FIN, min(abs(v), falta / self.TAU))
         v, d, r = self._corregir(est, v, r['d'], r)
         # como el operador: si la rueda va atrasada respecto de lo que se pide, se frena hasta que llegue (el plan
         # salta de timón en los cambios de carril; a 1.5 m/s la rueda tarda ~0.6 s en llegar y el equipo se va)
@@ -293,10 +313,24 @@ class Ejecutor:
         ex, ey = est[0] - r['x'], est[1] - r['y']
         e_lon, e_th = c * ex + s * ey, envolver(est[2] - r['th'])
         giro = abs(math.sin(d)) > 0.5
-        listo = (abs(e_th) < self.TOL_TH) if giro else (abs(e_lon) < self.TOL_LON)
-        if listo or self.t_arrime > self.T_ARRIME:
-            self.arrimando = None
-            return 0.0, d, r
+        if self.FRENA:
+            # lo que va a rodar por la inercia si corta ahora: v·TAU de rueda
+            ds_inercia = self.v_med * self.TAU
+            e_th_p = e_th - ds_inercia * math.sin(d) / WB
+            e_lon_p = e_lon + ds_inercia * (1 if math.cos(d) > 0 else -1)
+            parado = abs(self.v_med) < 0.005
+            ok = (abs(e_th_p) < self.TOL_TH) if giro else (abs(e_lon_p) < self.TOL_LON)
+            if (ok and parado) or self.t_arrime > self.T_ARRIME:
+                self.arrimando = None
+                return 0.0, d, r
+            if ok:                                                    # va a llegar rodando: corta y espera
+                return 0.0, d, r
+            e_th, e_lon = e_th_p, e_lon_p
+        else:
+            listo = (abs(e_th) < self.TOL_TH) if giro else (abs(e_lon) < self.TOL_LON)
+            if listo or self.t_arrime > self.T_ARRIME:
+                self.arrimando = None
+                return 0.0, d, r
         if giro:                                                      # dθ = −ds·sin δ / WB
             v = max(-self.V_ARRIME, min(self.V_ARRIME, K_ROT * WB * e_th / math.sin(d)))
         else:
