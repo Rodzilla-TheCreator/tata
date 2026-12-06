@@ -98,6 +98,12 @@ hasta 2° al llegar **es del ejecutor, no de la localización** (el filtro sabe 
 `resultados_superspeed.md`. Las cintas se ven en Gazebo (`generar_mundo.py` las lee de `mundo/linea.json`):
 `captura_lineas.png`.
 
+### 06-dic · el LiDAR L2 (`lidar.py`)
+
+Un L2 geométrico (corte a 1.0 m, 720 rayos, 2 cm) con ICP contra el mapa sacado de `pasillo.sdf`, llave `LIDAR`. En el
+turno: **odometría + LiDAR, uñas máx 0.1 cm, cree vs real máx 0.5 cm, p95 en giro y alineación 0.1 cm** (ArUco: 0.6);
+el conteo de postes nunca se equivoca. El ICP cae en un alias de ~1.1 m (el paso de los IBC) si arranca a > ~0.5 m.
+
 ## Instalar y correr
 
 En **superspeed** (Ubuntu 22.04) o en un Ubuntu 24.04:
@@ -135,6 +141,7 @@ python3 sim-gazebo/correr.py --sin-gui --modo ambos --hasta 90
 | `correr.py` | Gazebo + visión (OpenCV) + consola. `--prueba-vision`, `--sin-gui`, `--aruco-geometrico` |
 | `instalar.sh`, `lanzar.sh` | instalar y abrir. Buscan solos el Python que tiene los bindings de Gazebo (un venv activo no los ve) |
 | `linea.py` | la línea de carril con cortes, su sensor y el recorrido de prueba (06-dic). `--cortes`, `--prueba` |
+| `lidar.py` | el L2: mapa del SDF, escaneo geométrico, ICP, contar postes, el turno con la llave LIDAR (06-dic). `--prueba` |
 | `ENCARGO_CAMPO.md` | lo que corre el Claude de campo para dejarlo andando en superspeed |
 | `mundo/` | lo que genera `generar_mundo.py` (se versiona: 300 kB) |
 

@@ -88,7 +88,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   Resultados en `sim-gazebo/resultados_superspeed.md`; commit + push a `main` al cerrar cada paso.
   **◐ 06-dic: paso 0 hecho (Gazebo 8.15 en superspeed, las tres pruebas reproducen). Paso 1 hecho en recorrido simple
   (`sim-gazebo/linea.py`, carril L, 4 bahías): odometría + línea 0/12 fuera, uñas máx 1.2 cm, igual que con ArUco;
-  controles OK. El rumbo de hasta 2° al llegar es del ejecutor (el filtro lo sabe a 0.13°). Falta el turno completo por carril. Paso 2 hecho: las cintas en el mundo de Gazebo.**
+  controles OK. El rumbo de hasta 2° al llegar es del ejecutor (el filtro lo sabe a 0.13°). Falta el turno completo por carril. Paso 2 hecho: las cintas en el mundo de Gazebo. Paso 3a: L2 geométrico +
+  ICP (`sim-gazebo/lidar.py`), turno completo: odometría + LiDAR uñas máx 0.1 cm, p95 en giro/alineación 0.1 cm (ArUco 0.6),
+  conteo de postes 0 errores; alias del ICP a ~1.1 m, no 1.2. Falta el `gpu_lidar` en Gazebo.**
 
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por

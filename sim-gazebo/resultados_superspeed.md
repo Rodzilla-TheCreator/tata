@@ -2,6 +2,54 @@
 
 Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin maje. Lo más nuevo arriba de cada paso.
 
+## Paso 3a · El L2 geométrico en el turno (06-dic-2026)
+
+`sim-gazebo/lidar.py` (nuevo). Lo que hace y lo que supone:
+
+- **El mapa sale del propio `mundo/pasillo.sdf`**: las cajas quietas que cortan z = 1.0 m (106: postes, cubos de relleno,
+  paredes) → 424 segmentos. Es lo mismo que renderiza Gazebo. No entran los cubos del turno (se mueven).
+- **El L2 geométrico**: un corte horizontal a 1.0 m, 720 rayos (0.5°), 30 m, ruido 2 cm, 10 Hz. Lo tapan la torre y,
+  cargado, el cubo. Montaje **supuesto**: 2.3 m de alto (solo pesa en Gazebo), en el centro del techo (0.95 m detrás del
+  eje de carga). Simplificación: en el pasillo las caras son verticales y un corte representa la banda.
+- **Localizar**: ICP punto-a-línea (Gauss-Newton) desde lo que cree el EKF; covarianza = σ²·(JᵀJ)⁻¹ × 20 + piso de
+  4 mm / 0.1°; entra como una pose con `update_aruco` (compuerta y red de seguridad). **Llave `LIDAR`**.
+- **Contar postes** sin mapa ni posición: el escaneo girado con el rumbo que cree el EKF; los postes son grupos de 6–18 cm
+  sobre la cara más cercana del rack (la de los IBC está 6 cm más adentro); cuenta cuando uno cruza el L2.
+
+**Una pieza suelta antes del turno** (escaneos sueltos, ICP desde una pose corrida): converge al milímetro (≤ 0.3 cm,
+0.06°) si arranca a < ~0.5 m; desde 0.8 m o más cae en un **alias de ~1.1 m** (el paso de los IBC: 1.0 + 0.117), con una
+covarianza que no lo avisa. `analisis/degeneracion_l2_rethink.py` decía que la odometría tenía que llegar con
+**< ~1.2 m** (media bahía): **es < ~0.5 m**, con cubos en el rack. Con odometría sobra igual (el EKF llega con mm).
+
+**El turno completo** (`python3 sim-gazebo/lidar.py --prueba`, 3 semillas, 24 llegadas, 5 min con 15 procesos). El
+ArUco y la planta usan el mismo azar que `nucleo.py`; el L2 tiene el suyo. «odometría + ArUco» reproduce `nucleo.py` exacto.
+
+| Modo | Uñas vs hueco (máx / mediana) | Fuera de ±4.5 | Rumbo al llegar (real vs plan · cree vs real) | Cree vs real máx | p95 en giro y alineación · resto | Conteo de postes errado |
+|---|---|---|---|---|---|---|
+| odometría + ArUco | 0.6 / 0.1 cm | 0 de 24 | 2.15° · 0.13° | 2.0 cm | 0.6 · 0.8 cm | 0 de 25 187 escaneos |
+| **odometría + LiDAR** | **0.1 / 0.0** | **0 de 24** | 1.96° · **0.01°** | **0.5** | **0.1 · 0.2** | **0 de 25 183** |
+| odometría + LiDAR + ArUco | 0.1 / 0.0 | 0 de 24 | 2.02° · 0.01° | 0.8 | 0.1 · 0.2 | 0 |
+| solo LiDAR (predice con el mando) | 14.0 / 0.0 | 8 de 24 | 3.82° · 0.14° | 64 | 20 · 20 | 13 449 de 26 361 |
+| CONTROL: el mundo 5 cm corrido a lo largo del mapa | **5.0 / 5.0** | **24 de 24** | 2.03° · 0.01° | **5.5** | **5.1 · 5.2** | 138 |
+
+(«conteo errado» = el conteo difiere de la verdad más de 2 escaneos seguidos; en el cruce mismo puede ir uno atrasado.)
+
+- **Con odometría, el L2 es la mejor de las fuentes**, y sobre todo donde el encargo preguntaba: en el giro y la
+  alineación el p95 de cree vs real baja de 0.6 cm (ArUco) a 0.1 cm, y el rumbo que cree de 0.13° a 0.01°. El L2 ve
+  360°: no tiene tramo ciego.
+- **Lo que no arregla:** el rumbo real al llegar (~2°) y el roce de −4.6 cm salen **iguales en todos los modos**. No son
+  de localización (paso 1): son del ejecutor y del plan.
+- **Sin odometría ninguna alcanza**: solo LiDAR 8 de 24 fuera, solo ArUco 13 de 24. Predecir con el mando se separa
+  rápido de la verdad (la rueda tarda en llegar al timón mandado).
+- **El conteo de postes no se equivoca nunca** con odometría (0 en 75 000 escaneos), usando solo el escaneo y el rumbo.
+  En el control, el conteo «errado» (138) es contra la verdad del mapa, que está corrido 5 cm: el cruce cae 5 cm antes.
+- **El control funciona:** el mundo corrido 5 cm se traslada entero al error (5.0 cm en las 24 llegadas).
+- Lo que este modelo **no tiene**: el 3D, el ruido de una malla de IBC, gente y cubos fuera de lugar, un mapa que no
+  coincida con el mundo. Gazebo (3b) agrega el 3D y los cubos del turno como estorbo.
+
+Un defecto que se arregló en el camino: con `update_lineal` (sin red de seguridad) «solo LiDAR» se perdía en el primer
+segundo y no volvía; como pose por `update_aruco`, se recupera.
+
 ## Paso 2 · La línea en Gazebo (06-dic-2026)
 
 `generar_mundo.py` dibuja las dos cintas (amarillas, 5 cm, 1 mm, a z 4.5 mm sobre el piso) desde `mundo/linea.json`,
