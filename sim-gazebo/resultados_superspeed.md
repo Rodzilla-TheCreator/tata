@@ -8,6 +8,44 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > `correr.py --lidar` con la nube de Gazebo ni `lidar.py --prueba-gazebo`. Los demás pasos van sin render.
 
 
+## G · Paso 2 · La marca después del giro (06-dic-2026, noche)
+
+`turno_carril.marcas()`, `correr_turno(marca=True, marca_dx=…)`.
+
+**Dónde cae la cámara.** Al terminar el giro, el eje queda siempre en (slot, ±0.479) mirando al rack, venga del sentido
+que venga: las dos recetas terminan en el mismo punto. Las dos cámaras quedan en **slot ∓ 0.68** a lo largo del pasillo
+e **y ∓0.521**, o sea a 1.0 m del eje hacia el centro. Es el mismo punto para a y b y para los dos sentidos. **Alcanza
+con una marca por slot**, que la lee una de las dos cámaras: 52 en las bahías y 2 en las zonas.
+
+**Las huellas.** Probé las dos posiciones posibles de cada marca (3 × 10 cm), con todas las maniobras posibles más el
+tránsito recto. **Ninguna queda libre**: holgura entre −4.8 y +1.1 cm, contra los 2 que pide la cinta. La franja de
+y ∓0.52 la barren los giros a las bahías vecinas y del otro sentido. En el **turno real**, las ruedas pasan **2 veces
+sobre 1 marca** (R2a) de las 54. Recomiendo **pintarla, no hacerla de cinta**, y elegir por slot el lado menos pisado
+(es lo que hace `marcas()`).
+
+**El modelo** (supuesto): la cámara ve la marca si queda a ±5 cm a lo largo del pasillo y dentro de su largo, con el
+equipo quieto (|v| < 2 cm/s) y a menos de 5° del rack. Eso pasa en la RUEDA de después del giro, antes del arrime de
+7 cm. Da la x a lo largo del pasillo (σ 5 mm) y el rumbo (σ 0.5°). Entra al EKF por `update_no_lineal`, con el mismo
+brazo de palanca, una vez por visita.
+
+`turno_carril.py`, layout C, 6 semillas (48 llegadas):
+
+| odometría + línea | Uñas máx (mediana) | Rumbo al llegar máx | Marcas leídas por turno (rechazadas) |
+|---|---|---|---|
+| sin marca | 1.6 cm (0.3) | 1.46° | — |
+| **con marca** | **1.1 cm (0.3)** | 1.70° | 14 (0) |
+| control: la marca pintada 5 cm corrida | 1.6 (0.3) | 1.67° | 13 (80): la compuerta las rechaza todas |
+| control: corrida +1.5 / −1.5 cm | 1.5 (**0.7**) / 1.6 (**0.6**) | 1.45° | 16 (12) / 13 (5) |
+| odometría + marca, **sin línea** | 40.3 cm, 25 de 48 fuera | 10.1° | 2: la cámara no cae sobre la marca |
+
+- **La marca se usa**: corrida 1.5 cm, mueve las uñas (la mediana pasa de 0.3 a 0.6–0.7 cm). Corrida 5 cm, el filtro la
+  rechaza y no hace daño. Un PERDIDO por «marca rechazada» sería fácil de agregar; no lo agregué.
+- **Pero con la línea casi no hace falta.** La línea ya deja la x a ~1 cm justo antes del giro, y la marca baja el peor
+  caso de 1.6 a 1.1 cm. **No arregla el rumbo al llegar** (1.5–1.7°): ese es del ejecutor (paso 3). Sola, sin línea, no
+  sirve: el equipo llega lejos y la cámara no la ve.
+- Veredicto: **opcional**. El código queda (`marca=True`); para el Pasillo 0 no la pintaría hasta ver si la línea se
+  comporta como en la simulación.
+
 ## G · Paso 1 · La cámara de línea al costado (06-dic-2026, noche)
 
 `ENCARGO_CAMARA_LINEA.md`. Sin render: `analisis/camara_linea.py`, `linea.py` (sensor con brazo de palanca),

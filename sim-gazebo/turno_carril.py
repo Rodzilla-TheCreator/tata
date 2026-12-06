@@ -330,6 +330,60 @@ def plan_turno(D):
 _MAN = []
 
 
+# ── la marca frente a cada bahía (G paso 2) ─────────────────────────────────────────────────────────────────────
+# Al terminar el giro a una bahía, el eje queda en (slot, ±0.479) mirando al rack (los dos sentidos dan lo mismo), y
+# las dos cámaras del costado en (slot ∓ y_p, ∓(0.479 + x_c)): a 1.0 m del eje hacia el centro. Una marca corta
+# pintada ahí (3 cm a lo largo del pasillo × 10 cm de largo) da el corrimiento a lo largo del pasillo y el rumbo. Una por
+# slot: de los dos lados posibles, la que menos pisan las ruedas (ver la nota de huellas en resultados_superspeed.md).
+MARCA_LX, MARCA_LY = 0.03, 0.10
+SIG_MARCA_X, SIG_MARCA_TH = 0.005, math.radians(0.5)          # supuestos
+_MARCAS = {}
+
+
+def _ruedas_mundo(man):
+    from linea import RUEDAS
+    P = np.vstack([np.array(m) for m in man])
+    W = []
+    for _, wx_, wy_, ancho in RUEDAS:
+        c, s = np.cos(P[:, 2]), np.sin(P[:, 2])
+        W.append(np.c_[P[:, 0] + wx_ * c - wy_ * s, P[:, 1] + wx_ * s + wy_ * c, np.full(len(P), ancho)])
+    return np.vstack(W)
+
+
+def holgura_marca(W, mx, my):
+    """La menor distancia (m) de una rueda (disco de max(ancho, 12 cm)) a la marca; < 0: la pisa."""
+    dx = np.maximum(np.abs(W[:, 0] - mx) - MARCA_LX / 2, 0)
+    dy = np.maximum(np.abs(W[:, 1] - my) - MARCA_LY / 2, 0)
+    return float((np.hypot(dx, dy) - np.maximum(W[:, 2], 0.12) / 2).min())
+
+
+def marcas(xc=CAMARA_X, yp=CAMARA_YP):
+    """[(x, y, slot, nombre, holgura)] en el marco de linea.html, una por slot."""
+    k = (xc, yp)
+    if k not in _MARCAS:
+        if not _MAN:
+            _MAN.append(maniobras())
+        man = [p for _, p in _MAN[0]]
+        for lado in 'LR':                                    # y el tránsito recto por los dos carriles, los dos sentidos
+            for th in (0.0, math.pi):
+                man.append([(x, YCAR[lado], th) for x in np.arange(TRAMO[0], TRAMO[1], 0.02)])
+        W = _ruedas_mundo(man)
+        out = []
+        for lado in 'LR':
+            sg = 1 if lado == 'L' else -1
+            y_eje = YCAR[lado] + sg * 0.13                   # donde termina el eje (receta y_c ±0.13)
+            my = y_eje + sg * xc                             # la cámara, x_c hacia el centro
+            slots = [(slot_x(b['n'], sl), f"{lado}{b['n']}{sl}") for b in BAHIAS for sl in 'ab']
+            if lado == 'R':                                  # y las dos zonas (lado R)
+                slots += [(SLOT_DESCARGA, 'descarga'), (SLOT_CARGA, 'carga')]
+            for x, nom in slots:
+                cand = [(holgura_marca(W, x + d, my), x + d) for d in (-yp, yp)]
+                h, mx = max(cand)
+                out.append((mx, my, x, nom, h))
+        _MARCAS[k] = out
+    return _MARCAS[k]
+
+
 def cortes_turno(ys=None):
     if not _MAN:
         _MAN.append(maniobras())
@@ -339,7 +393,9 @@ def cortes_turno(ys=None):
 # ── el turno por carril, con las llaves, el supervisor y fallas ───────────────────────────────────────────────
 def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=False, falla=None, real_dx=0.0,
                  real_dy=0.0, hasta=None, t_falla=200.0, icp=True, lay='eje', xc=CAMARA_X, yp=CAMARA_YP,
-                 brazo_mal=False):
+                 brazo_mal=False, marca=False, marca_dx=0.0):
+    """marca (G paso 2): lee la marca frente a la bahía al terminar el giro (layout con cámaras al costado).
+    marca_dx: la marca de VERDAD pintada corrida (el control)."""
     """falla: None · 'patina' o 'patina:1.10' (a los t_falla s de plan, en tránsito, el equipo se corre 40 cm, o lo que
     diga, sin que la rueda lo mida) · 'cinta_rota' (la cinta de verdad tiene un hueco de 25 cm, en x 3.75–4.00, que el mapa no tiene) ·
     'cinta_tapada' (el primer corte de la línea R pasado x = 15 se volvió a tapar con cinta)."""
@@ -384,6 +440,8 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
             v, d, r = orig(*a, **k)
             return (0.0 if S.perdido else v), d, r
         c.ejec.mando = mando
+    MK = np.array([(m[0] + X0, m[1]) for m in marcas(xc, yp)]) if marca else None
+    leida, n_marca, n_marca_rech, pisadas = {}, 0, 0, 0
     T = hasta or c.plan.T_FIN
     lleg, e_est, m_min, ant, k = [], 0.0, 9.0, None, 0
     hecho_falla, t_f, s_f, s_tot = False, None, None, 0.0
@@ -404,6 +462,26 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
         if aruco and k % 5 == 0:
             for nom, mid, z, R in N.aruco_geometrico(c.planta.q, c.M, c.cams, c.rng):
                 c.est.marca(z, R)
+        if MK is not None and k % 5 == 0:
+            q = c.planta.q
+            if abs(math.cos(q[2])) < math.sin(math.radians(5)) and abs(c.planta.v) < 0.02:
+                for ci, cam in enumerate(L_['cams']):
+                    p = LN.punto(q, cam)
+                    d = np.abs(MK[:, 0] + marca_dx - p[0]) + 0 * MK[:, 1]
+                    j = int(np.argmin(d + 10 * (np.abs(MK[:, 1] - p[1]) > MARCA_LY / 2)))
+                    if d[j] < 0.05 and abs(MK[j, 1] - p[1]) < MARCA_LY / 2 and c.t - leida.get(j, -99) > 10:
+                        leida[j] = c.t
+                        e = c.est.ekf.x
+                        xcf, ypf = (brazo or L_['cams'])[ci]
+                        cs, sn = math.cos(e[2]), math.sin(e[2])
+                        dxo = (MK[j, 0] + marca_dx) - p[0] + SIG_MARCA_X * c.rng.standard_normal()
+                        z = np.array([MK[j, 0] - dxo, q[2] + SIG_MARCA_TH * c.rng.standard_normal()])
+                        h = np.array([e[0] + xcf * cs - ypf * sn, e[2]])
+                        H = [[1, 0, -xcf * sn - ypf * cs, 0, 0], [0, 0, 1, 0, 0]]
+                        ok = c.est.ekf.update_no_lineal(z, h, H, np.diag([SIG_MARCA_X, SIG_MARCA_TH]) ** 2, angulo=(1,))
+                        n_marca += 1
+                        n_marca_rech += not ok
+                        break
         if lidar and k % 5 == 0:
             q = c.planta.q
             scan = LD.escanear(q, S_real, rng_l, cargado=r['c'])
@@ -431,6 +509,7 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
                t_falla=t_f,
                perdido=None if S is None else (S.estado, S.razon, S.t), s_falla=s_f, s_tot=s_tot,
                bordes=getattr(c.sensor, 'n_bordes', 0), bordes_rech=getattr(c.sensor, 'n_bordes_rechazados', 0),
+               marcas=n_marca, marcas_rech=n_marca_rech,
                sin_asociar=getattr(c.sensor, 'n_sin_asociar', 0))
     if S is not None and S.perdido:
         out['s_hasta_parar'] = s_tot - (s_f or 0.0)
@@ -460,6 +539,8 @@ def tabla(casos, semillas=(0, 1, 2), extra=None):
                  lat_med=100 * np.median(L[:, 0]) if len(L) else float('nan'),
                  punta_max=100 * L[:, 1].max() if len(L) else float('nan'),
                  rumbo_cree=L[:, 3].max() if len(L) else float('nan'),
+                 rumbo=L[:, 2].max() if len(L) else float('nan'),
+                 marcas=np.mean([r['marcas'] for r in rs]), marcas_rech=sum(r['marcas_rech'] for r in rs),
                  cree_max=100 * max(r['e_est'] for r in rs), margen=100 * min(r['m_min'] for r in rs),
                  completos=sum(r['fin'] for r in rs), perdidos=[r['perdido'] for r in rs],
                  bordes=np.mean([r['bordes'] for r in rs]), bordes_rech=sum(r['bordes_rech'] for r in rs),
@@ -468,7 +549,10 @@ def tabla(casos, semillas=(0, 1, 2), extra=None):
         print(f"  {n:46s} llegadas {f['n']:2d} · fuera de ±4.5 {f['fuera']} · uñas máx {f['lat_max']:5.1f} cm (mediana "
               f"{f['lat_med']:.1f}) · punta máx {f['punta_max']:5.1f} · cree vs real máx {f['cree_max']:6.1f} cm · "
               f"margen mín {f['margen']:6.1f} cm · turnos completos {f['completos']}/{len(rs)} · bordes por turno "
-              f"{f['bordes']:.0f} (rechazados {f['bordes_rech']}, sin asociar {f['sin_asociar']})", flush=True)
+              f"{f['bordes']:.0f} (rechazados {f['bordes_rech']}, sin asociar {f['sin_asociar']}) · rumbo al llegar máx "
+              f"{f['rumbo']:.2f}° (lo que cree vs real {f['rumbo_cree']:.2f}°)"
+              + (f" · marcas leídas por turno {f['marcas']:.0f} (rechazadas {f['marcas_rech']})" if f['marcas'] else ''),
+              flush=True)
         for r in rs:
             if r['perdido'] and r['perdido'][0] == 'PERDIDO':
                 tf = r['t_falla']
