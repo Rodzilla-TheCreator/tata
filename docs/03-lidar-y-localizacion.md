@@ -172,7 +172,17 @@ por bueno. Sale del archivo.
 - **La altura exacta de montaje en la jaula**, que además fija el resultado de la degeneración.
 - **Cómo se sella el pasillo a humanos.** Es lo que cambia el cálculo de seguridad; es diseño de
   la celda, no del sensor, y toca a `docs/04`.
-- Correr `analisis_degeneracion.py` con L2 + altura de jaula.
+- ~~Correr `analisis_degeneracion.py` con L2 + altura de jaula.~~ **Corrido en planta el 06-dic con el pasillo B de
+  RETHINK** (`analisis/degeneracion_l2_rethink.py`; el viejo era la Nave Este de 5.54 m): **no degenera.** σ a lo largo
+  del pasillo de **1–3 mm** en un solo escaneo, con alcance de 15 o 30 m, bahías llenas, vacías o mezcladas, y aun sin
+  ver los costados de las jaulas (malla). Lo que lo sostiene: **los postes cada 2.47 m**, cuyo perfil de costado (8 cm)
+  da caras perpendiculares al pasillo de los dos lados. **Es una cota inferior** (modelo ideal; en la realidad, 1–3
+  cm es lo esperable) y **no ve el alias**: los postes se repiten cada 2.47 m, así que la odometría tiene que llegar con
+  < ~1.2 m de error para no confundir una bahía con la de al lado (sobra). Falta la altura real de montaje en 3D.
+  **Lo que cambia:** el L2 en el techo ve 360°, también **durante el giro y la alineación**, donde las cámaras A2 no
+  ven marcas casi nunca (`visibilidad_v3.py`). Técnicamente, el L2 contra un mapa de postes podría **reemplazar al
+  ArUco** en traslado y giro, sin obra. La cámara de las uñas sigue para el hueco del IBC. El orden de `29-oct`
+  (después de formalizar, por los ~$2,000) no cambia.
 
 ---
 
