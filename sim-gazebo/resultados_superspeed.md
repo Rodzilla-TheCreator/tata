@@ -29,7 +29,14 @@ falta / TAU) y en el arrime descuenta la inercia (v·TAU). Solo da por llegado c
 - Los controles siguen fallando como deben: en `linea.py`, cortes corridos 5 cm → 12/12 fuera; en `turno_carril`,
   cortes corridos → 17–20/24 fuera, y el brazo al revés → 24/24 fuera.
 - **TAU_V de 0.3 s es supuesto: hay que medirlo en el equipo** (escalón de marcha con el log del `0x188`).
-- `lidar.py --prueba` con FRENA: no alcancé a correrlo, queda pendiente.
+- `lidar.py --prueba` con FRENA, 3 semillas:
+  - odometría + LiDAR: 0/24 fuera, uñas 0.1 cm, rumbo 0.41°; conteo de postes sin errores.
+  - odometría + ArUco: 0/24 fuera, uñas 0.6 cm.
+  - El control (mundo corrido 5 cm) falla como debe: 24/24 fuera.
+  - **«Solo LiDAR» ahora da 4/24 fuera, uñas 16.5 cm y 19 248 conteos errados.** Hay que comparar con la corrida de
+    antes del FRENA: puede ser una regresión por el arranque más lento, porque sin odometría el ejecutor avanza el plan
+    por lo mandado. Queda abierto.
+- `percepcion/prueba_ekf_linea.py`: PASA.
 
 ## G · Paso 5 (en curso) · L2 con un mapa que no es el mundo
 
