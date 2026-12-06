@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Línea en el pasillo</title>
+<style>
+:root{--bg:#f6f4ef;--panel:#ffffff;--tx:#1f2328;--sub:#5c6570;--linea:#d9d4c7;--eq:#3b6ea8;--eq2:#9db8d8;--rueda:#c0392b;--apoyo:#6b7280;--carga:#0e7490;--cinta:#e0a400;--corte:#b3261e;--zona:#8e44ad;--acento:#1f6feb;--malo:#b3261e;--bien:#2e7d32;--rack:#7a5c2e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--apoyo:#9ca3af;--carga:#22d3ee;--cinta:#facc15;--corte:#ff8a80;--zona:#c58af0;--acento:#58a6ff;--malo:#ff8a80;--bien:#66bb6a;--rack:#d9b97a}}
+:root[data-theme="dark"]{--bg:#15181c;--panel:#1e2228;--tx:#e6e8eb;--sub:#9aa4b1;--linea:#353b44;--eq:#6fa3e0;--eq2:#3d5a7c;--rueda:#ff6b5e;--apoyo:#9ca3af;--carga:#22d3ee;--cinta:#facc15;--corte:#ff8a80;--zona:#c58af0;--acento:#58a6ff;--malo:#ff8a80;--bien:#66bb6a;--rack:#d9b97a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,.full{padding:12px 16px;max-width:1300px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:14px 0 6px}
+header p{margin:0;color:var(--sub)}
+.card{background:var(--panel);border:1px solid var(--linea);border-radius:10px;padding:12px;margin-bottom:12px}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:var(--bg)}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+button,select{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--linea);background:var(--panel);color:var(--tx);cursor:pointer}
+button.prim{background:var(--acento);color:#fff;border-color:var(--acento)}
+label{color:var(--sub);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.est{display:flex;flex-wrap:wrap;gap:4px}
+.est span{padding:2px 8px;border-radius:12px;border:1px solid var(--linea);font-size:12px;color:var(--sub)}
+.est span.on{background:var(--acento);color:#fff;border-color:var(--acento)}
+.lect{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-variant-numeric:tabular-nums;font-size:14px}
+.lect div:nth-child(odd){color:var(--sub)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:3px 6px;border-bottom:1px solid var(--linea);text-align:left}
+th{color:var(--sub);font-weight:600}
+.ley{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:6px}
+.ley span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.mal{color:var(--malo);font-weight:600}.bien{color:var(--bien);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+<h1>Línea en el pasillo + odometría</h1>
+<p>El pasillo B de RETHINK (3.00 m, postes cada 2.47 m, 7 + hueco + 6 bahías por lado). Dos líneas de carril; el equipo las sigue con un sensor en el medio del eje de carga. Los giros a la bahía (la receta) y los cambios de carril son por odometría. Donde pasan las ruedas, la línea se corta: esos cortes no se gastan y además son marcas conocidas.</p>
+</header>
+<div class="full">
+<section class="card">
+<canvas id="cvG" width="1300" height="300" aria-label="el pasillo entero"></canvas>
+<div class="ley"><span style="--c:var(--cinta)">línea (cinta)</span><span style="--c:var(--corte)">corte (pasa una rueda)</span><span style="--c:var(--zona)">zona de cambio de carril</span><span style="--c:var(--rueda)">rueda motriz</span><span style="--c:var(--apoyo)">rueda de apoyo</span><span style="--c:var(--carga)">ruedas de carga</span></div>
+</section>
+<div class="grid">
+<section class="card">
+<canvas id="cvD" width="1000" height="560" aria-label="de cerca, siguiendo al equipo"></canvas>
+<div class="fila">
+<button class="prim" id="play">▶ Andar</button><button id="reset">↺ Volver</button>
+<label>velocidad <select id="vel"><option value="1">×1</option><option value="4" selected>×4</option><option value="12">×12</option></select></label>
+<label>misión <select id="mision"></select></label>
+<label>cambio de carril, rueda a <select id="ds"><option>20</option><option selected>30</option><option>40</option></select> °</label>
+</div>
+<div class="fila"><input id="t" type="range" min="0" max="1000" value="0" style="flex:1"></div>
+</section>
+<aside class="card">
+<h2 style="margin-top:0">Máquina de estados</h2>
+<div class="est" id="est"></div>
+<h2>Lo que sabe el equipo</h2>
+<div class="lect" id="lect"></div>
+<h2>Márgenes (chasis contra caras)</h2>
+<div class="lect" id="marg"></div>
+</aside>
+</div>
+<section class="card">
+<h2 style="margin-top:0">Los cortes de cada línea (marcas conocidas)</h2>
+<p style="margin:0 0 6px;color:var(--sub);font-size:13px">Cinta de 5 cm; se corta donde una rueda pasa a menos de su medio ancho + 2.5 cm + 2 cm de margen. Las maniobras: entrar y salir de cada bahía (a y b, los dos lados) y cambiar de carril en las zonas. Un corte que el sensor cruza estando en su línea es una marca: da la posición a lo largo del pasillo.</p>
+<div style="overflow-x:auto"><table id="tabla"><thead><tr><th>Línea</th><th>#</th><th>desde x (m)</th><th>hasta x</th><th>largo (cm)</th><th>por</th></tr></thead><tbody></tbody></table></div>
+<h2>Lo que sale (06-dic)</h2>
+<ul>
+<li><b>Cada bahía corta las DOS líneas</b>, no solo la de su lado: en el giro casi en el lugar, la motriz describe un arco de ~1.7 m de radio que barre todo el ancho del pasillo. Con las 52 maniobras (26 bahías × a/b) más los cambios de carril salen <b>68 cortes</b>, de ~50 cm, y <b>se pierde el 45–49 % de cada línea</b>: queda una línea de trazos de 0.5–0.9 m.</li>
+<li>Si se corta <b>solo donde la motriz gira en el lugar</b> (la que arrastra y gasta la cinta; las de carga y la de apoyo ruedan por encima), se pierde el <b>28 %</b>.</li>
+<li><b>Para seguir la línea no es un problema:</b> los huecos de ~50 cm se cruzan con el rumbo de la odometría (con 1° de error, 1 cm de lado). <b>Para ubicarse es una ventaja:</b> nunca hay más de ~1 m sin una marca, y cada trazo empieza y termina en una x conocida.</li>
+<li>Las líneas van a <b>±35 cm del centro</b> (donde la receta arranca el giro). Márgenes: giro 8 cm, cambio de carril (rueda a 30°) 16.5 cm, recto 49 cm.</li>
+</ul>
+<h2>Cómo no perderse</h2>
+<ul>
+<li><b>Con línea:</b> lo lateral y el rumbo los da la línea; lo longitudinal, contar cortes. Entre corte y corte, la odometría solo tiene que aguantar unos metros (1 % → pocos cm), y cada corte la vuelve a poner en cero.</li>
+<li><b>Con LiDAR:</b> contar postes (cada 2.47 m) da la bahía; el emparejado con el mapa da el centímetro.</li>
+<li><b>La máquina de estados</b> sabe qué tiene que ver y cuándo: si espera un corte y no llega en ±30 cm, o si los postes contados no coinciden con los cortes, <b>PARA</b> (estado PERDIDO), no adivina.</li>
+<li>Después de un giro o un cambio de carril, <b>BUSCA_LÍNEA</b>: el sensor tiene que encontrar su línea dentro de ±8 cm; si no, PERDIDO.</li>
+</ul>
+</section>
+</div>
+<script>
+const G = {"cuerpo": [[-1.738, 0.532], [-0.219, 0.532], [-0.219, 0.657], [0.261, 0.657], [0.261, -0.657], [-0.219, -0.657], [-0.219, -0.532], [-1.738, -0.532], [-1.74, -0.532], [-1.748, -0.532], [-1.756, -0.531], [-1.763, -0.53], [-1.771, -0.529], [-1.779, -0.527], [-1.786, -0.524], [-1.793, -0.521], [-1.8, -0.518], [-1.807, -0.515], [-1.814, -0.511], [-1.82, -0.507], [-1.827, -0.502], [-1.833, -0.497], [-1.838, -0.492], [-1.844, -0.486], [-1.849, -0.481], [-1.854, -0.475], [-1.858, -0.468], [-1.863, -0.462], [-1.867, -0.455], [-1.87, -0.448], [-1.873, -0.44], [-1.876, -0.433], [-1.879, -0.425], [-1.881, -0.415], [-1.889, -0.381], [-1.895, -0.348], [-1.902, -0.315], [-1.907, -0.281], [-1.912, -0.247], [-1.916, -0.214], [-1.92, -0.18], [-1.923, -0.146], [-1.925, -0.112], [-1.927, -0.078], [-1.929, -0.044], [-1.929, -0.011], [-1.929, 0.023], [-1.928, 0.057], [-1.927, 0.091], [-1.925, 0.125], [-1.922, 0.159], [-1.919, 0.193], [-1.915, 0.226], [-1.91, 0.26], [-1.905, 0.294], [-1.899, 0.327], [-1.893, 0.361], [-1.886, 0.394], [-1.88, 0.42], [-1.878, 0.428], [-1.875, 0.435], [-1.872, 0.443], [-1.869, 0.45], [-1.865, 0.457], [-1.861, 0.464], [-1.857, 0.471], [-1.852, 0.477], [-1.847, 0.483], [-1.842, 0.489], [-1.836, 0.494], [-1.83, 0.499], [-1.824, 0.504], [-1.818, 0.508], [-1.812, 0.512], [-1.805, 0.516], [-1.798, 0.52], [-1.791, 0.523], [-1.783, 0.525], [-1.776, 0.527], [-1.768, 0.529], [-1.76, 0.531], [-1.752, 0.532], [-1.744, 0.532]], "unas": [[[0.261, 0.365], [0.981, 0.365], [0.981, 0.235], [0.261, 0.235]], [[0.261, -0.365], [0.981, -0.365], [0.981, -0.235], [0.261, -0.235]]], "wb": 1.688, "e": 0.325, "xpiv": 1.9290000000000003, "rueda": [0.343, 0.14], "w_max": 1.315};
+const WB = G.wb, E = G.e, R = d => d*Math.PI/180, D = r => r*180/Math.PI;
+const $ = s => document.querySelector(s);
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+
+// ── el pasillo B (bahias.geometria('dxf'), con el primer poste en x = 0)
+const MEDIA=1.50, REC=0.06, POSTE=0.12, PASO=2.47, BAHIA=2.35, N1=7, HUECO=2.66, N2=6, FONDO=3.05;
+const POSTES=[]; for(let k=0;k<=N1;k++) POSTES.push(k*PASO);
+const X2=N1*PASO+POSTE+HUECO; for(let k=0;k<=N2;k++) POSTES.push(X2+k*PASO);
+const BAHIAS=[]; for(let i=0;i<N1;i++) BAHIAS.push({n:i+1,x0:POSTES[i]+POSTE,x1:POSTES[i+1]});
+for(let j=0;j<N2;j++) BAHIAS.push({n:N1+1+j,x0:POSTES[N1+1+j]+POSTE,x1:POSTES[N1+2+j]});
+const LARGO=POSTES[POSTES.length-1]+POSTE, HX=[POSTES[N1]+POSTE, POSTES[N1+1]];
+function slotX(n,s){ const b=BAHIAS[n-1], hol=(BAHIA-2)/3; return s==='a'? b.x0+hol+0.5 : b.x0+2*hol+1.5; }
+function enLuz(x){ return BAHIAS.some(b=>x>=b.x0&&x<=b.x1) || (x>=HX[0]&&x<=HX[1]); }
+
+// ── cinemática (percepcion/odometria.py): ds = metros de rueda motriz
+function paso(p,ds,d){ const dth=-(ds/WB)*Math.sin(d), dse=ds*(Math.cos(d)-(E/WB)*Math.sin(d)), tm=p[2]+dth/2;
+  return [p[0]+dse*Math.cos(tm), p[1]+dse*Math.sin(tm), p[2]+dth]; }
+function tramo(p0,t){ // t: {d (°), sen, s | giro (°), v, est}
+  const d=R(t.d), out=[], h=0.01*t.sen; let p=p0.slice(), s=0, g=0;
+  const fin = ()=> t.s!=null ? s>=t.s-1e-9 : g>=R(t.giro)-1e-9;
+  while(!fin()){ let hh=h;
+    if (t.s!=null && s+Math.abs(h)>t.s) hh=(t.s-s)*t.sen;
+    if (t.giro!=null){ const dg=Math.abs(hh/WB*Math.sin(d)); if (g+dg>R(t.giro)) hh*= (R(t.giro)-g)/dg; }
+    p=paso(p,hh,d); s+=Math.abs(hh); g+=Math.abs(hh/WB*Math.sin(d)); out.push({x:p[0],y:p[1],th:p[2],d,est:t.est,v:t.v||0.12});
+    if (out.length>200000) break; }
+  return out; }
+function correr(p0,ts){ let p=p0.slice(), all=[]; for(const t of ts){ const r=tramo(p,t); if(r.length){ all=all.concat(r); const q=r[r.length-1]; p=[q.x,q.y,q.th]; } } return {poses:all, fin:p}; }
+
+// ── la receta para entrar (vuelta de la G11): L → rueda −96.6°, R → +74.9°, W hasta 90°, rueda recta, W 7 cm
+const DELTA={L:-96.6, R:74.9};
+const ENTRA = lado => [{d:DELTA[lado],sen:1,giro:90,est:'GIRA (odometría)'},{d:0,sen:1,s:0.07,est:'ENTRA'}];
+const SALE  = lado => [{d:0,sen:-1,s:0.07,est:'SALE'},{d:DELTA[lado],sen:-1,giro:90,est:'GIRA DE VUELTA (odometría)'}];
+const REL={}; for (const l of ['L','R']) REL[l]=correr([0,0,0],ENTRA(l)).fin;   // dónde queda el eje respecto del punto de giro
+const Y_BAHIA=MEDIA-0.03+0.03-0.981+0.03;   // punta 3 cm pasada la cara: 1.53 − 0.981 = 0.549
+const YCAR={L: (MEDIA+0.03-0.981)-REL.L[1], R: -(MEDIA+0.03-0.981)-REL.R[1]};  // la línea de cada carril
+const xGiro=(n,s,lado)=> slotX(n,s)-REL[lado][0];
+
+// ── cambio de carril: dos arcos con la rueda a ±δs, hasta que el eje pasa de una línea a la otra
+function cambio(de,a,sen,ds){
+  const dy=YCAR[a]-YCAR[de]; let best=null;
+  for (const sg of [1,-1]){
+    let lo=0.5, hi=80;
+    const prueba=phi=>correr([0,0,0],[{d:sg*ds,sen,giro:phi},{d:-sg*ds,sen,giro:phi}]).fin;
+    const f=phi=>prueba(phi)[1];
+    if (Math.sign(f(10))!==Math.sign(dy)) continue;
+    for(let i=0;i<40;i++){ const m=(lo+hi)/2; if (Math.abs(f(m))<Math.abs(dy)) lo=m; else hi=m; }
+    best={sg,phi:(lo+hi)/2};
+  }
+  return [{d:best.sg*ds,sen,giro:best.phi,est:'CAMBIO DE CARRIL (odometría)'},{d:-best.sg*ds,sen,giro:best.phi,est:'CAMBIO DE CARRIL (odometría)'}];
+}
+const ZONAS=()=>[{x:-2.6, nombre:'entrada'},{x:(HX[0]+HX[1])/2, nombre:'hueco'}];
+
+// ── ruedas (marco del equipo): x hacia las uñas desde el medio del eje de carga, y a la izquierda
+const RUEDAS=[{n:'motriz',x:-WB,y:E,ancho:0.14,c:'--rueda',gira:true},{n:'apoyo',x:-WB,y:-E,ancho:0.10,c:'--apoyo'},
+  {n:'carga izq.',x:0,y:0.5945,ancho:0.08,c:'--carga'},{n:'carga der.',x:0,y:-0.5945,ancho:0.08,c:'--carga'}];
+const aM=(p,q)=>{ const c=Math.cos(p.th), s=Math.sin(p.th); return [p.x+q[0]*c-q[1]*s, p.y+q[0]*s+q[1]*c]; };
+const CINTA=0.05, MARGEN=0.02;
+
+// ── los cortes: todas las maniobras posibles (cada bahía a/b, los dos lados, entrar = salir; los cambios en las zonas)
+let CORTES=null, MANIOBRAS=null;
+function calcularCortes(ds){
+  const man=[];
+  for (const lado of ['L','R']) for (const b of BAHIAS) for (const s of ['a','b']){
+    const x0=xGiro(b.n,s,lado); man.push({nombre:lado+b.n+s, poses:correr([x0,YCAR[lado],0],ENTRA(lado)).poses});
+  }
+  for (const z of ZONAS()) for (const [de,a] of [['L','R'],['R','L']]) for (const sen of [1,-1]){
+    const ts=cambio(de,a,sen,ds), rel=correr([0,0,0],ts).fin, x0=z.x-rel[0]/2;
+    man.push({nombre:'cambio '+de+'→'+a+(sen>0?' adelante':' atrás')+' ('+z.nombre+')', poses:correr([x0,YCAR[de],0],ts).poses});
+  }
+  const cortes={L:[],R:[]};
+  for (const m of man) for (const p of m.poses) for (const w of RUEDAS){
+    const [wx,wy]=aM(p,[w.x,w.y]), rad=w.ancho/2+CINTA/2+MARGEN;
+    for (const l of ['L','R']) if (Math.abs(wy-YCAR[l])<rad) cortes[l].push([wx-rad,wx+rad,w.n,m.nombre]);
+  }
+  for (const l of ['L','R']){ // unir intervalos
+    const v=cortes[l].sort((a,b)=>a[0]-b[0]), u=[];
+    for (const c of v){ const q=u[u.length-1]; if (q && c[0]<=q[1]+0.01){ q[1]=Math.max(q[1],c[1]); q.por.add(c[2]+' · '+c[3].replace(/ \(.*\)/,'')); } else u.push(Object.assign([c[0],c[1]],{por:new Set([c[2]+' · '+c[3].replace(/ \(.*\)/,'')])})); }
+    cortes[l]=u; }
+  MANIOBRAS=man; return cortes;
+}
+
+// ── márgenes de una maniobra (regla del Mundo: fuera de la luz, cara del poste 1.50; en la luz, cara del cubo 1.56)
+function densa(poly,paso=0.03){ const o=[]; for(let i=0;i<poly.length;i++){ const a=poly[i], b=poly[(i+1)%poly.length], n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/paso)); for(let j=0;j<n;j++) o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]); } return o; }
+const CUERPO_D=densa(G.cuerpo);
+function margen(poses){ let m=1e9; for (let i=0;i<poses.length;i+=3){ for (const q of CUERPO_D){ const [x,y]=aM(poses[i],q); if (x<-0.5||x>LARGO+0.5) continue; m=Math.min(m,(enLuz(x)?MEDIA+REC:MEDIA)-Math.abs(y)); } } return m; }
+
+// ── misiones
+const MISIONES={
+  'L3a → R10b → volver':[['L',3,'a'],['R',10,'b']],
+  'L1b → L5a → R2a → volver':[['L',1,'b'],['L',5,'a'],['R',2,'a']],
+  'R12a → L8b → volver':[['R',12,'a'],['L',8,'b']],
+};
+function planear(nombre, ds){
+  let p=[-3.6,YCAR.L,0], carril='L', ts=[], ev=[];
+  const push=t=>{ ts.push(t); };
+  const sigue=(xa,est)=>{ const dx=xa-p[0]; if (Math.abs(dx)<1e-4) return; push({d:0,sen:Math.sign(dx),s:Math.abs(dx),est:est||'SIGUE LÍNEA',v:0.3}); p=[xa,p[1],0]; };
+  for (const [lado,n,s] of MISIONES[nombre]){
+    if (lado!==carril){ // a la zona de cambio más cercana
+      const zs=ZONAS(); let z=zs.reduce((a,b)=>Math.abs(b.x-p[0])<Math.abs(a.x-p[0])?b:a);
+      const sen = xGiro(n,s,lado)>=z.x ? 1 : -1;
+      const c=cambio(carril,lado,sen,ds); const rel=correr([0,0,0],c).fin;
+      sigue(z.x-rel[0]/2); c.forEach(push); p=[p[0]+rel[0],YCAR[lado],0]; carril=lado;
+      push({d:0,sen:sen,s:0.05,est:'BUSCA LÍNEA'}); p=[p[0]+0.05*sen,p[1],0];
+    }
+    const xg=xGiro(n,s,lado);
+    if (Math.abs(xg-p[0])>0.4){ sigue(xg-0.4*Math.sign(xg-p[0])); }
+    sigue(xg,'APROXIMA A LA MARCA');
+    ENTRA(lado).forEach(push); push({d:0,sen:1,s:0,est:'TOMA / DEJA',pausa:2});
+    SALE(lado).forEach(push); push({d:0,sen:-1,s:0.03,est:'BUSCA LÍNEA'}); p=[xg-0.03,YCAR[lado],0];
+  }
+  if (carril!=='L'){ const z=ZONAS()[0]; const c=cambio(carril,'L',-1,ds); const rel=correr([0,0,0],c).fin; sigue(z.x-rel[0]/2,'VUELVE'); c.forEach(push); p=[p[0]+rel[0],YCAR.L,0]; }
+  sigue(-3.6,'VUELVE');
+  // a poses con tiempo
+  let q=[-3.6,YCAR.L,0], T=0; const out=[{x:q[0],y:q[1],th:0,d:0,est:'INICIO',t:0}];
+  for (const t of ts){
+    if (t.pausa){ T+=t.pausa; const l=out[out.length-1]; out.push(Object.assign({},l,{est:t.est,t:T})); continue; }
+    const r=tramo(q,t); for (const z of r){ T+=0.01/(t.v||0.12); z.t=T; out.push(z); }
+    if (r.length){ const z=r[r.length-1]; q=[z.x,z.y,z.th]; }
+  }
+  return out;
+}
+
+// ── dibujo
+const cvG=$('#cvG'), gx=cvG.getContext('2d'), cvD=$('#cvD'), dx=cvD.getContext('2d');
+let traj=[], it=0, corre=false, ult=0, tAnim=0;
+function vistaG(){ const x0=-5, x1=LARGO+FONDO+0.5, k=Math.min(cvG.width/(x1-x0), cvG.height/6.2); return {k, P:(x,y)=>[(x-x0)*k, cvG.height/2-y*k]}; }
+function vistaD(p){ const k=cvD.width/8.5; return {k, P:(x,y)=>[cvD.width/2+(x-p.x)*k, cvD.height/2-(y-0)*k]}; }
+function dibujarPasillo(ctx,V,detalle){
+  const {P,k}=V;
+  ctx.fillStyle=css('--panel'); ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+  // racks
+  for (const lado of [1,-1]){
+    for (const x of POSTES){ const a=P(x,lado*MEDIA), b=P(x+POSTE,lado*(MEDIA+1.1)); ctx.fillStyle=css('--rack'); ctx.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])); }
+    ctx.strokeStyle=css('--rack'); ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    for (const b of BAHIAS){ const a=P(b.x0,lado*(MEDIA+REC)), c=P(b.x1,lado*(MEDIA+REC)); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.fillStyle=css('--sub'); ctx.font=(detalle?'14px':'11px')+' system-ui';
+    for (const b of BAHIAS){ const c=P((b.x0+b.x1)/2,lado*(MEDIA+0.6)); ctx.fillText((lado>0?'L':'R')+b.n, c[0]-8, c[1]+4); }
+  }
+  const f=P(LARGO+FONDO,MEDIA+1.1), g=P(LARGO+FONDO,-MEDIA-1.1); ctx.strokeStyle=css('--rack'); ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(f[0],f[1]); ctx.lineTo(g[0],g[1]); ctx.stroke();
+  // zonas de cambio
+  ctx.fillStyle=css('--zona'); ctx.globalAlpha=.10;
+  for (const z of ZONAS()){ const a=P(z.x-1.4,MEDIA), b=P(z.x+1.4,-MEDIA); ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]); } ctx.globalAlpha=1;
+  // líneas con cortes
+  for (const l of ['L','R']){
+    const y=YCAR[l], cs=CORTES[l]; let x=-4.5; const w=Math.max(2,CINTA*k);
+    const seg=(xa,xb,col)=>{ if (xb<=xa) return; const a=P(xa,y), b=P(xb,y); ctx.strokeStyle=css(col); ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); };
+    for (const c of cs){ seg(x,c[0],'--cinta'); if (detalle){ const a=P(c[0],y), b=P(c[1],y); ctx.strokeStyle=css('--corte'); ctx.lineWidth=1; ctx.strokeRect(a[0],a[1]-w,b[0]-a[0],2*w); } x=c[1]; }
+    seg(x,LARGO+FONDO-0.3,'--cinta');
+  }
+}
+function equipo(ctx,V,p,alfa){
+  const {P}=V; ctx.globalAlpha=alfa;
+  for (const poly of [G.cuerpo,...G.unas]){ ctx.beginPath(); poly.forEach((q,i)=>{ const s=P(...aM(p,q)); i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]); }); ctx.closePath(); ctx.fillStyle=css('--eq'); ctx.fill(); }
+  ctx.globalAlpha=1;
+  for (const w of RUEDAS){ const ang=w.gira?p.d:0, c=Math.cos(ang), s=Math.sin(ang), L=w.gira?0.343:0.2, A=w.ancho;
+    const qs=[[L/2,A/2],[-L/2,A/2],[-L/2,-A/2],[L/2,-A/2]].map(([a,b])=>P(...aM(p,[w.x+a*c-b*s,w.y+a*s+b*c])));
+    ctx.beginPath(); qs.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fillStyle=css(w.c); ctx.fill(); }
+  const sp=P(p.x,p.y); ctx.fillStyle=css('--tx'); ctx.beginPath(); ctx.arc(sp[0],sp[1],4,0,7); ctx.fill();
+}
+function huellas(ctx,V,hasta){
+  for (const w of RUEDAS){ ctx.strokeStyle=css(w.c); ctx.globalAlpha=.55; ctx.lineWidth=Math.max(1,w.ancho*V.k*0.6); ctx.beginPath();
+    for (let i=0;i<=hasta;i+=2){ const s=V.P(...aM(traj[i],[w.x,w.y])); i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]); } ctx.stroke(); }
+  ctx.globalAlpha=1;
+}
+
+// ── lo que sabe el equipo en cada instante
+const ESTADOS=['INICIO','SIGUE LÍNEA','CAMBIO DE CARRIL (odometría)','BUSCA LÍNEA','APROXIMA A LA MARCA','GIRA (odometría)','ENTRA','TOMA / DEJA','SALE','GIRA DE VUELTA (odometría)','VUELVE','PERDIDO'];
+function sensor(p){
+  if (p.x<-4.5 || p.x>LARGO+FONDO-0.3) return null;
+  for (const l of ['L','R']){ const dy=p.y-YCAR[l];
+    if (Math.abs(dy)<0.08 && Math.abs(Math.cos(p.th))>0.87){
+      const c=CORTES[l].findIndex(c=>p.x>=c[0]&&p.x<=c[1]);
+      return {l, dy, corte:c}; } }
+  return null; }
+function conocimiento(i){
+  // contadores: postes cruzados por el eje (LiDAR) y cortes cruzados por el sensor en su línea; error de odometría
+  let postes=0, cortes=0, ultMarca=-3.6, err=0.01, prev=traj[0], enCorte=-1, lado=null;
+  for (let j=1;j<=i;j++){ const p=traj[j];
+    for (const x of POSTES){ if ((prev.x<x)!==(p.x<x)) postes += p.x>prev.x?1:-1; }
+    const s=sensor(p);
+    if (s && s.corte>=0 && s.corte!==enCorte){ enCorte=s.corte; cortes++; ultMarca=p.x; lado=s.l; }
+    if (!(s && s.corte>=0)) enCorte=-1;
+    prev=p; }
+  const p=traj[i]; err=0.01+0.01*Math.abs(p.x-ultMarca);
+  return {postes, cortes, err, s:sensor(p), ultMarca};
+}
+
+function dibujar(){
+  const p=traj[it];
+  const VG=vistaG(); dibujarPasillo(gx,VG,false); huellas(gx,VG,it); equipo(gx,VG,p,.9);
+  const VD=vistaD(p); dibujarPasillo(dx,VD,true); huellas(dx,VD,it); equipo(dx,VD,p,.6);
+  // lecturas
+  const c=conocimiento(it), b=BAHIAS.findIndex(b=>p.x<b.x1);
+  $('#est').innerHTML=ESTADOS.map(e=>'<span'+(e===p.est?' class="on"':'')+'>'+e+'</span>').join('');
+  const sTxt = c.s ? (c.s.corte>=0 ? 'CORTE '+(c.s.corte+1)+' de la línea '+c.s.l+' (marca: x conocida)' : 'línea '+c.s.l+', desvío '+(100*c.s.dy).toFixed(1)+' cm') : '— (fuera de la línea)';
+  $('#lect').innerHTML=[
+    ['estado', p.est], ['tiempo', p.t.toFixed(1)+' s'], ['sensor de línea', sTxt],
+    ['postes cruzados (LiDAR)', c.postes+' → bahía '+(Math.max(0,c.postes))],
+    ['cortes cruzados (línea)', c.cortes],
+    ['última marca', 'x = '+c.ultMarca.toFixed(2)+' m'],
+    ['error a lo largo (odometría, 1 %)', '≈ '+(100*c.err).toFixed(1)+' cm'],
+    ['pose real', 'x '+p.x.toFixed(2)+' · y '+(100*p.y).toFixed(0)+' cm · rumbo '+D(p.th).toFixed(1)+'°'],
+  ].map(([a,b])=>'<div>'+a+'</div><div>'+b+'</div>').join('');
+  $('#t').value=Math.round(1000*it/(traj.length-1));
+}
+function margenes(){
+  const filas=[];
+  for (const lado of ['L','R']){ const m=Math.min(...MANIOBRAS.filter(x=>x.nombre[0]===lado&&!x.nombre.startsWith('cambio')).map(x=>margen(x.poses)));
+    filas.push(['entrar/salir, lado '+lado, m]); }
+  const mc=Math.min(...MANIOBRAS.filter(x=>x.nombre.startsWith('cambio')).map(x=>margen(x.poses))); filas.push(['cambio de carril (zonas)',mc]);
+  filas.push(['carril L, recto', margen(tramo([0,YCAR.L,0],{d:0,sen:1,s:LARGO}))]);
+  filas.push(['carril R, recto', margen(tramo([0,YCAR.R,0],{d:0,sen:1,s:LARGO}))]);
+  $('#marg').innerHTML=filas.map(([a,m])=>'<div>'+a+'</div><div class="'+(m<0?'mal':'bien')+'">'+(100*m).toFixed(1)+' cm</div>').join('')+
+    '<div>líneas</div><div>L a '+(100*YCAR.L).toFixed(1)+' cm · R a '+(100*YCAR.R).toFixed(1)+' cm del centro</div>';
+}
+function tabla(){
+  const tb=$('#tabla tbody'); tb.innerHTML='';
+  for (const l of ['L','R']) CORTES[l].forEach((c,i)=>{ const tr=document.createElement('tr');
+    tr.innerHTML='<td>'+l+'</td><td>'+(i+1)+'</td><td>'+c[0].toFixed(2)+'</td><td>'+c[1].toFixed(2)+'</td><td>'+(100*(c[1]-c[0])).toFixed(0)+'</td><td>'+[...c.por].slice(0,3).join('; ')+(c.por.size>3?' …':'')+'</td>'; tb.appendChild(tr); });
+}
+function rehacer(){
+  const ds=+$('#ds').value; CORTES=calcularCortes(ds); traj=planear($('#mision').value, ds); it=0; tAnim=0; corre=false; $('#play').textContent='▶ Andar';
+  margenes(); tabla(); dibujar(); }
+Object.keys(MISIONES).forEach(n=>{ const o=document.createElement('option'); o.textContent=n; $('#mision').appendChild(o); });
+$('#mision').onchange=rehacer; $('#ds').onchange=rehacer;
+$('#play').onclick=()=>{ if (it>=traj.length-1){ it=0; tAnim=0; } corre=!corre; $('#play').textContent=corre?'❚❚ Pausa':'▶ Andar'; };
+$('#reset').onclick=()=>{ it=0; tAnim=0; corre=false; $('#play').textContent='▶ Andar'; dibujar(); };
+$('#t').oninput=e=>{ it=Math.round((traj.length-1)*e.target.value/1000); tAnim=traj[it].t; dibujar(); };
+function bucle(ts){ const dt=ult?(ts-ult)/1000:0; ult=ts;
+  if (corre){ tAnim+=dt*(+$('#vel').value); while(it<traj.length-1 && traj[it+1].t<=tAnim) it++; if (it>=traj.length-1){ corre=false; $('#play').textContent='▶ Andar'; } dibujar(); }
+  requestAnimationFrame(bucle); }
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', dibujar);
+rehacer(); requestAnimationFrame(bucle);
+</script>
+</body>
+</html>

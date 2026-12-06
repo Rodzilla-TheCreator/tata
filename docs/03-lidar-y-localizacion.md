@@ -38,6 +38,12 @@ las uñas**:
 - **Contras de campo:** cinta en un pasillo con tráfico se gasta; la canaleta de drenaje la corta; RETHINK tiene que
   aceptar que se pegue algo en su piso; el sensor va bajo el equipo y sigue la línea con la motriz corrida (0.325).
 
+**06-dic, la simulación del pasillo (`sim/linea.html`):** dos líneas a ±35 cm del centro. Cada giro a una bahía cruza
+**las dos** líneas (la motriz barre un arco de ~1.7 m): cortando la cinta donde pasan las ruedas, quedan 68 cortes de
+~50 cm y **se pierde el 45–49 % de cada línea** (28 % si se corta solo bajo la motriz al girar en el lugar). Seguirla
+igual se puede (los huecos se cruzan con el rumbo de la odometría), y los cortes son marcas cada ~1 m. Márgenes: giro
+8 cm, cambio de carril 16.5 cm.
+
 **Lectura:** línea + marca por bahía + odometría calibrada en giro es una alternativa real al ArUco **en el traslado**
 (88 % contra 39 % de la odometría sola), barata y probada en AGV. No reemplaza la cámara de las uñas para la entrada.
 Las pruebas de giros deciden entre A y C.
