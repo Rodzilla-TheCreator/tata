@@ -366,8 +366,8 @@ class Ventana:
             c.create_text(cx, 209, text=t2, fill=TXT, font=("Segoe UI", 8))
         act = []
         if y: act.append("UÑAS %s" % ("ABAJO" if y > 0 else "ARRIBA"))
-        if b & 8: act.append("DESPLAZ ←")
-        if b & 4: act.append("DESPLAZ →")
+        if b & 8: act.append("DESPLAZ (stick →)")
+        if b & 4: act.append("DESPLAZ (stick ←)")
         c.create_text(500, 222, text=" · ".join(act), fill=VER, font=("Segoe UI", 8, "bold"))
         # cruceta
         cx, cy, k = 228, 150, 30
