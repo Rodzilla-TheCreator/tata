@@ -148,7 +148,8 @@ class Ventana:
         tk.Label(h, text="rueda a:", fg="#9aa4b1", bg="#1e2228").pack(side="left")
         # las recetas son δ (desde la recta) de analisis/giro_opciones.py; el botón manda ang = RECTA + δ
         for txt, a in (("%+.1f recta MT 122" % RECTA, RECTA), ("buscar tope corto (+95)", TOPE_MAX), ("buscar tope largo (−115)", TOPE_MIN),
-                       ("receta δ −96.6", RECTA - 96.6), ("receta δ +74.9", RECTA + 74.9), ("δ +30 arco", RECTA + 30.0)):
+                       ("receta %+.1f (δ −96.6)" % (RECTA - 96.6), RECTA - 96.6), ("receta %+.1f (δ +74.9)" % (RECTA + 74.9), RECTA + 74.9),
+                       ("arco %+.1f (δ +30)" % (RECTA + 30.0), RECTA + 30.0)):
             tk.Button(h, text=txt, command=lambda a=a: self.ponerObj(a), takefocus=0).pack(side="left", padx=3)
         tk.Button(h, text="MARCA (M)", bg="#6a1b9a", fg="white", command=self.marca, takefocus=0).pack(side="left", padx=12)
         self.lPose = tk.Label(r, text="desde la marca —", fg="#ce93d8", bg="#1e2228", font=("Consolas", 14, "bold"))
@@ -215,7 +216,9 @@ class Ventana:
     # ---- acciones ----
     def armar(self):
         if messagebox.askyesno("Armar", "¿La llave está en OFF?\n\nDespués de armar, subí la llave y esperá "
-                                        "«OPERACIONAL». Parado en el pedal real."):
+                                        "«OPERACIONAL».\n\nPedal: si está el EMULADO, después de OPERACIONAL apretá "
+                                        "R (rearmar) y P (pisar, con la marcha en 0); el paro es su INTERRUPTOR. "
+                                        "Si está el pedal real, parado en el pedal."):
             mandar("A")
             self.bArmar.configure(text="ARMADO", bg="#555", state="disabled")
         self.r.focus_force()
