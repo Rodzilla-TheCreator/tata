@@ -41,7 +41,8 @@ from mando import NEUTRO, QUIETO_MS, Control, Reglas   # noqa: E402
 RECTA = -1.30
 
 PUERTO = sys.argv[1] if len(sys.argv) > 1 else "COM6"
-ANG_MIN, ANG_MAX = -100.0, 78.0
+ANG_MIN, ANG_MAX = -100.0, 78.0          # A/D y los botones normales (manejar lejos de los topes)
+TOPE_MIN, TOPE_MAX = -115.0, 95.0        # 07-dic: «buscar tope» (C3): pasa del recorte, el equipo traba y el ESP da SIN_RESP
 GIRO_GPS = 20.0                     # grados de RUEDA por segundo mientras se mantiene A o D
 
 # tecla: (texto en pantalla, fila, columna)
@@ -146,7 +147,7 @@ class Ventana:
         h = tk.Frame(r, bg="#1e2228"); h.pack(fill="x", padx=10, pady=2)
         tk.Label(h, text="rueda a:", fg="#9aa4b1", bg="#1e2228").pack(side="left")
         # las recetas son δ (desde la recta) de analisis/giro_opciones.py; el botón manda ang = RECTA + δ
-        for txt, a in (("%+.1f recta MT 122" % RECTA, RECTA), ("+78 tope corto", 78.0), ("−100 tope largo", -100.0),
+        for txt, a in (("%+.1f recta MT 122" % RECTA, RECTA), ("buscar tope corto (+95)", TOPE_MAX), ("buscar tope largo (−115)", TOPE_MIN),
                        ("receta δ −96.6", RECTA - 96.6), ("receta δ +74.9", RECTA + 74.9), ("δ +30 arco", RECTA + 30.0)):
             tk.Button(h, text=txt, command=lambda a=a: self.ponerObj(a), takefocus=0).pack(side="left", padx=3)
         tk.Button(h, text="MARCA (M)", bg="#6a1b9a", fg="white", command=self.marca, takefocus=0).pack(side="left", padx=12)
@@ -223,7 +224,10 @@ class Ventana:
         if self.ang is None:
             self.escribir("sin 0x184: no se puede girar la rueda")
             return
-        self.obj = max(ANG_MIN, min(ANG_MAX, a))
+        lo, hi = (TOPE_MIN, TOPE_MAX) if a in (TOPE_MIN, TOPE_MAX) else (ANG_MIN, ANG_MAX)
+        self.obj = max(lo, min(hi, a))
+        if a in (TOPE_MIN, TOPE_MAX):
+            self.escribir("buscando el tope: la rueda va hasta trabarse; anotá el ángulo donde queda (SIN RESPUESTA es normal)")
 
     def marca(self):
         self.n_marca += 1

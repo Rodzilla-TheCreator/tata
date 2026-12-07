@@ -76,7 +76,7 @@ const uint32_t ID_VEL = 0x188;
 const float ESCALA_VEL = 6.61e-4f;   // MT 122 (01-dic): 0.905 x 7.30e-4 (3 m de cinta ida y vuelta). El del 23-nov era 7.30e-4
 float vel = 0, dist = 0, recorrido = 0;  // m/s, m con signo, m sin signo
 uint32_t tVel = 0;
-const float ANG_MIN = -100.0f, ANG_MAX = 78.0f, BANDA = 0.5f, KP = 30.0f, RATE_MAX = 180.0f, RATE_MIN = 25.0f;
+const float ANG_MIN = -120.0f, ANG_MAX = 100.0f,  /* 07-dic: era -100/78, recortaba antes del tope (C3 dio -99.6 / 77.7); el tope lo pone el equipo y SIN_RESP suelta */ BANDA = 0.5f, KP = 30.0f, RATE_MAX = 180.0f, RATE_MIN = 25.0f;
 const uint32_t SIN184_MS = 300, SIGNO_MS = 600, STALL_MS = 2000, ARRANQUE_MS = 400;   // 01-dic: SIGNO 400->600, STALL 1500->2000
 const float AVANCE_MIN = 0.3f, SIGNO_GRADOS = 2.0f;                                  // 01-dic: 1° -> 2° (la inercia pasaba 1.8°)
 uint32_t tMov = 0; float angMov = 0;                                                 // último avance de la rueda
