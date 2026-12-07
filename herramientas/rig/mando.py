@@ -13,6 +13,8 @@ Lo usa teleop_wasd.py con el botón «CONECTAR CONTROL». Las reglas son las de 
   stick der. ↑↓  uñas · stick der. ←→ desplazador · cruceta ↑↓ pantógrafo · cruceta ←→ puntas ↑/↓
                  (la hidráulica solo con el equipo detenido y sin marcha)
   A, X, RB, BACK libres a propósito
+  (07-dic) el stick derecho cuenta solo por su eje DOMINANTE (de lado con algo de diagonal no mueve las uñas) y la
+  cruceta en diagonal no hace nada. Con el pedal emulado (teleop_wasd), LB sostenido es también el PEDAL.
 
   Arranque en cero: al conectar, o al volver de un corte, nada se mueve hasta ver los gatillos en 0, los sticks al
   centro, la cruceta suelta, y LB apretado DESDE suelto.
@@ -108,17 +110,26 @@ class Reglas:
         giro = _zm(e["lx"], ZM_STICK) * GIRO_GPS * dt        # regla 4: el stick mueve la rueda, no la pone
 
         y = p = b = 0
-        hidr = any((abs(e["rx"]) >= ZM_STICK, abs(e["ry"]) >= ZM_STICK, e["dx"], e["dy"]))
+        # 07-dic: el stick derecho nunca va perfecto de lado: con un poco de diagonal el eje vertical pasaba la zona
+        # muerta y las uñas se movían al usar el desplazador. Cuenta solo el eje DOMINANTE. Y la cruceta en diagonal
+        # (dos flechas a la vez) no hace nada: así ← nunca arrastra ↑ (pantógrafo) ni al revés.
+        srx, sry = e["rx"], e["ry"]
+        if abs(srx) >= abs(sry):
+            sry = 0.0
+        else:
+            srx = 0.0
+        cdx, cdy = (e["dx"], e["dy"]) if not (e["dx"] and e["dy"]) else (0, 0)
+        hidr = any((abs(srx) >= ZM_STICK, abs(sry) >= ZM_STICK, cdx, cdy))
         if hidr:
             if quieto and m == 0:                            # la hidráulica solo detenido
-                ry = _zm(e["ry"], ZM_STICK)                  # stick abajo (+) = uñas ABAJO (+), como E
+                ry = _zm(sry, ZM_STICK)                      # stick abajo (+) = uñas ABAJO (+), como E
                 y = int(round(elev * abs(ry))) * (1 if ry > 0 else -1) if ry else 0
-                p = pant * e["dy"]                           # cruceta ↑ = pantógrafo ADELANTE (+), como U
-                rx = _zm(e["rx"], ZM_STICK)
+                p = pant * cdy                               # cruceta ↑ = pantógrafo ADELANTE (+), como U
+                rx = _zm(srx, ZM_STICK)
                 if rx < 0: b |= 8                            # desplazador ← (J)
                 if rx > 0: b |= 4                            # desplazador → (L)
-                if e["dx"] < 0: b |= 1                       # puntas ↑ (I)
-                if e["dx"] > 0: b |= 2                       # puntas ↓ (K)
+                if cdx < 0: b |= 1                           # puntas ↑ (I)
+                if cdx > 0: b |= 2                           # puntas ↓ (K)
             else:
                 self.aviso = "HIDRÁULICA: solo con el equipo detenido y sin marcha"
         return dict(m=m, y=y, p=p, b=b, h=h, giro=giro, estado="LISTO · %s · %s" % (sent, modo))
@@ -272,8 +283,17 @@ def _prueba():
     chk("hidráulica andando: y=0", s["y"] == 0 and "HIDRÁULICA" in r.aviso)
     s = r.paso(e(lb=True, ry=-1.0), True, V, EL, PA)
     chk("control: detenido, stick der. arriba → uñas ARRIBA (y = -80)", s["y"] == -EL)
-    s = r.paso(e(lb=True, dy=1, dx=-1, rx=1.0), True, V, EL, PA)
-    chk("cruceta ↑ = pantógrafo +, ← = puntas ↑ (b1), stick → = desplazador → (b4)", s["p"] == PA and s["b"] == 1 | 4)
+    s = r.paso(e(lb=True, dy=1, rx=1.0), True, V, EL, PA)
+    chk("cruceta ↑ = pantógrafo +, stick → = desplazador → (b4)", s["p"] == PA and s["b"] == 4)
+    s = r.paso(e(lb=True, dx=-1), True, V, EL, PA)
+    chk("cruceta ← = puntas ↑ (b1)", s["b"] == 1 and s["p"] == 0)
+    # 07-dic: el stick derecho de lado con algo de diagonal movía las uñas
+    s = r.paso(e(lb=True, rx=1.0, ry=-0.35), True, V, EL, PA)
+    chk("stick der. de lado con 35 % de diagonal: desplazador, las uñas NO (y = 0)", s["y"] == 0 and s["b"] == 4)
+    s = r.paso(e(lb=True, rx=0.35, ry=-1.0), True, V, EL, PA)
+    chk("control: stick der. arriba con 35 % de lado: uñas arriba, desplazador NO", s["y"] == -EL and s["b"] == 0)
+    s = r.paso(e(lb=True, dx=-1, dy=1), True, V, EL, PA)
+    chk("cruceta en diagonal (← y ↑): nada", s["p"] == 0 and s["b"] == 0)
 
     s = r.paso(e(lb=True, lx=1.0), False, V, EL, PA, dt=0.05)
     chk("stick izq. a fondo: la rueda se mueve 1° por cuadro de 50 ms", abs(s["giro"] - 1.0) < 1e-9)

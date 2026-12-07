@@ -121,7 +121,7 @@ class Ventana:
         self.c.pack(side="left")
         teclado = tk.Frame(mid, bg="#1e2228"); teclado.pack(side="left", padx=12)
         self.fTeclado = teclado
-        self.cm = tk.Canvas(mid, width=470, height=230, bg="#2a2f37", highlightthickness=0)   # el control (oculto)
+        self.cm = tk.Canvas(mid, width=560, height=285, bg="#2a2f37", highlightthickness=0)   # el control (oculto)
         self.k = {}
         for k, (txt, fila, col) in TECLAS.items():
             l = tk.Label(teclado, text=txt, width=10, height=3, font=("Segoe UI", 9, "bold"), bg="#3c444f", fg="white")
@@ -326,27 +326,72 @@ class Ventana:
         return s["m"], s["y"], s["p"], s["b"], s["h"]
 
     def dibujar_control(self):
+        """07-dic: el control entero en pantalla. Cada mando con su función; amarillo = apretado, verde = lo que de
+        verdad se manda (la hidráulica solo detenido, el stick derecho por su eje dominante, la cruceta sin diagonales)."""
         c, e, s = self.cm, self.e_ctl, self.s_ctl
         c.delete("all")
         if not s:
             return
+        AMA, VER, GRI, OSC, TXT = "#f0b429", "#4caf50", "#3c444f", "#2a2f37", "#9aa4b1"
         bloq = self.reglas.bloqueado
-        c.create_text(235, 14, text=self.ctl.nombre[:60], fill="#9aa4b1")
-        c.create_rectangle(20, 30, 150, 62, fill="#f0b429" if e["lb"] else "#3c444f", outline="")
-        c.create_text(85, 46, text="LB hombre-presente", fill="black" if e["lb"] else "white", font=("Segoe UI", 9, "bold"))
-        for x0, val, txt, col in ((20, e["lt"], "LT frena", "#ef5350"), (320, e["rt"], "RT marcha", "#4caf50")):
-            c.create_rectangle(x0, 70, x0 + 130, 90, outline="#5b6573")
-            c.create_rectangle(x0, 70, x0 + 130 * max(0.0, min(1.0, val)), 90, fill=col, outline="")
-            c.create_text(x0 + 65, 100, text=txt, fill="#9aa4b1")
-        for cx, sx, sy, txt in ((90, e["lx"], 0.0, "stick izq.: rueda"), (380, e["rx"], e["ry"], "stick der.: uñas / desplaz.")):
-            c.create_oval(cx - 32, 150 - 32, cx + 32, 150 + 32, outline="#5b6573", width=2)
-            c.create_oval(cx + 28 * sx - 7, 150 + 28 * sy - 7, cx + 28 * sx + 7, 150 + 28 * sy + 7, fill="#4fc3f7", outline="")
-            c.create_text(cx, 195, text=txt, fill="#9aa4b1")
-        c.create_text(235, 130, text="sentido: %s" % ("HACIA LAS UÑAS" if self.reglas.sentido > 0 else "OPUESTO A LAS UÑAS"),
-                      fill="white", font=("Segoe UI", 10, "bold"))
-        c.create_text(235, 150, text="modo: %s   (START)" % ("TRABAJO" if self.reglas.trabajo else "ARRASTRE"), fill="white")
-        c.create_text(235, 170, text="detenido" if self.quieto else "EN MARCHA (o sin velocidad)", fill="#9aa4b1")
-        c.create_text(235, 218, text=s["estado"][:70], fill="#ef5350" if bloq else "#4caf50", font=("Segoe UI", 9, "bold"))
+        y, pp, b = s["y"], s["p"], s["b"]
+
+        def boton(x0, y0, w, h, txt, apretado, activo=None):
+            col = VER if activo else (AMA if apretado else GRI)
+            c.create_rectangle(x0, y0, x0 + w, y0 + h, fill=col, outline="")
+            c.create_text(x0 + w / 2, y0 + h / 2, text=txt, fill="black" if (apretado or activo) else "white",
+                          font=("Segoe UI", 8, "bold"), justify="center")
+
+        def barra(x0, y0, val, txt, col):
+            c.create_rectangle(x0, y0, x0 + 150, y0 + 18, outline="#5b6573")
+            c.create_rectangle(x0, y0, x0 + 150 * max(0.0, min(1.0, val)), y0 + 18, fill=col, outline="")
+            c.create_text(x0 + 75, y0 + 9, text="%s %3d %%" % (txt, round(100 * val)), fill="white",
+                          font=("Segoe UI", 8, "bold"))
+
+        c.create_text(280, 10, text=self.ctl.nombre[:70], fill=TXT)
+        # hombros y gatillos
+        boton(10, 22, 160, 34, "LB  hombre-presente\n+ PEDAL (sostenido)", e["lb"], e["lb"] and not bloq)
+        boton(390, 22, 160, 34, "RB  libre", False)
+        barra(10, 62, e["lt"], "LT  FRENA", "#ef5350")
+        barra(400, 62, e["rt"], "RT  MARCHA", VER)
+        # sticks
+        for cx, sx, sy, t1, t2 in ((95, e["lx"], e["ly"], "stick izq. ←→", "RUEDA (la mueve y queda)"),
+                                   (500, e["rx"], e["ry"], "stick der. ↑↓ UÑAS", "←→ DESPLAZADOR")):
+            c.create_oval(cx - 34, 150 - 34, cx + 34, 150 + 34, outline="#5b6573", width=2)
+            c.create_line(cx - 34, 150, cx + 34, 150, fill="#3c444f")
+            c.create_line(cx, 150 - 34, cx, 150 + 34, fill="#3c444f")
+            c.create_oval(cx + 30 * sx - 7, 150 + 30 * sy - 7, cx + 30 * sx + 7, 150 + 30 * sy + 7,
+                          fill="#4fc3f7", outline="")
+            c.create_text(cx, 196, text=t1, fill=TXT, font=("Segoe UI", 8))
+            c.create_text(cx, 209, text=t2, fill=TXT, font=("Segoe UI", 8))
+        act = []
+        if y: act.append("UÑAS %s" % ("ABAJO" if y > 0 else "ARRIBA"))
+        if b & 8: act.append("DESPLAZ ←")
+        if b & 4: act.append("DESPLAZ →")
+        c.create_text(500, 222, text=" · ".join(act), fill=VER, font=("Segoe UI", 8, "bold"))
+        # cruceta
+        cx, cy, k = 228, 150, 30
+        boton(cx - 26, cy - k - 22, 52, 30, "↑\npantóg. adel.", e["dy"] > 0, pp > 0)
+        boton(cx - 26, cy + k - 8, 52, 30, "↓\npantóg. atrás", e["dy"] < 0, pp < 0)
+        boton(cx - 26 - 56, cy - 15, 52, 30, "←\npuntas ↑", e["dx"] < 0, bool(b & 1))
+        boton(cx + 30, cy - 15, 52, 30, "→\npuntas ↓", e["dx"] > 0, bool(b & 2))
+        c.create_text(cx, cy, text="cruceta", fill=TXT, font=("Segoe UI", 7))
+        # botones de la derecha
+        bx, by = 322, 112
+        boton(bx + 30, by - 4, 60, 26, "Y  pito", e["y"], s["h"] > 0)
+        boton(bx, by + 26, 60, 26, "X  libre", False)
+        boton(bx + 62, by + 26, 60, 26, "B  sentido", e["b"])
+        boton(bx + 30, by + 56, 60, 26, "A  libre", False)
+        boton(250, 22, 70, 26, "BACK libre", False)
+        boton(325, 22, 60, 26, "START\nmodo", e["start"])
+        # estado
+        c.create_text(280, 236, text="sentido: %s   ·   modo: %s   ·   %s" % (
+            "HACIA LAS UÑAS" if self.reglas.sentido > 0 else "OPUESTO A LAS UÑAS",
+            "TRABAJO" if self.reglas.trabajo else "ARRASTRE (½)", "detenido" if self.quieto else "EN MARCHA"),
+            fill="white", font=("Segoe UI", 9, "bold"))
+        c.create_text(280, 254, text="B y START solo detenido y con los gatillos en 0 · la hidráulica solo detenido",
+                      fill=TXT, font=("Segoe UI", 8))
+        c.create_text(280, 274, text=s["estado"][:90], fill="#ef5350" if bloq else VER, font=("Segoe UI", 9, "bold"))
 
     def escribir(self, s):
         self.t.insert("end", "%s  %s\n" % (dt.datetime.now().strftime("%H:%M:%S"), s))
