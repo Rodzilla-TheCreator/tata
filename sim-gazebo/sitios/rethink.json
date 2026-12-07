@@ -13,11 +13,11 @@
     7
    ],
    [
-    9.83,
+    20.07,
     6
    ]
   ],
-  "nota": "pasillo B del DXF: 7 bahías + hueco de 2.66 + 6 bahías (linea.py)"
+  "nota": "pasillo B del DXF: 7 bahías + hueco de 2.66 + 6 bahías (linea.py) · 07-dic: el segundo tramo empieza en 20.07 = 7 × 2.47 + 0.12 + 2.66 (linea.X2); decía 9.83, mal"
  },
  "lineas": [
   {
@@ -26,7 +26,18 @@
    "ancho": 0.1,
    "color": "amarilla",
    "tipo": "franja pintada",
-   "medido": false
+   "medido": false,
+   "huecos": [
+    [
+     3.823333333333334,
+     4.823333333333334
+    ],
+    [
+     10.48,
+     11.48
+    ]
+   ],
+   "huecos_nota": "del mundo de Gazebo (franja_rethink); en RETHINK se relevan con flexómetro: cada tramo donde la franja no se ve (borrada o tapada por un IBC de N1)"
   },
   {
    "lado": "R",
@@ -34,7 +45,14 @@
    "ancho": 0.1,
    "color": "amarilla",
    "tipo": "franja pintada",
-   "medido": false
+   "medido": false,
+   "huecos": [
+    [
+     7.6466666666666665,
+     8.646666666666667
+    ]
+   ],
+   "huecos_nota": "del mundo de Gazebo (franja_rethink); en RETHINK se relevan con flexómetro: cada tramo donde la franja no se ve (borrada o tapada por un IBC de N1)"
   }
  ],
  "sin_linea": {

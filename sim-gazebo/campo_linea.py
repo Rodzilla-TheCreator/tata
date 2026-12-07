@@ -106,6 +106,8 @@ class FuenteSim:
         self.t_cam = -1.0
         self.gz = CF.Gz(variante) if gz else None
         self.linea = {} if v.get('sin_linea') else self._lineas()
+        # los tramos sin línea DE VERDAD: los del sitio, salvo que la verdad diga otros (un IBC que nadie relevó)
+        self.huecos = v.get('huecos') or {l['lado']: l.get('huecos', []) for l in sitio['lineas']}
 
     def _lineas(self):
         out = {}
@@ -162,6 +164,8 @@ class FuenteSim:
             us, vi, vo = [], [], []
             for L, (yi, ye) in self.linea.items():
                 xs = np.linspace(-3, 3, 600)
+                for a_, b_ in self.huecos.get(L, []):           # donde no hay línea que ver
+                    xs = xs[(x + xs < a_) | (x + xs > b_)]
                 pts_i = np.c_[x + xs, np.full_like(xs, yi)]
                 pts_e = np.c_[x + xs, np.full_like(xs, ye)]
                 a = [np.c_[(p[:, 0] - x) * c + (p[:, 1] - y) * s, -(p[:, 0] - x) * s + (p[:, 1] - y) * c,
@@ -396,6 +400,8 @@ class Programa:
         self.cinta = 'negra' if sitio['lineas'][0]['color'] == 'negra' else 'amarilla'
         self.ancho = sitio['lineas'][0]['ancho']
         self.lineas = {l['lado']: (1 if l['lado'] == 'L' else -1) * abs(l['y_interior']) for l in sitio['lineas']}
+        # los tramos conocidos donde la línea no se ve (borrada, tapada por un IBC): se relevan en el sitio
+        self.huecos = {l['lado']: l.get('huecos', []) for l in sitio['lineas']}
         self.PX = postes_x(sitio)
         self.cara = sitio['longitudinales']['cara_y']
         self.lado_bahia = lado_bahia
@@ -513,7 +519,10 @@ class Programa:
         x, y, th, _, _ = self.ekf.x
         # supervisor: en SIGUE la línea tiene que verse
         if self.estado == 'SIGUE' and obs.get('pix') is not None:
-            self.sin_linea = 0.0 if vio else self.sin_linea + abs(obs['vel']) * DT_CAM
+            xcam = x + self.mont['izq'][1][0] * math.cos(th)
+            L = 'L' if math.cos(th) > 0 else 'R'
+            en_hueco = any(a - 0.35 <= xcam <= b + 0.35 for a, b in self.huecos.get(L, []))
+            self.sin_linea = 0.0 if (vio or en_hueco) else self.sin_linea + abs(obs['vel']) * DT_CAM
             if self.sin_linea > 0.5:
                 self._perder(f'no ve la línea hace {100 * self.sin_linea:.0f} cm')
             if abs(y - self.y_car) > 0.30 or abs(envolver(th)) > math.radians(10):
@@ -619,10 +628,10 @@ def correr(fuente, prog, grabar=None, t_max=400.0):
     return mandado
 
 
-def bahia_taller(S):
-    """La bahía de prueba del taller: entre las cajas 1 y 2, el slot 'a' (como linea.slot_x)."""
+def bahia_taller(S, k=1):
+    """La bahía de prueba: entre las cajas (postes) k y k + 1, el slot 'a' (como linea.slot_x)."""
     px = postes_x(S) - 0.06
-    x0 = px[1] + 0.12
+    x0 = px[k] + 0.12
     return x0 + (2.35 - 2) / 3 + 0.5
 
 
@@ -636,7 +645,8 @@ def verdad_mal(S):
     return dict(cams=c, escala=1.015, recta=o['recta_0x184_grados'] + 0.6, e=o['e_motriz_m'] - 0.025)
 
 
-def una(sitio='taller', semilla=0, verdad=None, gz=False, grabar=None, calibrado=None, ruido_ini=True):
+def una(sitio='taller', semilla=0, verdad=None, gz=False, grabar=None, calibrado=None, ruido_ini=True, bahia=1,
+        variante=None):
     S = cargar_sitio(sitio)
     if calibrado:
         S = json.loads(json.dumps(S))
@@ -649,8 +659,8 @@ def una(sitio='taller', semilla=0, verdad=None, gz=False, grabar=None, calibrado
     rng = np.random.default_rng(1000 + semilla)
     p_ver = (X0 + (rng.uniform(-0.05, 0.05) if ruido_ini else 0), YCAR + (rng.uniform(-0.02, 0.02) if ruido_ini else 0),
              math.radians(rng.uniform(-1, 1)) if ruido_ini else 0.0)
-    xs = bahia_taller(S)
-    F = FuenteSim(S, verdad, p_ver, semilla, gz)
+    xs = bahia_taller(S, bahia)
+    F = FuenteSim(S, verdad, p_ver, semilla, gz, variante or ('rethink' if sitio == 'rethink' else 'taller_amarilla'))
     P = Programa(S, (X0, YCAR, 0.0), 'L', xs)
     try:
         correr(F, P, grabar)
@@ -720,6 +730,7 @@ if __name__ == '__main__':
     ap.add_argument('--sitio', default='taller')
     ap.add_argument('--semilla', type=int, default=0)
     ap.add_argument('--grabar', default=None)
+    ap.add_argument('--bahia', type=int, default=1, help='la bahía de prueba: entre los postes k y k + 1')
     ap.add_argument('--i3', action='store_true', help='¿le alcanza a la i3? (con --camaras 0 1, también las webcams)')
     ap.add_argument('--camaras', type=int, nargs='*', default=None)
     ap.add_argument('--mal', action='store_true', help='(sim) el equipo verdadero distinto del sitio: verdad_mal()')
@@ -728,12 +739,12 @@ if __name__ == '__main__':
         rendimiento(camaras=a.camaras)
     elif a.sim:
         print(una(a.sitio, a.semilla, verdad=verdad_mal(cargar_sitio(a.sitio)) if a.mal else None, gz=a.gz,
-                  grabar=a.grabar))
+                  grabar=a.grabar, bahia=a.bahia))
     elif a.repetir:
         S = cargar_sitio(json.load(open(os.path.join(a.repetir, 'meta.json')))['sitio']) if os.path.exists(
             os.path.join(a.repetir, 'meta.json')) else cargar_sitio(a.sitio)
         F = FuenteRepeticion(a.repetir)
-        P = Programa(S, (X0, YCAR, 0.0), 'L', bahia_taller(S))
+        P = Programa(S, (X0, YCAR, 0.0), 'L', bahia_taller(S, a.bahia))
         correr(F, P)
         orig = [(t['mando'][0], None if t['mando'][1] is None else round(t['mando'][1], 4)) for t in F.ticks]
         rep = F.mandado
@@ -743,7 +754,7 @@ if __name__ == '__main__':
     elif a.equipo:
         S = cargar_sitio(a.sitio)
         F = FuenteEquipo(S, a.equipo, tuple(a.camaras) if a.camaras else (0, 1))
-        P = Programa(S, (X0, YCAR, 0.0), 'L', bahia_taller(S))
+        P = Programa(S, (X0, YCAR, 0.0), 'L', bahia_taller(S, a.bahia))
         try:
             correr(F, P, a.grabar)
         finally:

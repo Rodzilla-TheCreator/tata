@@ -76,6 +76,13 @@ Lo que encontré en el camino:
 | la cinta del taller (mundo de Gazebo) empieza en x −0.5 | en El Aula empieza en **−1.30** | con la salida en −1.0 la cámara no veía cinta. Salida en x −0.5 |
 | las cajas cuentan girando | girando, el pie se ve de costado: 2 rechazos y PERDIDO falso | las cajas solo en QUIETO/SIGUE/FRENA, con el rumbo a ±10° del pasillo |
 
+**RETHINK por el mismo programa** (`--sitio rethink --bahia 4`, franja de 10 cm, protectores; la bahía entre los postes 4
+y 5, pasando un IBC que tapa 1 m de franja y llegando junto a 1 m borrado): FIN, x 0.1 cm, rumbo 0.15°, 5 protectores
+contados. Los tramos sin franja **se relevan** y van al sitio (`huecos` de cada línea): mientras la cámara pasa por uno, el
+supervisor no cuenta «sin línea». CONTROL: un IBC **no relevado** que tapa 1 m → PERDIDO a los 50 cm; uno de 30 cm pasa
+(FIN, x 0.1 cm). Y un error mío: en `sitios/rethink.json` el segundo tramo de postes empezaba en **9.83**, encima del
+primero; es **20.07** (7 × 2.47 + 0.12 + 2.66, `linea.X2`).
+
 **Para maje:** el plano de cinta y cajas (`py campo\aula\aula.py --linea` → `campo/aula/plano_linea.svg`) y el
 procedimiento, paso a paso: **`campo/linea/LEEME.md`**. `--equipo` **no está probado contra el fierro**: habla el
 protocolo de `recta_auto.py` y pasa contra el ESP falso; exige el ESP armado y el CAN OPERACIONAL (no arma), Enter para
