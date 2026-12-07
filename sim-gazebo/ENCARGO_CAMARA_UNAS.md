@@ -79,7 +79,11 @@ Que corra con `py` en la i3. Documentá en `percepcion/LEEME.md` los pasos para 
 
 ## Lo que hay que pedirle a maje (anotalo, no lo inventes)
 
-- **¿Qué cámara es la del cable?** ¿USB, o un kit de cámara para montacargas (analógica AHD/CVBS, 12–24 V, con monitor)?
+- ~~**¿Qué cámara es la del cable?**~~ **Contestado (maje, 07-dic): coaxial más dos hilos de alimentación → es ANALÓGICA**
+  (CVBS o AHD, 12–24 V). Hace falta una capturadora USB: para CVBS, una de video compuesto (EasyCap y similares, 720×480
+  entrelazado); para AHD, un convertidor AHD→CVBS, o pasar la cámara a CVBS si tiene ese modo. Calibrar **a través de
+  la capturadora**, a la resolución que entregue, y desentrelazar. Suelen ser de 100–150° de HFOV con mucha distorsión:
+  el paso 1 tiene que incluir ese caso (modelo ojo de pez de OpenCV si hace falta). Lo que preguntaba antes: ¿USB, o un kit de cámara para montacargas (analógica AHD/CVBS, 12–24 V, con monitor)?
   Si es analógica, hace falta una capturadora USB y la calibración se hace a través de ella.
 - La medida real de la base del IBC: huecos, separación entre huecos, altura del piso al borde inferior del hueco.
 - En el taller: ¿hay una tarima (o un IBC vacío) para probar el detector con una webcam de reemplazo?

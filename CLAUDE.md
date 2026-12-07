@@ -140,6 +140,15 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   (3) la ArUco en la viga como alternativa;
   (4) la lectura en `APROXIMA`/`TOMA`;
   (5) `percepcion/camara_unas.py --vivo`. Cuando llegue la cámara: calibrar y correr.
+- **J · El software de campo del line follower, con Gazebo como banco (07-dic, en SUPERSPEED, después de la H).** No es
+  otra simulación: es el programa que va a correr en la i3, con tres fuentes intercambiables (Gazebo, el equipo, la
+  repetición de lo grabado). Dos sitios como configuración:
+  - **taller**: cinta en la geometría de RETHINK y cajas naranja de cartón donde irían los postes;
+  - **RETHINK**: la franja existente, sucia y mal pintada.
+
+  Además: la calibración en el sitio (escala, recta, `e` y los extrínsecos de las cámaras contra la línea), la prueba de
+  aceptación del taller (seguir, contar, parar, girar a la cruz de tiza; **sin inserción**) y si le alcanza a la i3.
+  Seguí **`sim-gazebo/ENCARGO_CAMPO_LINEA.md`**.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:
