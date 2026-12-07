@@ -415,7 +415,7 @@ def cortes_turno(ys=None):
 def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=False, falla=None, real_dx=0.0,
                  real_dy=0.0, hasta=None, t_falla=200.0, icp=True, lay='eje', xc=CAMARA_X, yp=CAMARA_YP,
                  brazo_mal=False, marca=False, marca_dx=0.0, prot=False, prot_dx=0.0, sin_bordes=False,
-                 borrada=0.0, yf=FRANJA_YF, yf_real=None):
+                 borrada=0.0, yf=FRANJA_YF, yf_real=None, unas=None):
     """marca (G paso 2): lee la marca frente a la bahía al terminar el giro (layout con cámaras al costado).
     marca_dx: la marca de VERDAD pintada corrida (el control)."""
     """falla: None · 'patina' o 'patina:1.10' (a los t_falla s de plan, en tránsito, el equipo se corre 40 cm, o lo que
@@ -483,6 +483,8 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
     lleg, e_est, m_min, ant, k = [], 0.0, 9.0, None, 0
     hecho_falla, t_f, s_f, s_tot = False, None, None, 0.0
     lleg_desp, seg = [], {'+': [], '-': []}
+    n_no_visto = n_corrige_rumbo = 0
+    rng_u = np.random.default_rng(9000 + semilla)
     while not c.ejec.fin and c.t < 3 * T and c.ejec.S_t() < T:
         q_ant = c.planta.q
         r = c.paso()
@@ -561,13 +563,31 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
             seg['+' if c.planta.v > 0 else '-'].append(abs(q[1] - e[1]))   # + : uñas adelante · − : culo adelante
         if k % 5 == 0:
             m_min = min(m_min, c.margen(q, r['c'], 'APROXIMA' if r['etapa'] == 'ELEVA' else r['etapa'])[0])
+        if r['etapa'] == 'EXTIENDE' and ant != 'EXTIENDE' and unas is not None:
+            # I paso 4: la cámara de las uñas, antes de extender (la punta a 3 cm de la cara). Mide el hueco respecto de
+            # las uñas: el desplazador corrige el lateral y, si el rumbo pasa de ±1°, el equipo gira sobre el eje de carga
+            # antes de extender. Si no ve el par: HUECO_NO_VISTO, no extiende (se cuenta y no es llegada)
+            cr, sr = math.cos(r['th']), math.sin(r['th'])
+            ex_, ey_ = q[0] - r['x'], q[1] - r['y']
+            lat_v = -sr * ex_ + cr * ey_                              # + = el equipo a la izquierda del hueco
+            if rng_u.random() > unas.get('p_ve', 1.0):
+                n_no_visto += 1
+                ant = r['etapa']
+                continue
+            c.ejec.desplazador = max(-N.DESPLAZADOR, min(N.DESPLAZADOR, -(lat_v + unas['s_lat'] * rng_u.standard_normal())))
+            e_rb = envolver(q[2] - r['th'])
+            if abs(math.degrees(e_rb + math.radians(unas['s_rumbo']) * rng_u.standard_normal())) > 1.0:
+                th_n = r['th'] + math.radians(unas['s_rumbo']) * rng_u.standard_normal()
+                c.planta.q = (q[0], q[1], th_n)
+                n_corrige_rumbo += 1
+            q = c.planta.q
         if r['etapa'] == 'EXTIENDE' and ant != 'EXTIENDE':
             ll = c.llegada(r) + (abs(math.degrees(envolver(e[2] - q[2]))),)
             lleg.append(ll)
             if t_f is not None and c.t > t_f:
                 lleg_desp.append(ll)
         ant = r['etapa']
-    out = dict(lleg=lleg, lleg_desp=lleg_desp, e_est=e_est, m_min=m_min, t=c.t, fin=c.ejec.fin or c.ejec.S_t() >= T - 1e-6,
+    out = dict(no_visto=n_no_visto, corrige_rumbo=n_corrige_rumbo, lleg=lleg, lleg_desp=lleg_desp, e_est=e_est, m_min=m_min, t=c.t, fin=c.ejec.fin or c.ejec.S_t() >= T - 1e-6,
                t_falla=t_f,
                perdido=None if S is None else (S.estado, S.razon, S.t), s_falla=s_f, s_tot=s_tot,
                bordes=getattr(c.sensor, 'n_bordes', 0), bordes_rech=getattr(c.sensor, 'n_bordes_rechazados', 0),
@@ -607,7 +627,8 @@ def tabla(casos, semillas=(0, 1, 2), extra=None):
                  cree_max=100 * max(r['e_est'] for r in rs), margen=100 * min(r['m_min'] for r in rs),
                  completos=sum(r['fin'] for r in rs), perdidos=[r['perdido'] for r in rs],
                  bordes=np.mean([r['bordes'] for r in rs]), bordes_rech=sum(r['bordes_rech'] for r in rs),
-                 sin_asociar=sum(r['sin_asociar'] for r in rs), crudo=rs)
+                 sin_asociar=sum(r['sin_asociar'] for r in rs), crudo=rs,
+                 no_visto=sum(r.get('no_visto', 0) for r in rs), corrige_rumbo=sum(r.get('corrige_rumbo', 0) for r in rs))
         filas.append(f)
         print(f"  {n:46s} llegadas {f['n']:2d} · fuera de ±4.5 {f['fuera']} · uñas máx {f['lat_max']:5.1f} cm (mediana "
               f"{f['lat_med']:.1f}) · punta máx {f['punta_max']:5.1f} · cree vs real máx {f['cree_max']:6.1f} cm · "
@@ -615,6 +636,8 @@ def tabla(casos, semillas=(0, 1, 2), extra=None):
               f"{f['bordes']:.0f} (rechazados {f['bordes_rech']}, sin asociar {f['sin_asociar']}) · rumbo al llegar máx "
               f"{f['rumbo']:.2f}° (lo que cree vs real {f['rumbo_cree']:.2f}°)"
               + (f" · marcas leídas por turno {f['marcas']:.0f} (rechazadas {f['marcas_rech']})" if f['marcas'] else '')
+              + (f" · cámara de uñas: HUECO_NO_VISTO {f['no_visto']}, corrigió rumbo {f['corrige_rumbo']}"
+                 if f['no_visto'] or f['corrige_rumbo'] else '')
               + ''.join(f" · tránsito {nom_}: cree vs real de lado p95 {100 * np.percentile(v_, 95):.2f} / máx "
                         f"{100 * v_.max():.2f} cm" for k_, nom_ in (('+', 'uñas adelante'), ('-', 'culo adelante'))
                         for v_ in [np.concatenate([r['seg'][k_] for r in rs])] if len(v_)),

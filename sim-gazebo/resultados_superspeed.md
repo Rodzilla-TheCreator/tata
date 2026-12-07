@@ -11,6 +11,81 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## I · La cámara de las uñas: qué cámara, el detector de huecos sin marcas y la lectura antes de extender (07-dic-2026)
+
+**1 · Qué cámara** (`camara_unas_fov.py`). En el carro, entre las uñas, h sobre el fondo de la uña, sin inclinar. Que
+entren los dos huecos (supuestos 0.32 × 0.08, centros a ±0.235) con ±12 cm, ±5° y ±3 cm:
+
+| Distancia cámara → cara | HFOV que hace falta (h 0.10) | C920 54° | GENERAL 43° | 90° | analógica 120° | 150° |
+|---|---|---|---|---|---|---|
+| **1.23 m** (la punta a 3 cm: la que decide) | **46.8°** | sí, 5.1 px/cm | NO | sí, 2.6 | sí, 1.7 | sí, 0.8 |
+| 0.60 m | 85.5° | NO | NO | NO | sí, 3.5 | sí, 1.6 |
+| 0.20 m | 146° | NO | NO | NO | NO | sí, 4.8 |
+
+Alcanza con ver los dos huecos a 1.23 m: ahí se corrige todo, y adentro guía la uña. Foco nítido de ~0.3 a 1.5 m.
+
+**2 · El detector, sin marcas** (`percepcion/camara_unas.py`, prueba `unas_gz.py`, mundo `unas_mundo.py`). Un IBC en
+la bahía con su base y los dos huecos, la jaula y el cubo; el poste, el protector naranja y **el IBC vecino** (sus
+huecos son el distractor); las uñas y dos cámaras en el carro: la **C920** y una **gran angular de 120° a 720×480** (la
+analógica ya corregida; Gazebo no distorsiona). Con las uñas adentro, la uña tapa la parte de abajo del hueco: el
+detector usa **el borde de arriba y los dos costados** de cada hueco, sabe dónde cae la uña en la imagen (es fija) y
+ajusta distancia, lateral, altura, rumbo y la **separación** (no se supone). 40 poses por variante, la mitad en la
+distancia que decide (±5 cm, ±2°, ±3 cm de alto), errores mediana / p95 / máx:
+
+| Variante | Cámara | 1.23–1.26 m: los dos huecos | lateral | altura | rumbo | distancia |
+|---|---|---|---|---|---|---|
+| **N1** (al piso) | **C920** | **17/20** | +0.1 / 0.1 / 0.1 cm | +0.1 / 0.1 / 0.1 | 0.0 / 0.3 / 0.3° | +0.3 / 0.4 / 0.4 |
+| N1 | 120° | 4/20 | +0.4 / 0.4 / 0.4 | +0.2 / 0.2 / 0.3 | +0.2 / 0.3 / 0.3 | +0.6 / 1.0 / 1.1 |
+| **N3** (3.925, viga naranja) | C920 | 17/20 | igual que N1 | | | |
+| CONTROL corrido 5 cm (el equipo va al lugar nominal) | C920 | 15/20 | +0.1 / 0.1 / 0.1 contra la verdad **con** los 5 cm | | | |
+| CONTROL sin IBC (queda el vecino) | las dos | **0** (ni uno) | | | | |
+| CONTROL IBC **vacío** (el hueco gris, sin sombra) | las dos | **0** | | | | |
+| CONTROL una manguera cruza un hueco + una etiqueta | las dos | **0 pares**; 8/20 y 16/20 con uno | uno solo: **hasta 8 cm y 80 cm de distancia** | | | |
+
+Más cerca, 0.60–1.23: C920 7/15, 0.1 cm; 0.20–0.60: 0/5 (la uña llena el hueco). Las 3 de 20 que la C920 pierde a
+1.23 son las de +2.5 a +3 cm de alto: **la uña queda más alta que el hueco y no entraría**.
+
+Lo que tumbé en el camino:
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| distancia +2–4 cm | el túnel oscuro del mundo arrancaba 1 cm adentro de la cara: el canto claro del pilar achicaba el hueco | al ras: +0.9 cm |
+| distancia +0.9 cm (C920), +2 (120°) | el borde subpíxel al umbral fijo: el hueco medio píxel más angosto de cada lado | a mitad entre claro y oscuro: **+0.3 / +0.6** |
+| con 120°, lateral −114 cm | eligió **los huecos del IBC vecino** | un par más corrido que 30 cm es de otra tarima |
+| a 1.23 m pierde la mitad | los costados de la uña (gris 46) pasaban por hueco; y la punta de la uña, delante de la base, fallaba «encima hay base clara» | la máscara de las uñas: lo que toca la uña no es borde de hueco |
+| un hueco solo da distancia | con dos esquinas, distancia y rumbo tienen una solución espejo a ~10 cm | con uno, rumbo fijo en 0 y no se usa para extender |
+
+Los límites: el hueco oscuro **se pinta** (Gazebo headless no hace sombras). Lo que decide en la real es si el hueco se
+ve oscuro: con el IBC vacío de la sim no ve nada (seguro, pero inútil). Las medidas de la base son supuestas.
+
+**4 · Antes de extender** (`turno_carril.py`, `unas=`): al empezar `EXTIENDE`, la cámara mide el hueco con el error de
+arriba (σ 0.1 cm de lado, 0.2° de rumbo, ve el par el 85 %). El desplazador corrige el lateral; si el rumbo pasa de 1°,
+el equipo gira antes; sin el par, `HUECO_NO_VISTO` y no extiende. Turno de RETHINK (franja, layout F, 3 semillas):
+
+| | Llegadas | Fuera de ±4.5 | Uñas máx | HUECO_NO_VISTO |
+|---|---|---|---|---|
+| franja + protectores | 24 | 0 | 3.1 cm | — |
+| **+ cámara de uñas** | 19 | 0 | **0.2 cm** | 5 |
+| franja sola | 24 | 0 | 2.0 cm | — |
+| **franja sola + cámara de uñas** | 19 | 0 | **0.2 cm** | 5 |
+| solo odometría + cámara de uñas | 20 | **13** | 36.6 cm | 4 |
+| CONTROL: cámara con σ 1 cm | 19 | 0 | 2.1 cm | 5 |
+
+**La cámara de las uñas no reemplaza a la línea** (con odometría sola, el error pasa los ±12 cm del desplazador y el
+equipo choca en el camino), pero **baja las uñas de 2–3 cm a 0.2**. `HUECO_NO_VISTO` 5 de 24 es mucho para la operación:
+viene de la cámara a h 0.10, con la uña tapando; un poco más alta o más angosta la uña en la imagen lo baja (no probado).
+
+**5 · Lista para enchufar:** `percepcion/camara_unas.py --vivo` (DirectShow, `--res`, `--desentrelazar` para la
+analógica, CSV) y `--video`: 40 renders de N1 → 31 con huecos; CONTROL 40 sin IBC → **0**. Los pasos para el día que
+llegue, en `percepcion/LEEME.md`. **Falta:** el paso 3 (la ArUco en la viga, como alternativa; con la C920 sin marcas
+ya da 0.1 cm, así que solo hace falta si la real no ve el hueco oscuro), el modelo ojo de pez si la cámara pasa de
+~120°, y la cámara real.
+
+**Para maje:** qué tan oscuros se ven los huecos de un IBC lleno y de uno vacío, con la luz del taller y de RETHINK (una
+foto con el celular a la altura de las uñas, a 1.2 m, alcanza); las medidas de la base (huecos, separación, altura); y
+cuánto deja subir la cámara el carro.
+
+
 ## J · El programa de campo del line follower, la calibración en el sitio y la aceptación (07-dic-2026)
 
 **`campo_linea.py` es el programa que va a correr en la i3**, no otra simulación. Tres fuentes con la misma salida, y el
@@ -55,7 +130,8 @@ Lo que **PERDIDO** atrapa (sitio = verdad, una corrida cada uno): sin cinta → 
 corrige el EKF (llega a 0.2 cm).
 
 **Grabar y repetir:** cada cuadro pasa por un JPEG (calidad 90) **en vivo y al repetir**, y eso es lo que se graba: la
-repetición vuelve a correr la etapa 1 sobre los mismos bytes. `--sim`: 2487 ticks, **BIT A BIT**; CONTROL, un tick
+repetición vuelve a correr la etapa 1 sobre los mismos bytes. `--sim --gz` grabando los cuadros (2498 ticks, 30 MB):
+FIN y la repetición desde los JPEG **BIT A BIT**. `--sim`: 2487 ticks, **BIT A BIT**; CONTROL, un tick
 corrido 1 mm → DISTINTO (2238 de 2588 iguales).
 
 **¿Le alcanza a la i3?** (`--i3`) Un cuadro (decodificar MJPG + cinta + cajas) cuesta **4.8 ms en un núcleo** de

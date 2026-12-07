@@ -60,6 +60,41 @@ El montacargas vuelve a hacer falta al final: para **capturar la odometría real
 las pruebas de movimiento. No para construir nada de lo de arriba.
 
 
+## La cámara de las uñas — lista para enchufar (07-dic-2026, encargo I)
+
+`camara_unas.py` ve **los dos huecos de la tarima del IBC sin marcas** y da, en el marco de las uñas: **lateral** (lo
+corrige el desplazador), **altura** (la elevación; al entrar tiene que dar −2.2 cm), **rumbo** (si pasa de ±1°, el
+equipo gira antes de extender), **distancia** (la marcha) y la separación de los huecos (sale de la imagen). Probado en
+Gazebo (`sim-gazebo/unas_gz.py`, resultados en `sim-gazebo/resultados_superspeed.md`, I).
+
+La cámara de maje es **analógica** (coaxial + alimentación): hace falta una **capturadora USB** (video compuesto; si es
+AHD, un convertidor AHD→CVBS). El día que llegue, en la i3:
+
+1. **Listar**: `py percepcion\calibrar_camara.py --solo-ver --camara 0` (probar 0, 1, 2 hasta ver la capturadora).
+   Anotá la resolución que entrega (720×480 o 640×480).
+2. **Calibrar a través de la capturadora**, a esa resolución: `py percepcion\calibrar_camara.py --nombre unas --res 720x480
+   --cuadro-mm 22`. Si es analógica entrelazada y el tablero sale con «peine» al moverlo, calibrar quieto. **Si es de
+   más de ~120° y el RMS da > 0.5 px, el modelo estándar no alcanza: hay que pasar a `cv2.fisheye` (no está hecho).**
+3. **Montarla** en el carro, entre las uñas, mirando al frente sin inclinar; medir **h** (fondo de la uña → centro del
+   lente) con flexómetro.
+4. **`--vivo` frente a una tarima real** (o un IBC vacío; ojo, ver abajo):
+   `py percepcion\camara_unas.py --vivo --calib percepcion\calib_unas_720x480.npz --h <h> --res 720x480 --desentrelazar --csv unas.csv`
+   Con la punta de las uñas a 3 cm de la cara: medí con flexómetro el lateral (medio de las uñas → medio de los huecos)
+   y la distancia, y comparalos con lo que da. Corré la tarima 5 cm de lado: tiene que cambiar 5 cm.
+5. Anotá en `campo/` y subí el `.npz`, el CSV y unas fotos.
+
+Lo que dio la sim (C920, h 0.10, a la distancia que decide, 1.23–1.26 m): **los dos huecos en 17/20, lateral máx 0.1 cm,
+altura 0.1 cm, rumbo 0.3°, distancia 0.4 cm**. Con la gran angular de 120° a 720×480 (la analógica ya corregida): 4/20,
+porque **las uñas tapan casi todo el hueco** y le quedan ~50 px. Lo que hay que saber de la real:
+- **¿qué tan oscuro es el hueco?** El detector busca la sombra bajo el cubo. Con un IBC **vacío** pintado en la sim
+  (hueco gris, sin sombra) no ve nada: no inventa, pero no sirve. Hay que mirarlo con la cámara en el taller.
+- **la altura de la cámara** sobre la uña: con 0.10 la uña tapa la parte de abajo del hueco; más alto se ve mejor, pero
+  el carro tiene que dejar.
+- las medidas de la base (huecos, separación, altura): supuestas 0.32 × 0.08, centros a ±0.235.
+
+**`--video <archivo o carpeta>`** hace lo mismo sobre un video. **Control:** sobre 40 renders sin IBC, 0 detecciones.
+
+
 ## EKF odometría + ArUco — hecho y validado en sintético (02-nov-2026, en la i3)
 
 `odometria.py` · `ekf.py` · `sim_sintetico.py` · figura `ekf_sintetico.png`. Solo numpy +

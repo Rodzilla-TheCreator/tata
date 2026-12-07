@@ -149,6 +149,12 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   (3) la ArUco en la viga como alternativa;
   (4) la lectura en `APROXIMA`/`TOMA`;
   (5) `percepcion/camara_unas.py --vivo`. Cuando llegue la cámara: calibrar y correr.
+  **◐ 07-dic (`camara_unas_fov.py`, `unas_mundo.py`, `unas_gz.py`, `percepcion/camara_unas.py`):** a 1.23 m hacen
+  falta 47° de HFOV (la C920 sí, la GENERAL no). Detector sin marcas (borde de arriba y costados de cada hueco; sabe
+  dónde cae la uña), en Gazebo N1 y N3: **C920 17/20 a la distancia que decide, lateral 0.1 cm, rumbo 0.3°, distancia
+  0.4 cm**; la de 120° 4/20 (la uña tapa el hueco). Controles: sin IBC 0, IBC vacío 0, IBC corrido 5 cm lo mide;
+  con un hueco tapado no da par (uno solo no se usa). En el turno: **uñas 3.1 → 0.2 cm**; con odometría sola no alcanza.
+  Falta: la ArUco en la viga (paso 3), ojo de pez, y la cámara real (`percepcion/LEEME.md`).
 - **J · El software de campo del line follower, con Gazebo como banco (07-dic, en SUPERSPEED, después de la H).** No es
   otra simulación: es el programa que va a correr en la i3, con tres fuentes intercambiables (Gazebo, el equipo, la
   repetición de lo grabado). Dos sitios como configuración:
