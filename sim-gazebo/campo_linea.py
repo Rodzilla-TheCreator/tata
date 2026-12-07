@@ -200,7 +200,7 @@ class FuenteSim:
                     if (Pc[:, 2] < 0.05).any():
                         continue
                     px = CF.al_pixel(P, K, dist, R, C)
-                    if (px[:, 0] < 2).any() or (px[:, 0] > 638).any() or (px[:, 1] < 0).any() or (px[:, 1] > 478).any():
+                    if not np.isfinite(px).all() or (px[:, 0] < 2).any() or (px[:, 0] > 638).any() or (px[:, 1] < 0).any() or (px[:, 1] > 478).any():
                         continue
                     pies.append((px[:, 0], px[:, 1] + self.V['ruido_px'] * self.rng.standard_normal(30)))
             out[lado] = dict(franja=(np.array(us), np.array(vi), np.array(vo)), pies=pies)

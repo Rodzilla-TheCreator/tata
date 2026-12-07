@@ -57,12 +57,26 @@ AZUL = (0.08, 0.12, 0.30)
 # simulación va con dist = 0 y el de verdad con la distorsión calibrada. FRANJA_DIST=1 lo escribe igual (por si otra
 # versión de Gazebo lo aplica)
 DISTORSION = os.environ.get('FRANJA_DIST', '0') == '1'
+# K paso 1 (07-dic): con FRANJA_DIST=1 el mundo renderiza un pinhole más ancho (distorsion.render_K) y camara_franja.Gz
+# lo deforma con cv2.remap a la cámara real. FRANJA_CAM=general usa la calibración de la GENERAL (k3 −0.48)
+CAMARA = os.environ.get('FRANJA_CAM', 'c920')
 VARIANTES = ('puntos', 'rethink', 'sin_franja', 'sin_prot', 'gastada50', 'taller_amarilla', 'taller_negra', 'taller_sin')
 
 
 def c920():
-    d = np.load(os.path.join(RAIZ, 'percepcion', 'calib_c920_640x480.npz'), allow_pickle=True)
+    """La calibración de la cámara de la franja: la C920, o la GENERAL con FRANJA_CAM=general."""
+    n = 'calib_trasera_640x480.npz' if CAMARA == 'general' else 'calib_c920_640x480.npz'
+    d = np.load(os.path.join(RAIZ, 'percepcion', n), allow_pickle=True)
     return d['camera_matrix'], d['dist_coeffs'].ravel()
+
+
+def k_render():
+    """Los intrínsecos y el tamaño del RENDER: la cámara misma sin distorsión, o el pinhole ancho si FRANJA_DIST=1."""
+    K, dist = c920()
+    if not DISTORSION:
+        return K, 640, 480
+    import distorsion as DS
+    return DS.render_K(K, dist, 640, 480)
 
 
 def disco(nombre, r, x, y, color, z=0.0006, alto=0.0004):
@@ -215,13 +229,11 @@ def main(variante='rethink', semilla=7):
     m.append(f"<model name='rack'><static>true</static><link name='l'>{''.join(rack)}</link></model>")
 
     # ── el equipo: un cuerpo simple (para que se vea) y las dos cámaras oblicuas, con su luz ──
-    K, dist = c920()
+    K, wr, hr = k_render()
     fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
     sens = []
-    # DISTORSION=0: sin <distortion> (la imagen sale pinhole ideal con los intrínsecos; el detector usa dist = 0)
-    dist_xml = '' if not DISTORSION else (
-        f"<distortion><k1>{dist[0]:.5f}</k1><k2>{dist[1]:.5f}</k2><k3>{dist[4]:.5f}</k3><p1>{dist[2]:.5f}</p1>"
-        f"<p2>{dist[3]:.5f}</p2><center>{f(cx / 640)} {f(cy / 480)}</center></distortion>")
+    # (Gazebo ignora <distortion>: ya no se escribe. Con FRANJA_DIST=1 se renderiza más ancho y se deforma después)
+    dist_xml = ''
     import turno_carril as TC  # noqa: F401  (el contorno lo toma de sim_datos)
     with open(os.path.join(RAIZ, 'sim', 'sim_datos.json'), encoding='utf-8') as fh:
         D = json.load(fh)
@@ -232,7 +244,7 @@ def main(variante='rethink', semilla=7):
         vis.append(caja(f'soporte_{nom}', 0.06, 0.06, 0.06, CAM_X, yc - sy * 0.035, CAM_H, (0.1, 0.1, 0.1)))
         sens.append(f"""<sensor name='cam_franja_{nom}' type='camera'>{pose(CAM_X, yc, CAM_H, 0, math.radians(CAM_ALFA), sy * math.pi / 2)}
       <topic>/tata/cam_franja_{nom}</topic><update_rate>10</update_rate><always_on>true</always_on>
-      <camera><horizontal_fov>{f(2 * math.atan(320 / fx))}</horizontal_fov><image><width>640</width><height>480</height><format>R8G8B8</format></image>
+      <camera><horizontal_fov>{f(2 * math.atan(wr / 2 / fx))}</horizontal_fov><image><width>{wr}</width><height>{hr}</height><format>R8G8B8</format></image>
       <clip><near>0.02</near><far>8</far></clip>
       <lens><intrinsics><fx>{f(fx)}</fx><fy>{f(fy)}</fy><cx>{f(cx)}</cx><cy>{f(cy)}</cy><s>0</s></intrinsics></lens>
       {dist_xml}

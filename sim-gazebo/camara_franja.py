@@ -71,11 +71,31 @@ def al_piso(u, v, K, dist, R, C, z=0.0):
     return C[0] + t * d[:, 0], C[1] + t * d[:, 1]
 
 
+def r_doblez(dist):
+    """El radio normalizado donde el polinomio radial deja de crecer (la GENERAL, k3 −0.48: r 0.83). Más afuera, un punto
+    fuera del campo vuelve a caer ADENTRO de la imagen (K paso 1: un cuadradito «a 64 px»). inf si no se dobla."""
+    d = np.asarray(dist, float).ravel()
+    if not d.any():
+        return np.inf
+    k1, k2, k3 = d[0], d[1], (d[4] if len(d) > 4 else 0.0)
+    r = np.linspace(0, 3, 30001)
+    rd = r * (1 + k1 * r ** 2 + k2 * r ** 4 + k3 * r ** 6)
+    i = np.flatnonzero(np.diff(rd) <= 0)
+    return float(r[i[0]]) if len(i) else np.inf
+
+
 def al_pixel(P, K, dist, R, C):
+    """Del piso (marco del equipo) al píxel. NaN si el punto queda detrás de la cámara o pasado el doblez de la
+    distorsión: esos no los ve la cámara, aunque projectPoints los meta en la imagen."""
     import cv2
     Pc = (R @ (np.asarray(P, float) - C).T).T
     rv = np.zeros(3)
-    return cv2.projectPoints(Pc.reshape(-1, 1, 3), rv, rv, K, dist)[0].reshape(-1, 2)
+    px = cv2.projectPoints(Pc.reshape(-1, 1, 3), rv, rv, K, dist)[0].reshape(-1, 2)
+    z = Pc[:, 2]
+    with np.errstate(divide='ignore', invalid='ignore'):
+        r = np.hypot(Pc[:, 0], Pc[:, 1]) / z
+    px[(z <= 0.01) | ~(r < r_doblez(dist))] = np.nan
+    return px
 
 
 def _recta(x, y, iters=4):
@@ -296,6 +316,18 @@ class Gz:
         except Exception:
             return False
 
+    def deformar(self, img):
+        """K paso 1: el render (pinhole ancho) → la imagen de la cámara real, con su distorsión."""
+        if not FM.DISTORSION:
+            return img
+        if not hasattr(self, '_mapa'):
+            import distorsion as DS
+            K, dist = FM.c920()
+            Kr, wr, hr = FM.k_render()
+            self._mapa = DS.mapa(K, dist, W, H, Kr)
+        import distorsion as DS
+        return DS.deformar(img, *self._mapa)
+
     def tomar(self, q):
         self.poner(q)
         t0 = time.time() + 0.4
@@ -303,7 +335,7 @@ class Gz:
             time.sleep(0.05)
         if min(self.ult.get(c, (0,))[0] for c in ('izq', 'der')) < t0:
             return None
-        return {c: self.ult[c][1] for c in ('izq', 'der')}
+        return {c: self.deformar(self.ult[c][1]) for c in ('izq', 'der')}
 
     def cerrar(self):
         """Solo el Gazebo que lanzó este objeto (su grupo de procesos: el servidor es un hijo de «gz sim»)."""
@@ -337,7 +369,9 @@ def prueba_puntos():
     n, _, st, cen = cv2.connectedComponentsWithStats(m)
     det = cen[1:][st[1:, cv2.CC_STAT_AREA] >= 4]
     pts = np.array(gz.V['puntos'])
-    P = np.c_[pts, np.zeros(len(pts))]
+    # los cuadraditos son cajas de 1 mm con centro a 1.5 mm: la cara que ve la cámara está a 2 mm del piso
+    # (con z = 0 quedaba un sesgo de −1.3 px vertical, K paso 1)
+    P = np.c_[pts, np.full(len(pts), 0.002)]
     res = {}
     for nombre, d in (('con distorsión', dist), ('sin distorsión', np.zeros(5))):
         pr = al_pixel(P, K, d, R, C)
@@ -350,7 +384,7 @@ def prueba_puntos():
     if not len(det):
         print('  ninguno detectado')
         return res
-    x, y = al_piso(det[:, 0], det[:, 1], K, dist, R, C)
+    x, y = al_piso(det[:, 0], det[:, 1], K, dist, R, C, z=0.002)
     e = [np.min(np.hypot(pts[:, 0] - a, pts[:, 1] - b)) for a, b in zip(x, y)]
     print(f'  al piso (con distorsión): error mediana {1000 * np.median(e):.1f} mm, máx {1000 * np.max(e):.1f} mm')
     return res
@@ -371,7 +405,10 @@ def poses(rng, n, V):
 
 def correr_variante(variante, qs, cinta='amarilla'):
     K, dist = FM.c920()
-    dist = dist * 0 if not FM.DISTORSION else dist         # Gazebo no distorsiona (franja_mundo.DISTORSION)
+    # sin FRANJA_DIST la imagen es pinhole ideal: el detector con dist = 0. Con FRANJA_DIST=1 la imagen sale deformada
+    # (K paso 1) y el detector va con la dist calibrada; FRANJA_DET_DIST0=1 es el CONTROL: la deformada con dist = 0
+    if not FM.DISTORSION or os.environ.get('FRANJA_DET_DIST0') == '1':
+        dist = dist * 0
     mont = {l: montaje(l) for l in ('izq', 'der')}
     gz = Gz(variante)
     filas = []
