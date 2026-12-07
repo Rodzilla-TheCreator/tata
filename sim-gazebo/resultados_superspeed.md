@@ -24,8 +24,38 @@ el borde. Con Gazebo (los 25 cuadraditos, C920): deformada + dist real 0.50 / 0.
 | cuadraditos con sesgo de −1.3 px | estaban a 2 mm del piso y se proyectaban a 0 | |
 | Gazebo y OpenCV con el mismo cx | Gazebo pone el centro del píxel en i + 0.5: a Gazebo va cx + 0.5, cy + 0.5 (los dos mundos) | el borde de la base corrido 0.4–0.5 px |
 
-CONTROL positivo (C920 × 5, hasta 15 px): corriendo, en `/tmp` (falta anotar). GENERAL con cinta negra en el taller: 10/50
-(la C920 50/50).
+**Los controles positivos del paso 1 (07-dic, noche).** La pregunta: si la distorsión fuera grande, ¿la prueba lo vería?
+
+| Distorsión de las imágenes | Detector | Franja RETHINK | Borde σ / máx | Rumbo σ | 25 cuadraditos (px, med / máx) |
+|---|---|---|---|---|---|
+| C920 real (≤ 2.7 px) | con su dist | 42/42 | 1.8 / 6.2 mm | 0.47° | 0.62 / 0.81 |
+| C920 real | dist 0 | 42/42 | 1.7 / 5.5 mm | 0.43° | 0.72 / 1.06 |
+| C920 × 5 | con su dist | 42/42 | 1.8 / 6.2 mm | 0.47° | — |
+| C920 × 5 | dist 0 | 42/42 | 1.7 / 5.5 mm | 0.43° | — |
+| barril k1 −0.3 (63 px en la banda) | con su dist | 6/6 | 2.2 / 4.7 mm | 0.72° | **0.55 / 0.72** |
+| barril k1 −0.3 | **dist 0** | 6/6 | 2.2 / 3.4 mm | 0.37° | **7.7 / 31.3** |
+
+- **El instrumento de los cuadraditos ve la distorsión.** Con el barril, el modelo correcto da 0.55 px y sin modelo 31 px.
+- **El detector de la franja no la ve, ni con un barril de 63 px.** La franja cruza el medio de la imagen y el arco del
+  barril es simétrico, así que se cancela al ajustar la recta. Para la franja, la distorsión no importa.
+- La C920 × 5 tampoco deforma la banda del medio: sus términos se cancelan ahí. Por eso el control bueno es el barril
+  puro, `FRANJA_DIST_K1`.
+
+**La ojo de pez: `calibrar_camara.py --ojo-de-pez`** (cv2.fisheye, guarda 4 coeficientes, que es lo que reconocen
+`camara_unas` y `distorsion.py`). La prueba es una ojo de pez sintética de 120°, f 300, con tableros renderizados por sus
+rayos. Las esquinas detectadas caen a 0.2–0.6 px de la verdad.
+
+| Calibración | RMS | fx (300) | Campo entero, med / p95 / máx |
+|---|---|---|---|
+| ojo de pez, 25 vistas | 0.65 | 296.9 | 1.95 / 8.0 / 114 px |
+| ojo de pez, 60 vistas | 0.43 | 298.3 | **1.04 / 1.67** / 23 px |
+| CONTROL modelo normal, las mismas 60 | 0.45 | — | 2.8 / **818** / 2.7e6 px |
+
+- **El RMS no distingue los dos modelos** (0.65 contra 0.65 con 25 vistas): donde hubo tablero, el polinomio imita la ojo
+  de pez. Afuera de los tableros, el modelo normal revienta.
+- Por eso la prueba mide **el campo entero**, y con `--ojo-de-pez` el mínimo de capturas sube a **60** (tablero en las
+  esquinas).
+- Igual, la de 120° ya quedó descartada para las uñas (I: 4/20).
 
 **§6 (bases de RETHINK).** `unas_mundo.py`: galva / negro / mixta, con hueco oscuro o claro, válvula. El detector nuevo
 (`camara_unas.detectar`) va por **estructura**: plantilla de la entrada por tipo, búsqueda gruesa por correlación (media

@@ -94,14 +94,27 @@ def buscar(gris):
     return cv2.cornerSubPix(gris, esq, (w, w), (-1, -1), crit).reshape(-1, 1, 2)
 
 
-def calibrar(lista_esq, tam, cuadro_m, salida, nombre=""):
+def calibrar(lista_esq, tam, cuadro_m, salida, nombre="", ojo=False):
+    """ojo=True: el modelo de ojo de pez de OpenCV (equidistante, 4 coeficientes) para la cámara de las uñas de ~120°.
+    Se guarda con dist_coeffs de 4: así lo reconocen camara_unas.py y sim-gazebo/distorsion.py (K paso 1)."""
     objp = puntos_objeto(cuadro_m)
-    rms, K, dist, _, _ = cv2.calibrateCamera([objp] * len(lista_esq), lista_esq, tam, None, None)
+    if ojo:
+        crit = (cv2.TERM_CRITERIA_COUNT + cv2.TERM_CRITERIA_EPS, 100, 1e-7)
+        flags = cv2.fisheye.CALIB_RECOMPUTE_EXTRINSIC | cv2.fisheye.CALIB_FIX_SKEW
+        K, dist = np.eye(3), np.zeros((4, 1))
+        rms, K, dist, _, _ = cv2.fisheye.calibrate([objp.reshape(-1, 1, 3).astype(np.float64)] * len(lista_esq),
+                                                   [e.reshape(-1, 1, 2).astype(np.float64) for e in lista_esq], tam,
+                                                   K, dist, flags=flags, criteria=crit)
+    else:
+        rms, K, dist, _, _ = cv2.calibrateCamera([objp] * len(lista_esq), lista_esq, tam, None, None)
     if salida:
         np.savez(salida, camera_matrix=K, dist_coeffs=dist, rms=rms, image_size=np.array(tam), nombre=nombre,
-                 cuadro_mm=cuadro_m * 1000)
-    fov = 2 * np.degrees(np.arctan(tam[0] / (2 * K[0, 0])))
-    fovv = 2 * np.degrees(np.arctan(tam[1] / (2 * K[1, 1])))
+                 cuadro_mm=cuadro_m * 1000, modelo="ojo" if ojo else "pinhole")
+    if ojo:                                        # equidistante: el campo es ángulo, no tangente (aprox. sin dist)
+        fov, fovv = np.degrees(tam[0] / K[0, 0]), np.degrees(tam[1] / K[1, 1])
+    else:
+        fov = 2 * np.degrees(np.arctan(tam[0] / (2 * K[0, 0])))
+        fovv = 2 * np.degrees(np.arctan(tam[1] / (2 * K[1, 1])))
     print(f"\n{len(lista_esq)} vistas · RMS {rms:.3f} px  ({'bien' if rms < 0.5 else 'aceptable' if rms < 1 else 'MALO: repetir'})")
     print(f"{tam[0]}x{tam[1]} · fx {K[0,0]:.1f}  fy {K[1,1]:.1f}  cx {K[0,2]:.1f}  cy {K[1,2]:.1f}  · FOV horizontal "
           f"{fov:.1f}°, vertical {fovv:.1f}°")
@@ -143,6 +156,93 @@ def sinteticas(K, tam, cuadro_m, n=20, semilla=0):
     return out
 
 
+def sinteticas_ojo(K, D, tam, cuadro_m, n=25, semilla=0, verdad=None):
+    """Como sinteticas(), pero vistas por una ojo de pez conocida (K, D de cv2.fisheye): cada píxel → su rayo → el plano
+    del tablero → la textura. El tablero se acerca y va a los bordes, donde la ojo de pez se dobla más."""
+    rng = np.random.default_rng(semilla)
+    ppm = 4000
+    nx, ny = ESQ[0] + 1, ESQ[1] + 1
+    borde = 1.0 * cuadro_m
+    tw, th = int((nx * cuadro_m + 2 * borde) * ppm), int((ny * cuadro_m + 2 * borde) * ppm)
+    tex = np.full((th, tw), 255, np.uint8)
+    for j in range(ny):
+        for i in range(nx):
+            if (i + j) % 2 == 0:
+                x0, y0 = int((borde + i * cuadro_m) * ppm), int((borde + j * cuadro_m) * ppm)
+                tex[y0:int(y0 + cuadro_m * ppm), x0:int(x0 + cuadro_m * ppm)] = 0
+    W2, H2 = 2 * tam[0], 2 * tam[1]
+    u, v = np.meshgrid(np.arange(W2) / 2.0 - 0.25, np.arange(H2) / 2.0 - 0.25)
+    ray = cv2.fisheye.undistortPoints(np.stack([u, v], -1).reshape(-1, 1, 2).astype(np.float64), K,
+                                      D.reshape(4, 1)).reshape(-1, 2)
+    ray = np.c_[ray, np.ones(len(ray))]
+    out = []
+    while len(out) < n:
+        rv = rng.uniform([-0.6, -0.6, -0.3], [0.6, 0.6, 0.3])
+        R, _ = cv2.Rodrigues(rv)
+        z = rng.uniform(0.15, 0.45)
+        c = np.array([ESQ[0] - 1, ESQ[1] - 1, 0]) * cuadro_m / 2
+        t = np.array([rng.uniform(-0.8, 0.8) * z, rng.uniform(-0.55, 0.55) * z, z]) - R @ c
+        nrm = R[:, 2]
+        lam = (nrm @ t) / (ray @ nrm)
+        P = (ray * lam[:, None] - t) @ R                   # en el marco del tablero
+        tx = (P[:, 0] + borde + cuadro_m) * ppm
+        ty = (P[:, 1] + borde + cuadro_m) * ppm
+        malo = lam <= 0
+        tx[malo], ty[malo] = -1e6, -1e6
+        img = cv2.remap(tex, tx.reshape(H2, W2).astype(np.float32), ty.reshape(H2, W2).astype(np.float32),
+                        cv2.INTER_LINEAR, borderValue=128)
+        img = cv2.resize(img, tam, interpolation=cv2.INTER_AREA)
+        e = buscar(img)
+        if e is not None:
+            out.append(e)
+            if verdad is not None:
+                pr, _ = cv2.fisheye.projectPoints(puntos_objeto(cuadro_m).reshape(-1, 1, 3).astype(np.float64),
+                                                  cv2.Rodrigues(R)[0], t.reshape(3, 1), K, D.reshape(4, 1))
+                verdad.append(pr.reshape(-1, 2))
+    return out
+
+
+def _error_campo(K, D, Kc, Dc, tam, ojo_c, paso=8):
+    """Toda la imagen: cada píxel → su rayo con la cámara verdadera (ojo de pez K, D) → proyectado con la calibrada.
+    Devuelve (mediana, p95, máx) en px. Es lo que le importa al detector: no las esquinas del tablero, el campo entero
+    (también donde no hubo tablero)."""
+    u, v = np.meshgrid(np.arange(0, tam[0], paso), np.arange(0, tam[1], paso))
+    p = np.stack([u, v], -1).reshape(-1, 1, 2).astype(np.float64)
+    ray = cv2.fisheye.undistortPoints(p, K, D.reshape(4, 1)).reshape(-1, 2)
+    P = np.c_[ray, np.ones(len(ray))].reshape(-1, 1, 3)
+    if ojo_c:
+        q, _ = cv2.fisheye.projectPoints(P, np.zeros((3, 1)), np.zeros((3, 1)), Kc, Dc.reshape(4, 1))
+    else:
+        q, _ = cv2.projectPoints(P, np.zeros(3), np.zeros(3), Kc, Dc)
+    e = np.hypot(*(q.reshape(-1, 2) - p.reshape(-1, 2)).T)
+    e = np.where(np.isfinite(e), e, 1e3)
+    return float(np.median(e)), float(np.percentile(e, 95)), float(e.max())
+
+
+def prueba_ojo():
+    """--ojo-de-pez: una ojo de pez sintética de ~120° (cámara de las uñas) se calibra con tableros sintéticos. Tiene que
+    salir con su fx (±1.5 %) y el campo entero a mediana < 1.5 px, p95 < 3 px (con 60 vistas: con la cámara real,
+    60 capturas con el tablero en las esquinas). CONTROL: las mismas vistas con el modelo normal
+    (pinhole + 5 coeficientes) tienen que dar el campo peor (si no, la bandera sobra). 07-dic: con los tableros que se
+    encuentran, el RMS de los dos modelos es igual (0.65): el polinomio imita la ojo de pez donde hubo tablero; la
+    diferencia está afuera, por eso se mide el campo."""
+    tam = (640, 480)
+    K = np.array([[300.0, 0, 320 - 6], [0, 300.0, 240 + 4], [0, 0, 1]])
+    D = np.array([-0.03, 0.01, -0.005, 0.0])
+    vistas = sinteticas_ojo(K, D, tam, 0.022, n=60)      # con 25: mediana 1.7–2.0 px, p95 5–8 (07-dic); con 60: ~1 / ~2
+    rms, Kc, Dc = calibrar(vistas, tam, 0.022, None, ojo=True)
+    c = _error_campo(K, D, Kc, Dc, tam, True)
+    bien = abs(Kc[0, 0] / 300 - 1) < 0.015 and abs(Kc[1, 1] / 300 - 1) < 0.015 and c[0] < 1.5 and c[1] < 3.0
+    print(f"  ojo de pez 120°: fx real 300 → {Kc[0, 0]:.1f} / {Kc[1, 1]:.1f}, RMS {rms:.2f}, campo mediana {c[0]:.2f} / "
+          f"p95 {c[1]:.2f} / máx {c[2]:.1f} px → {'bien' if bien else 'MAL'}")
+    rms_p, Kp, Dp = calibrar(vistas, tam, 0.022, None)
+    cp = _error_campo(K, D, Kp, Dp.ravel(), tam, False)
+    peor = cp[1] > 10 * c[1]
+    print(f"  CONTROL, las mismas vistas con el modelo normal: RMS {rms_p:.2f}, campo mediana {cp[0]:.2f} / p95 "
+          f"{cp[1]:.2f} / máx {cp[2]:.1f} px → {'peor, como debe' if peor else 'NO empeora: la prueba no distingue'}")
+    return bien and peor
+
+
 def prueba():
     """Una cámara sintética con fx conocido tiene que salir con ese fx (±1 %). Control: otra cámara (fx distinto)
     tiene que dar SU fx, no el de la primera: la calibración mide la cámara, no devuelve un número fijo."""
@@ -156,6 +256,8 @@ def prueba():
         print(f"  {nombre}: fx real {f:.0f} → calibrado {Kc[0, 0]:.1f} / {Kc[1, 1]:.1f}, RMS {rms:.2f} → "
               f"{'bien' if bien else 'MAL'}")
         ok &= bien
+    if "--ojo-de-pez" in sys.argv:
+        ok &= prueba_ojo()
     print("RESULTADO:", "PASA" if ok else "FALLA")
     return 0 if ok else 1
 
@@ -172,6 +274,8 @@ def main():
     ap.add_argument("--minimo", type=int, default=15)
     ap.add_argument("--generar-tablero", action="store_true")
     ap.add_argument("--prueba", action="store_true", help="calibra imágenes sintéticas de cámaras conocidas")
+    ap.add_argument("--ojo-de-pez", action="store_true",
+                    help="modelo de ojo de pez (cv2.fisheye, 4 coef.): la cámara de las uñas de ~120°")
     a = ap.parse_args()
     for _f in (sys.stdout, sys.stderr):
         try:
@@ -180,6 +284,8 @@ def main():
             pass
     if a.prueba:
         sys.exit(prueba())
+    if a.ojo_de_pez and a.minimo == 15:
+        a.minimo = 60                       # con 25 vistas la ojo de pez queda a 2 px de mediana (prueba_ojo, 07-dic)
     cuadro_m = a.cuadro_mm / 1000.0
 
     if a.generar_tablero:
@@ -197,7 +303,7 @@ def main():
                 lista.append(e); tam = g.shape[::-1]
         if len(lista) < a.minimo:
             sys.exit(f"solo {len(lista)} vistas útiles; hacen falta {a.minimo}")
-        calibrar(lista, tam, cuadro_m, a.salida or f"calib_{a.nombre}_{tam[0]}x{tam[1]}.npz", a.nombre)
+        calibrar(lista, tam, cuadro_m, a.salida or f"calib_{a.nombre}_{tam[0]}x{tam[1]}.npz", a.nombre, a.ojo_de_pez)
         return
 
     cam, tam = abrir(a.camara, parse_res(a.res))
@@ -240,7 +346,7 @@ def main():
             if len(lista) < a.minimo:
                 print(f"faltan capturas: {len(lista)}/{a.minimo}")
             else:
-                calibrar(lista, g.shape[::-1], cuadro_m, salida, a.nombre)
+                calibrar(lista, g.shape[::-1], cuadro_m, salida, a.nombre, a.ojo_de_pez)
                 break
         elif k in (ord("q"), ord("Q")):
             break

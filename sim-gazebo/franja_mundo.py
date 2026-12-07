@@ -68,6 +68,10 @@ def c920():
     n = 'calib_trasera_640x480.npz' if CAMARA == 'general' else 'calib_c920_640x480.npz'
     d = np.load(os.path.join(RAIZ, 'percepcion', n), allow_pickle=True)
     # FRANJA_DIST_X: el CONTROL positivo del paso 1 (la distorsión calibrada mueve ≤ 3 px; con ×5, ¿la prueba la ve?)
+    # FRANJA_DIST_K1: un barril puro (k1, el resto 0), como una gran angular barata: el control positivo que sí deforma la
+    # banda del medio, donde cae la franja (la C920 ×5 no: sus términos se cancelan ahí, 07-dic)
+    if os.environ.get('FRANJA_DIST_K1'):
+        return d['camera_matrix'], np.array([float(os.environ['FRANJA_DIST_K1']), 0, 0, 0, 0])
     return d['camera_matrix'], d['dist_coeffs'].ravel() * float(os.environ.get('FRANJA_DIST_X', '1'))
 
 
