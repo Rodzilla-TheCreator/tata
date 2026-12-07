@@ -213,6 +213,7 @@ class Linea:
         """ys: {nombre: y} de cada línea (por omisión las dos de linea.html, YCAR). (06-dic, noche: la cámara al
         costado usa otras líneas, ver turno_carril.LAYOUTS.)"""
         ys = ys or YCAR
+        self.dy_lee = SENSOR_DY              # (H, 07-dic) la cámara oblicua de la franja ve ±25 cm de lado
         self.y = {l: ys[l] + dy for l in ys}
         self.c = {l: np.array(cortes[l]).reshape(-1, 2) + X0 + dx for l in ys}
 
@@ -222,7 +223,7 @@ class Linea:
             return None
         for l in self.y:
             dy = y - self.y[l]
-            if abs(dy) < SENSOR_DY:
+            if abs(dy) < self.dy_lee:
                 c = self.c[l]
                 en = bool(((x >= c[:, 0]) & (x <= c[:, 1])).any())
                 return l, dy, en
@@ -261,6 +262,7 @@ class SensorLinea:
         self.camaras = [tuple(c) for c in camaras]
         self.brazo = [tuple(c) for c in (brazo_filtro or camaras)]
         self.ant = None
+        self.usa_bordes = True               # (H) False: la franja sin nada longitudinal (ni sus puntas)
         self.n_lat = self.n_bordes = self.n_sin_asociar = self.n_rechazos = 0
         self.lect, self.evento, self.cam = None, None, None
 
@@ -296,6 +298,8 @@ class SensorLinea:
                 self.n_rechazos += not ok
         ant, self.ant = self.ant, (lect, cam)
         self.lect, self.evento, self.cam = lect, None, cam
+        if not self.usa_bordes:
+            return
         if lect is None or ant is None or ant[0] is None or ant[1] != cam or lect[0] != ant[0][0] or lect[2] == ant[0][2]:
             return
         # cruzó un borde de corte estando en su línea

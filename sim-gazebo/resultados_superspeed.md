@@ -11,6 +11,123 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## H · Pasos 1 y 2 · La franja amarilla que ya está en RETHINK (07-dic-2026)
+
+`sim-gazebo/franja.py --ruedas | --camara | --turno | --perdido`. El layout nuevo `F` está en `turno_carril.py`.
+**Nada de la franja está medido.** De la foto: el borde interior a y_f 1.35–1.47 del centro del pasillo (nominal 1.42) y
+10 cm de ancho. Los protectores naranja también son supuestos: 20 cm a lo largo, 45 cm de alto, a 3 cm por fuera de la
+franja.
+
+### 1a · ¿La pisa alguna rueda? (`--ruedas`, 116 maniobras: las del turno por carril más el tránsito)
+
+| Rueda | La que más se abre (\|y\| del borde exterior) | En qué maniobra |
+|---|---|---|
+| **motriz** | **1.340** (centro en 1.270 + 7 cm) | el giro a cualquier bahía del rack **de enfrente** (R1a–R7b con θ 0, la VUELTA) |
+| apoyo | 1.330 | R1a θ180 |
+| carga (las dos) | 1.004 | el tránsito |
+
+- **Con y_f ≥ 1.34 no la pisa ninguna rueda.** Holgura: 8 cm con 1.42, 1 cm con 1.35. Mi cuenta a mano del encargo
+  (∓1.17) estaba mal. La que se abre es la **motriz**, del lado contrario a la bahía, cuando el equipo rota sobre el eje
+  de carga.
+  | Decía (encargo H) | Es | Qué lo tumbó |
+  |---|---|---|
+  | motriz y apoyo llegan a ~∓1.17 | **1.27 el centro, 1.34 el borde** | `--ruedas` con las maniobras del turno |
+- Si en RETHINK resulta y_f < 1.34, tampoco cambia mucho: la franja es **pintura**, y que la pise una rueda la gasta
+  pero no la despega como a la cinta. Por eso el layout F no lleva cortes. La única falta de franja que modelo es donde
+  no hay rack (el hueco y las zonas), y eso es un **supuesto**.
+
+### 1b · La cámara oblicua (`--camara`)
+
+En la columna fija (x −0.45, ±0.68), a una altura h, mirando hacia afuera y abajo, α bajo la horizontal. Se proyecta con
+los intrínsecos **y la distorsión** de los dos `.npz` calibrados. Se acepta un montaje si los dos bordes de la franja
+quedan a ≥ 15 px del borde de la imagen con ±6 cm de desvío, **en todo el rango sin medir** (y_f 1.35–1.47, ancho
+8–10 cm). Para cada h tomo **el medio** de la ventana de α que sirve: la mitad de su ancho es la tolerancia de montaje.
+
+| Cámara | h | α (ventana) | Tolerancia | px/cm | Distancia a la franja | Franja a lo largo | Protector visto (alto) |
+|---|---|---|---|---|---|---|---|
+| **C920** (54.3°) | **0.40** | **46°** (40–54) | **±7°** | **7.1** | 0.60 m | 0.59 m | 15 cm de abajo |
+| C920 | 0.25 / 0.60 | 34° / 56° | ±8° | 6.2 / 6.8 | 0.51 / 0.74 m | 0.50 / 0.75 m | 10 / 20 cm |
+| GENERAL (42.6°) | 0.40 | 44° (42–46) | **±2°** | 9.4 | 0.60 m | 0.45 m | 10 cm |
+| GENERAL | 0.25–0.60 | — | ±2–4° | 8.1–9.4 | | 0.38–0.56 m | 0–15 cm |
+
+- **Recomendación: la C920, a 0.40 m, inclinada 46°.** Aguanta ±7° de montaje y la franja sin medir entera. La GENERAL
+  da 30 % más px/cm, pero con ±2° un golpe en el soporte la deja ciega. Cualquier h de 0.25 a 0.60 sirve: la altura la
+  decide la columna (falta medirla).
+- **El foco:** la franja queda a 0.5–0.75 m. La C920 tiene autofoco: hay que fijarlo (`--vivo` del paso 5).
+- **¿Lo tapa algo?** La propia pata no: la cámara (y 0.68) ya está por fuera de la pata (0.6575) y mira hacia afuera. Un
+  IBC de piso que sobresale de la cara del rack y llega a la franja la tapa **en el piso**: esa parte de la franja no
+  existe para la cámara. La foto muestra bases de IBC justo al borde. Eso es el control de la franja borrada (abajo).
+- Del protector se ve la parte de abajo (10–20 cm, la que toca el piso) y entero a lo largo: alcanza para la x.
+- **Defecto que encontré en mi propio barrido:** al principio la GENERAL «veía» 1.2 m de franja a lo largo, más que la
+  C920. Era el polinomio de distorsión (k3 −0.48), que fuera de la imagen se dobla y mete adentro puntos de afuera.
+  Ahora qué se ve lo decide la proyección ideal, y la distorsión solo se usa para dónde cae lo que sí se ve.
+
+### 1c · El sensor (`turno_carril.layout('F')`)
+
+El punto que lee la cámara está en el centro de la franja, a y_f + w/2 − |YCAR| = **1.12 m del eje**. Brazo de palanca
+(x −0.45, ±1.12), las dos cámaras, y cada una lee la franja de su lado. Ve ±25 cm de lado, no los ±8 cm de la cámara
+de cinta. Lateral y rumbo como antes (σ 3 mm y 1°, **supuestos**). **Protectores:** la x del protector respecto del
+centro de la imagen cuando pasa por el medio, σ **1 cm, supuesto**. Se asocia con el del mapa más cercano a lo que el
+filtro cree (ventana 0.5 m) y es un update no lineal con el brazo. El soporte de la cámara se suma a la silueta en
+(−0.45, ±0.68), no en el punto que lee.
+
+### 2 · El turno (`--turno`, 3 semillas, 24 llegadas, FRENA, x_c −0.45)
+
+| Fila | Fuera de ±4.5 | Uñas máx (mediana) | Cree vs real máx | Margen mín | Rumbo al llegar (cree vs real) |
+|---|---|---|---|---|---|
+| layout C (cinta con cortes), referencia | 0 | 1.3 (0.3) cm | 2.7 cm | 0.8 cm | 0.31° (0.16°) |
+| **F · franja + protectores** | **0** | **3.1 (0.5)** | **3.4** | 1.0 | 0.39° (0.64°) |
+| F · franja + sus puntas en el hueco | 0 | 2.0 (0.5) | 28.2 | 1.1 | 0.32° (0.38°) |
+| F · **franja SOLA**, nada a lo largo | 0 | 3.7 (1.6) | 28.2 | 1.0 | 0.38° |
+| F · franja + L2 | 0 | 0.0 (0.0) | 0.5 | 0.8 | 0.29° |
+| F · franja + protectores + L2 | 0 | 0.1 (0.0) | 0.5 | 0.8 | 0.35° |
+| y_f 1.35 / 1.47 (+ prot) | 0 / 0 | 3.1 / 2.6 | 3.5 / 3.4 | 1.0 / 0.6 | |
+| **CONTROL franja 5 cm corrida** | 0 | 2.2 | 6.6 | **−4.0 (toca)** | punta 6.3 cm |
+| **CONTROL protectores 5 cm corridos** | **16** | 6.2 (4.8) | 20.6 | 0.8 | |
+| CONTROL 2 m de franja borrada | 0 | 3.1 | 3.4 | 0.7 | |
+| **CONTROL brazo al revés** | **18** | 464 | 1767 | −1748 | |
+
+- **La franja existente basta en el lateral, y los protectores ponen la x.** Los dos controles lo muestran: con la
+  franja corrida 5 cm el equipo se corre 5 cm y toca (margen −4.0), y con los protectores corridos 5 cm, 16/24 caen
+  fuera.
+- **«Franja sola, nada a lo largo» sale 0/24 fuera, pero es optimista y no me lo creo para el piso.** La x mala aparece
+  en el primer giro (28 cm, t 11 s). Después la franja corrige y y θ, y por la correlación que deja cada giro el EKF
+  aprende la escala de la marcha y el sesgo de la rueda: a las llegadas, x cree vs real ≤ 1.2 cm. Eso funciona porque el
+  error de la planta es **sistemático y tiene el mismo modelo que el EKF**. Un patinazo no se aprende así (abajo).
+- **Los protectores no mejoran las llegadas en el sim** (3.1 contra 2.0 cm). Al leer la x a 1.12 m del eje, 1 cm de
+  ruido equivale a 0.5° de rumbo, y el filtro reparte. Lo que hacen es hacer **observable un patinazo**.
+- Los 2 m de franja borrada, sin supervisor, no hacen daño: la odometría aguanta 2 m.
+
+### 2 · PERDIDO (`--perdido`, 3 semillas)
+
+| Caso | Resultado |
+|---|---|
+| sin falla, franja + protectores + supervisor | 0 PERDIDO, 3/3 completos |
+| sin falla, franja SOLA + supervisor | 0 PERDIDO, 3/3 |
+| PATINA 40 cm, franja + protectores, **SIN supervisor** | 15/24 fuera, uñas 41 cm, **margen −2.5 cm**: el filtro rechaza los protectores (149) y sigue con la x mala |
+| PATINA 40 cm (a los 200 s), + supervisor | para a los 36–38 cm (la punta de la franja en el hueco) |
+| PATINA 40 cm (a los 100 s, después del último poste antes del hueco), + supervisor | para a los **4.5 m**, 0 llegadas después |
+| **PATINA 40 cm, franja SOLA + supervisor** | **no para: 18/24 fuera, uñas 45 cm** |
+| 2 m de franja BORRADA + supervisor | para a los 51 cm («no encuentra la línea») |
+| 0.3 m BORRADA (gastada) + supervisor | no para (correcto: la pintura gastada no es una falla), 0/24 fuera |
+
+- **Regla nueva del supervisor, 6 · protectores a destiempo:** dos protectores seguidos rechazados por el filtro →
+  PERDIDO. Sin ella, un patinazo se come los protectores en silencio. Con ella, detectar un patinazo cuesta **hasta dos
+  postes** (2.47 m cada uno, y el hueco de 2.66): en el peor caso del turno, 4.5 m.
+- **Con la franja pintada, la regla 1 (corte inesperado) va apagada**, y la regla 4 cuenta como «no la ve» también
+  estar sobre un hueco que el mapa no tiene. Un tramo gastado chico (30 cm) se tolera y uno largo (2 m) para a los
+  0.5 m. Con `sin_bordes` (la franja sin sus puntas) también van apagadas las reglas 2 y 3: sin eso hubo un PERDIDO falso
+  a los 59 s, porque el supervisor esperaba una punta que el sensor no reportaba.
+- **La franja sola no ve un patinazo.** Lo longitudinal (protectores, o el L2 contando postes) no es opcional.
+
+**Lo que falta del H:** el paso 3 (render con piso sucio), el 4 (cinta negra) y el 5 (`--vivo`). El J absorbe del 3 al 5.
+
+**Para maje (no lo inventé, falta medirlo):** en RETHINK, de la cara del poste al borde interior de la franja; el ancho
+de la franja; si es continua en el pasillo B (y qué pasa en el hueco); dónde la tapan los IBC; el tamaño de los
+protectores (alto, a lo largo, cuánto salen de la cara). En el banco: a qué altura enfoca nítida cada webcam mirando al
+piso. En el MT 122: la altura de la columna fija al piso.
+
+
 ## G · Paso 4 · La cámara de línea renderizada (07-dic-2026)
 
 `python3 sim-gazebo/camara_linea.py --prueba` (~6 min; `--captura` guarda `captura_cam_linea.png`).

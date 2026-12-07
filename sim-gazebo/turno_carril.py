@@ -65,7 +65,19 @@ def soporte(xc, yc, lado=0.06):
                       np.c_[np.full(7, xc - lado / 2), yc + u], np.c_[np.full(7, xc + lado / 2), yc + u]])
 
 
-def layout(nombre='eje', xc=CAMARA_X, yp=CAMARA_YP):
+# H (07-dic): la franja amarilla que ya está pintada en RETHINK, al pie de cada cara de rack (franja.py). La lee una
+# cámara OBLICUA en la columna fija (x_c, ±0.68), mirando hacia afuera: el punto que lee está en el centro de la franja,
+# a y_f + w/2 − |YCAR| del eje. Sin cortes de ruedas: la franja es PINTURA (si una rueda la pisa, se gasta, no se
+# despega), y además ninguna la pisa con y_f ≥ 1.34. La franja solo existe donde hay rack (no en el hueco ni las zonas).
+FRANJA_YF, FRANJA_W = 1.42, 0.10                  # SIN MEDIR (franja.py)
+
+
+def layout(nombre='eje', xc=CAMARA_X, yp=CAMARA_YP, yf=FRANJA_YF):
+    if nombre == 'F':
+        yc = yf + FRANJA_W / 2
+        d = yc - YCAR['L']
+        return dict(ys={'L': yc, 'R': -yc}, cams=[(xc, d), (xc, -d)], montaje=[(xc, CAMARA_YP), (xc, -CAMARA_YP)],
+                    falla='R', franja=True)
     if nombre == 'eje':
         return dict(ys=dict(YCAR), cams=[(0.0, 0.0)], falla='R')
     if nombre == 'A':
@@ -386,6 +398,13 @@ def marcas(xc=CAMARA_X, yp=CAMARA_YP):
     return _MARCAS[k]
 
 
+def cortes_franja(ys):
+    """La franja de RETHINK no tiene cortes de ruedas: solo falta donde no hay rack (supuesto: el hueco y las zonas)."""
+    P = LN.POSTES
+    sin = [[TRAMO[0] - 1, P[0]], [P[LN.N1] + LN.POSTE, P[LN.N1 + 1]], [P[-1] + LN.POSTE, TRAMO[1] + 1]]
+    return {l: [list(c) for c in sin] for l in ys}
+
+
 def cortes_turno(ys=None):
     if not _MAN:
         _MAN.append(maniobras())
@@ -395,7 +414,8 @@ def cortes_turno(ys=None):
 # ── el turno por carril, con las llaves, el supervisor y fallas ───────────────────────────────────────────────
 def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=False, falla=None, real_dx=0.0,
                  real_dy=0.0, hasta=None, t_falla=200.0, icp=True, lay='eje', xc=CAMARA_X, yp=CAMARA_YP,
-                 brazo_mal=False, marca=False, marca_dx=0.0):
+                 brazo_mal=False, marca=False, marca_dx=0.0, prot=False, prot_dx=0.0, sin_bordes=False,
+                 borrada=0.0, yf=FRANJA_YF, yf_real=None):
     """marca (G paso 2): lee la marca frente a la bahía al terminar el giro (layout con cámaras al costado).
     marca_dx: la marca de VERDAD pintada corrida (el control)."""
     """falla: None · 'patina' o 'patina:1.10' (a los t_falla s de plan, en tránsito, el equipo se corre 40 cm, o lo que
@@ -405,11 +425,19 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
     import supervisor as SV
     D = N.cargar()
     D2, s_acum, P = plan_turno(D)
-    L_ = layout(lay, xc, yp)
+    L_ = layout(lay, xc, yp, yf)
     ys = L_['ys']
-    cortes = cortes_turno(ys)
+    franja = L_.get('franja', False)
+    cortes = cortes_franja(ys) if franja else cortes_turno(ys)
     mapa = LN.Linea(cortes, X0, ys=ys)
+    if franja and yf_real is not None:          # el control: la franja de verdad en otro lado que la del mapa
+        real_dy += yf_real - yf
     real = LN.Linea(cortes, X0, dx=real_dx, dy=real_dy, ys=ys)
+    if franja and borrada > 0:                  # un tramo de franja gastado del todo, que el mapa no tiene: en la
+        cr = {l: [list(c) for c in cortes[l]] for l in ys}     # línea R, en x 7.0 del turno (tránsito hacia la descarga)
+        cr['R'].append([7.0 - X0, 7.0 - X0 + borrada])
+        cr['R'].sort()
+        real = LN.Linea(cr, X0, dx=real_dx, dy=real_dy, ys=ys)
     if falla in ('cinta_rota', 'cinta_tapada'):
         lf = L_['falla']                         # la línea que se lee en el carril R yendo a −x (el principio del turno)
         cr = {l: [list(c) for c in cortes[l]] for l in ys}
@@ -426,7 +454,13 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
     brazo = [(-x_, y_) for x_, y_ in L_['cams']] if brazo_mal else None
     c = LN.CorridaLinea(D2, s_acum, odo, aruco, linea, semilla, real, mapa, L_['cams'], brazo)
     if linea and lay != 'eje':                   # el soporte de cada cámara (6 × 6 cm, supuesto) se suma a la silueta
-        c.margen = N.Margen(D2, extra=np.vstack([soporte(*cam) for cam in L_['cams']]))
+        c.margen = N.Margen(D2, extra=np.vstack([soporte(*cam) for cam in L_.get('montaje', L_['cams'])]))
+    if franja and linea:
+        mapa.dy_lee = real.dy_lee = 0.25         # la cámara oblicua ve el piso de ~0.86 a 1.58 del eje (franja.py)
+        c.sensor.usa_bordes = not sin_bordes
+    # H: los protectores naranja al pie de cada poste, uno por poste y por lado, los lee la misma cámara oblicua
+    PX = np.array(D['geo']['postes']) + LN.POSTE / 2 if (franja and prot) else None
+    n_prot, n_prot_rech, prot_visto = 0, 0, {}
     if lidar:
         c.est.lidar = icp                         # icp=False: el L2 solo cuenta postes (no localiza)
         S_mapa = LD.segmentos(LD.rectangulos())
@@ -434,7 +468,8 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
         rng_l = np.random.default_rng(1000 + semilla)
     q0 = c.planta.q
     cont = LD.Contador(D['geo']['postes'], q0[0] + LD.MONTAJE_X * math.cos(q0[2])) if lidar else None
-    S = SV.Supervisor(mapa if linea else None, D['geo']['postes'] if lidar else None) if sup else None
+    S = SV.Supervisor(mapa if linea else None, D['geo']['postes'] if lidar else None,
+                      vigila=((4, 5, 6) if sin_bordes else (2, 3, 4, 5, 6)) if franja else (1, 2, 3, 4, 5)) if sup else None
     if S is not None:
         orig = c.ejec.mando
 
@@ -484,6 +519,29 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
                         n_marca += 1
                         n_marca_rech += not ok
                         break
+        if PX is not None and k % 5 == 0 and c.sensor.lect is not None and abs(math.cos(c.planta.q[2])) > 0.985:
+            q = c.planta.q
+            ci = c.sensor.cam
+            p = LN.punto(q, L_['cams'][ci])
+            lado = 'L' if p[1] > 0 else 'R'
+            if not (lado == 'R' and (p[0] < 3.07 or p[0] > 38.08)):     # (en las zonas no hay rack)
+                d = PX + prot_dx - p[0]
+                j = int(np.argmin(np.abs(d)))
+                if abs(d[j]) < 0.10 and c.t - prot_visto.get((lado, j), -99) > 5:   # ~en el centro de la imagen
+                    prot_visto[(lado, j)] = c.t
+                    e = c.est.ekf.x
+                    xcf, ypf = (brazo or L_['cams'])[ci]
+                    cs, sn = math.cos(e[2]), math.sin(e[2])
+                    px_cree = e[0] + xcf * cs - ypf * sn
+                    dxo = d[j] + 0.01 * c.rng.standard_normal()          # σ 1 cm, SUPUESTO
+                    jm = int(np.argmin(np.abs(PX - (px_cree + dxo))))   # se asocia con el del mapa más cerca
+                    if abs(PX[jm] - (px_cree + dxo)) < 0.5:
+                        ok = c.est.ekf.update_no_lineal([PX[jm] - dxo], [px_cree], [[1, 0, -xcf * sn - ypf * cs, 0, 0]],
+                                                        [[0.01 ** 2]])
+                        n_prot += 1
+                        n_prot_rech += not ok
+                        if S is not None:
+                            S.protector(c.t, ok, PX[jm])
         if lidar and k % 5 == 0:
             q = c.planta.q
             scan = LD.escanear(q, S_real, rng_l, cargado=r['c'])
@@ -513,7 +571,7 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
                t_falla=t_f,
                perdido=None if S is None else (S.estado, S.razon, S.t), s_falla=s_f, s_tot=s_tot,
                bordes=getattr(c.sensor, 'n_bordes', 0), bordes_rech=getattr(c.sensor, 'n_bordes_rechazados', 0),
-               marcas=n_marca, marcas_rech=n_marca_rech,
+               marcas=n_marca + n_prot, marcas_rech=n_marca_rech + n_prot_rech,
                seg={k_: np.array(v_) for k_, v_ in seg.items()},
                sin_asociar=getattr(c.sensor, 'n_sin_asociar', 0))
     if S is not None and S.perdido:

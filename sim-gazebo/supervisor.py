@@ -15,6 +15,9 @@ Qué vigila (cada una se puede apagar):
      no lo cruza en 30 cm → PERDIDO.
   4. NO ENCUENTRA LA LÍNEA: en tránsito, cree estar sobre una línea (a < 4 cm, rumbo < 10°) y el sensor no la ve
      durante 0.5 m → PERDIDO.
+  6. PROTECTORES A DESTIEMPO (H, 07-dic): con la franja de RETHINK, la cámara oblicua lee el protector naranja de cada
+     poste; si el filtro rechaza dos seguidos (están a más de ~3σ de donde los espera) → PERDIDO. Sin esta, un patinazo
+     de 40 cm en tránsito se come los protectores y el equipo llega 40 cm corrido.
   5. POSTES: el conteo del LiDAR (lidar.Contador, sin mapa) no coincide con los postes que, según lo que cree, quedaron
      detrás del L2, durante más de 3 escaneos y lejos (> 15 cm) de un poste → PERDIDO.
 """
@@ -29,7 +32,7 @@ POSTES_SEGUIDOS = 3
 
 
 class Supervisor:
-    def __init__(self, mapa_linea=None, postes_x=None, montaje_x=-0.95, vigila=(1, 2, 3, 4, 5)):
+    def __init__(self, mapa_linea=None, postes_x=None, montaje_x=-0.95, vigila=(1, 2, 3, 4, 5, 6)):
         self.mapa = mapa_linea
         self.postes = None if postes_x is None else np.array(postes_x) + 0.06
         self.montaje_x = montaje_x
@@ -42,6 +45,7 @@ class Supervisor:
         self.destiempo = 0
         self.sin_linea = 0.0
         self.postes_mal = 0
+        self.prot_mal = 0
 
     @property
     def perdido(self):
@@ -96,8 +100,11 @@ class Supervisor:
                     break
         # 4. no encuentra la línea
         if 4 in self.vigila and etapa == 'TRANSITO' and abs(math.cos(th)) > math.cos(math.radians(10)):
-            cerca = [l for l in self.mapa.y for p in pts if abs(p[1] - self.mapa.y[l]) < 0.04]
-            if cerca and lect is None:
+            # (H, 07-dic) «no la ve» es también leer dentro de un hueco que el MAPA no tiene (franja borrada): con la
+            # franja pintada la regla 1 va apagada (un tramo gastado no es un corte) y es esta la que para, a los 0.5 m
+            cerca = [l for l in self.mapa.y for p in pts if abs(p[1] - self.mapa.y[l]) < 0.04
+                     and not ((p[0] >= self.mapa.c[l][:, 0]) & (p[0] <= self.mapa.c[l][:, 1])).any()]
+            if cerca and (lect is None or lect[2]):
                 self.sin_linea += abs(ds)
                 if self.sin_linea > SIN_LINEA_M:
                     self._perder(t, f'no encuentra la línea {cerca[0]}: {100 * self.sin_linea:.0f} cm creyendo estar encima')
@@ -105,6 +112,14 @@ class Supervisor:
                 self.sin_linea = 0.0
         else:
             self.sin_linea = 0.0
+
+    # ── los protectores naranja (la franja de RETHINK) ──
+    def protector(self, t, ok, x):
+        if 6 not in self.vigila:
+            return
+        self.prot_mal = 0 if ok else self.prot_mal + 1
+        if self.prot_mal >= DESTIEMPO_SEGUIDOS:
+            self._perder(t, f'protectores a destiempo (x {x:.2f}): el filtro no los espera ahí')
 
     # ── los postes ──
     def conteo(self, t, contador, pose_cree):

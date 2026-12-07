@@ -134,6 +134,11 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   sin cortes. Lo longitudinal lo darían los protectores naranja de los postes. Seguí
   **`sim-gazebo/ENCARGO_LINEA_EXISTENTE.md`**: geometría y cámara oblicua con las dos webcams calibradas, el turno, el
   render con piso sucio, la cinta negra del banco y un detector en vivo (`--vivo`) para la i3.
+  **◐ 07-dic, pasos 1–2 (`sim-gazebo/franja.py`, layout `F`):** ninguna rueda la pisa si y_f ≥ 1.34 (la motriz llega a
+  1.34, no a 1.17); cámara **C920 a h 0.40, 46°** (±7° de montaje con todo el rango sin medir; la GENERAL solo ±2°).
+  Turno franja + protectores **0/24 fuera, uñas 3.1 cm**; con la franja sola también 0/24, pero un patinazo de 40 cm
+  pasa sin verse (18/24 fuera): los protectores (regla 6 nueva del supervisor) o el L2 no son opcionales. 2 m borrados
+  paran a los 0.5 m; 30 cm gastados no. `sim-gazebo/resultados_superspeed.md`.
 - **I · La cámara de las uñas, lista para enchufar (07-dic, en SUPERSPEED, después de la H).** Es esencial para tomar y no
   la tenemos; maje tiene el cable. Seguí **`sim-gazebo/ENCARGO_CAMARA_UNAS.md`**:
   (1) qué HFOV y qué enfoque hacen falta, para elegir cuál comprar;
