@@ -127,6 +127,12 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   la batería, en el costado derecho, y la batería casi seguro sale de lado. Va en la columna fija entre la batería y el
   mástil, **x_c −0.25 a −0.65**: hay que correr el turno con −0.45. La ventana de la batería está en **los dos costados** (maje): la columna es
   el lugar de las dos cámaras.
+- **H · Seguir la línea amarilla que YA ESTÁ en RETHINK (07-dic, en SUPERSPEED, sin equipo).** El line follower pasa a
+  ser el camino al producto (maje). La foto del pasillo (`campo/rethink/IMG_0209_pasillo.jpg`) muestra una franja amarilla
+  pintada al pie de cada cara de rack: seguirla **no es obra**. Si está a ~±1.45 (sin medir), ninguna rueda la pisa:
+  sin cortes. Lo longitudinal lo darían los protectores naranja de los postes. Seguí
+  **`sim-gazebo/ENCARGO_LINEA_EXISTENTE.md`**: geometría y cámara oblicua con las dos webcams calibradas, el turno, el
+  render con piso sucio, la cinta negra del banco y un detector en vivo (`--vivo`) para la i3.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:
