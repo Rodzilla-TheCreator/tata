@@ -31,7 +31,9 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
 ## Fase 1 · Banco, esta semana: ver la línea de verdad
 
 - [ ] **[BC]** **Comprar:**
-  - cinta amarilla de demarcación de piso, de vinil, 48–50 mm, 2 rollos de ~33 m;
+  - cinta amarilla de demarcación de piso, de vinil, 48–50 mm, 2 rollos de ~33 m. **Encontrada (07-dic):** Wadfow, «cinta
+    de señalización 30 m × 50 mm amarillo», 0.15 mm, código 144500, **L 71** en La Mundial. Comprar **4**: dos franjas
+    de 10 m, y con dos tiras lado a lado se hace una franja de 10 cm como la de RETHINK (ancho estimado, sin medir);
   - una caja de cartón o un cono naranja por poste (4);
   - la capturadora USB de video compuesto (para la cámara de las uñas).
 - [ ] **[SS]** `camara_linea.py --vivo` listo para la i3 (J, paso 6).
