@@ -18,6 +18,20 @@ EL MARCO del mundo: la cara de la tarima en x = 0 (el pasillo en x < 0), su medi
 huecos en z = ZB (0 en N1, 3.925 en N3). El carro es un modelo aparte, con su origen EN LA CÁMARA (x adelante): la uña
 abajo a −H_CAM, de x 0.03 a 1.23 (la cámara 3 cm detrás del talón).
 
+K §6 (07-dic, noche, fotos de RETHINK IMG_0206/0215/0216): las bases NO son una sola. Tres tipos, cada uno con el hueco
+oscuro (sombra bajo la botella, algo detrás) o CLARO (luz detrás: la segunda posición vacía, o al aire libre):
+
+  galva[_claro]      tarima de acero galvanizado (Schütz): larguero abajo, patas en las esquinas, la tira de arriba con
+                     una V al centro (la válvula sale por ahí)
+  negro[_claro]      la misma forma en plástico negro
+  mixta[_claro]      un bloque de plástico negro con dos ventanas rectangulares, marcas rojas arriba
+  <tipo>_corrido5    el IBC 5 cm corrido a la izquierda: CONTROL, tiene que medir 5 cm
+  galva_n3           la galvanizada en N3
+  sin_ibc            la bahía vacía (queda el vecino, galvanizado): CONTROL, cero
+Las de antes (n1, n3, vacio, tapado, corrido5) son la base «rect» (dos rectángulos de 0.32 × 0.08): quedan para comparar.
+La cara de la base de cada tipo está en BASES (y, z desde el piso de la base); la verdad de la altura es el FONDO DE LA
+ENTRADA (el larguero, en galva), que es sobre lo que entra la uña.
+
 SUPUESTOS (falta medir, anotado para maje): la base de 0.15 de alto con los huecos de 0.32 × 0.08 desde su borde de abajo,
 centrados en ±0.235 (los centros de las uñas); la cara galvanizada; el retranqueo poste → cara de 6 cm. Gazebo headless
 NO hace sombras: el hueco oscuro se pinta (el techo, los costados y el piso del túnel, y el fondo si está lleno).
@@ -33,11 +47,30 @@ import generar_mundo as GM                                    # noqa: E402
 from generar_mundo import caja, f, pose                       # noqa: E402
 
 SALIDA = os.path.join(AQUI, 'mundo')
-VARIANTES = ('n1', 'n3', 'vacio', 'sin_ibc', 'tapado', 'corrido5')
+TIPOS = ('galva', 'negro', 'mixta')
+VARIANTES = (('n1', 'n3', 'vacio', 'sin_ibc', 'tapado', 'corrido5')
+             + tuple(f'{t}{x}' for t in TIPOS for x in ('', '_claro', '_corrido5')) + ('galva_n3',))
+# K §6: la cara de cada tipo de base, en (y, z) desde el piso de la base, mitad izquierda (+y; la derecha es el espejo).
+# SUPUESTAS a partir de las fotos (sin flexómetro). 'entrada': el contorno de la abertura por donde entra la uña
+# (polígono y, z); 'fondo': el z del fondo de la entrada (donde apoya la uña al entrar)
+BASES = {
+    'rect': dict(entrada=[(0.075, 0.0), (0.395, 0.0), (0.395, 0.08), (0.075, 0.08)], fondo=0.0),
+    'galva': dict(entrada=[(0.07, 0.025), (0.39, 0.025), (0.39, 0.11), (0.16, 0.11)], fondo=0.025),
+    'negro': dict(entrada=[(0.07, 0.025), (0.39, 0.025), (0.39, 0.11), (0.16, 0.11)], fondo=0.025),
+    'mixta': dict(entrada=[(0.10, 0.03), (0.38, 0.03), (0.38, 0.11), (0.10, 0.11)], fondo=0.03),
+}
+NEGRO_PL, ROJO = (0.05, 0.05, 0.05), (0.75, 0.08, 0.06)
+
+
+def tipo_de(variante):
+    for t in TIPOS:
+        if variante.startswith(t):
+            return t
+    return 'rect'
 HUECO_W, HUECO_H, SEP = 0.32, 0.08, 0.235
 BASE_H, PROF, ANCHO = 0.15, 1.20, 1.00
 RETRANQUEO = 0.06
-H_CAM = float(os.environ.get("UNAS_H", "0.10"))   # la cámara sobre el FONDO de la uña (UNAS_H para barrer)
+H_CAM = float(os.environ.get("UNAS_H", "0.15"))   # la cámara sobre el FONDO de la uña (UNAS_H para barrer; 0.15 desde I)
 UNA_L, UNA_W, UNA_T = 1.20, 0.13, 0.036
 CAM_ATRAS = 0.03
 GALVA, OSCURO, PISO = (0.62, 0.63, 0.65), (0.03, 0.03, 0.03), (0.50, 0.49, 0.46)
@@ -97,13 +130,78 @@ def ibc(nombre, yc, zb, variante, verdad):
     return v
 
 
+def cara(nombre, pts_yz, x0, prof, color, yc=0.0, zb=0.0):
+    """Un polígono en el plano de la cara (y, z), extruido de x0 a x0 + prof (hacia adentro de la bahía).
+    (polyline extruye en z local; con pitch +90° el z local va a +x del mundo y el x local a −z)."""
+    p = "".join(f"<point>{f(-z)} {f(y)}</point>" for y, z in pts_yz)
+    return (f"<visual name='{nombre}'>{pose(x0, yc, zb, 0, math.pi / 2, 0)}<geometry><polyline>{p}<height>{f(prof)}"
+            f"</height></polyline></geometry>{GM.material(*color)}</visual>")
+
+
+def ibc_tipo(nombre, yc, zb, tipo, claro, verdad):
+    """K §6: un IBC con la base de un tipo de las fotos. La cara de la base en x = 0, su medio en y = yc."""
+    v = []
+    B = BASES[tipo]
+    est = GALVA if tipo == 'galva' else NEGRO_PL
+    FR = 0.04                                          # lo hondo de la chapa / el plástico de la cara
+    if tipo in ('galva', 'negro'):
+        larg = GALVA if tipo == 'galva' else NEGRO_PL
+        v.append(caja(f'{nombre}_larguero', FR, ANCHO, 0.025, FR / 2, yc, zb + 0.0125, larg))
+        for s in (1, -1):
+            v.append(caja(f'{nombre}_pata{s}', 0.15, 0.11, 0.085, 0.075, yc + s * 0.445, zb + 0.0675, est))
+        # la tira de arriba con la V (4 cm de alto), de punta a punta
+        tira = [(-0.50, 0.15), (-0.20, 0.15), (-0.11, 0.065), (0.11, 0.065), (0.20, 0.15), (0.50, 0.15),
+                (0.50, 0.11), (0.16, 0.11), (0.07, 0.025), (-0.07, 0.025), (-0.16, 0.11), (-0.50, 0.11)]
+        v.append(cara(f'{nombre}_tira', tira, 0.0, FR, est, yc, zb))
+        # lo que se ve dentro de la V, arriba: el fondo de la botella, a la sombra
+        v.append(caja(f'{nombre}_vfondo', 0.01, 0.40, 0.09, 0.20, yc, zb + 0.105, (0.35, 0.35, 0.36)))
+        zv = 0.10
+    else:                                              # mixta: el bloque negro con las dos ventanas
+        v.append(caja(f'{nombre}_abajo', FR, ANCHO, 0.03, FR / 2, yc, zb + 0.015, NEGRO_PL))
+        v.append(caja(f'{nombre}_arriba', FR, ANCHO, 0.04, FR / 2, yc, zb + 0.13, NEGRO_PL))
+        v.append(caja(f'{nombre}_centro', 0.15, 0.20, 0.08, 0.075, yc, zb + 0.07, NEGRO_PL))
+        for s in (1, -1):
+            v.append(caja(f'{nombre}_poste{s}', 0.15, 0.12, 0.08, 0.075, yc + s * 0.44, zb + 0.07, NEGRO_PL))
+            v.append(caja(f'{nombre}_rojo{s}', 0.005, 0.30, 0.012, -0.0025, yc + s * 0.30, zb + 0.144, ROJO))
+        zv = 0.155
+    # el caño de abajo de la jaula, encima de la base (galvanizado en los tres)
+    v.append(caja(f'{nombre}_cano', 0.03, ANCHO, 0.02, 0.0, yc, zb + 0.16, GALVA))
+    # la válvula: blanca, al medio, saliendo 5 cm de la cara (con la manija azul)
+    v.append(caja(f'{nombre}_valvula', 0.10, 0.06, 0.06, -0.01, yc, zb + zv + 0.03, BLANCO))
+    v.append(caja(f'{nombre}_manija', 0.02, 0.09, 0.015, -0.04, yc + 0.04, zb + zv + 0.07, AZUL))
+    # la abertura por dentro: oscura (la sombra bajo la botella llena) o nada (se ve el piso y la pared, claros)
+    ent = B['entrada']
+    ys, zs = [p[0] for p in ent], [p[1] for p in ent]
+    for s in (1, -1):
+        cy = yc + s * (min(ys) + max(ys)) / 2
+        if not claro:
+            # (desde el canto de atrás del larguero y la tira, FR: a 5 cm quedaba una ranura que mostraba el piso)
+            v.append(caja(f'{nombre}_sombra{s}', PROF - 0.10, max(ys) - min(ys) + 0.04, max(zs) - min(zs),
+                          FR + (PROF - 0.10) / 2, cy, zb + (min(zs) + max(zs)) / 2, OSCURO))
+    # la jaula y el cubo, como en ibc()
+    zt = zb + 0.17
+    for k, yy in enumerate((-0.49, -0.17, 0.17, 0.49)):
+        v.append(caja(f'{nombre}_tubo{k}', 0.02, 0.02, 1.01, -0.01, yc + yy, zt + 0.505, GALVA))
+    for k, zz in enumerate((0.33, 0.67, 1.0)):
+        v.append(caja(f'{nombre}_barra{k}', 0.02, ANCHO, 0.02, -0.01, yc, zt + zz, GALVA))
+    v.append(caja(f'{nombre}_cubo', PROF - 0.04, ANCHO - 0.04, 1.0, x0_cubo(), yc, zt + 0.5, BLANCO))
+    verdad['ibcs'].append(dict(nombre=nombre, y=yc, zb=zb, tipo=tipo, claro=claro))
+    return v
+
+
+def x0_cubo():
+    return PROF / 2
+
+
 def main(variante='n1'):
     assert variante in VARIANTES, variante
-    zb = N3_Z if variante == 'n3' else 0.0
+    zb = N3_Z if variante in ('n3', 'galva_n3') else 0.0
+    tipo = tipo_de(variante)
     m = [GM.ENCABEZADO.replace('<world name="pasillo">', '<world name="unas">').replace('{motor}', 'ogre2')
          .replace('{cam}', f"{f(-3)} 0 {f(zb + 1.5)} 0 0.3 0")]
     verdad = dict(variante=variante, generado='sim-gazebo/unas_mundo.py (07-dic-2026)', zb=zb, ibcs=[],
-                  sep=SEP, hueco=[HUECO_W, HUECO_H], h_cam=H_CAM)
+                  sep=SEP, hueco=[HUECO_W, HUECO_H], h_cam=H_CAM, tipo=tipo,
+                  z_fondo=zb + BASES[tipo]['fondo'])
     v = [caja('piso', 12, 12, 0.02, 0, 0, -0.01, PISO)]
     # la pared del fondo del rack (lo que se ve por el hueco de un IBC vacío): clara
     v.append(caja('pared', 0.05, 8, 8, PROF + 0.30, 0, 4, (0.85, 0.85, 0.82)))
@@ -118,9 +216,17 @@ def main(variante='n1'):
         v.append(caja('plataforma', PROF + 0.2, 2.6, 0.115, PROF / 2, y_vecino / 2, zb - 0.0575, (0.45, 0.45, 0.45)))
         v.append(caja('viga', 0.06, 2.6, 0.115, -RETRANQUEO + 0.03, y_vecino / 2, zb - 0.0575, NARANJA))
     if variante != 'sin_ibc':
-        yc = 0.05 if variante == 'corrido5' else 0.0
-        v += ibc('ibc', yc, zb, variante, verdad)
-    v += ibc('vecino', y_vecino, zb, 'n1', verdad)
+        yc = 0.05 if variante.endswith('corrido5') else 0.0
+        if tipo == 'rect':
+            v += ibc('ibc', yc, zb, variante, verdad)
+        else:
+            v += ibc_tipo('ibc', yc, zb, tipo, variante.endswith('_claro'), verdad)
+    if tipo == 'rect':
+        v += ibc('vecino', y_vecino, zb, 'n1', verdad)
+    else:                                              # el vecino: galvanizado, oscuro (el distractor)
+        v += ibc_tipo('vecino', y_vecino, zb, 'galva', False, verdad)
+    if variante == 'sin_ibc':
+        verdad['z_fondo'] = zb + BASES['galva']['fondo']
     if variante == 'tapado':
         # una manguera negra que cruza el hueco izquierdo (+y) a media altura, delante de la cara, y una etiqueta blanca
         v.append(caja('manguera', 0.025, 0.50, 0.025, -0.02, SEP + 0.05, zb + 0.045, (0.02, 0.02, 0.02)))
@@ -132,6 +238,8 @@ def main(variante='n1'):
         vis.append(caja(f'una{s}', UNA_L, UNA_W, UNA_T, CAM_ATRAS + UNA_L / 2, s * SEP, -H_CAM + UNA_T / 2, UNA_COL))
     vis.append(caja('carro', 0.03, 0.75, 0.40, -0.03, 0, 0.0, (0.15, 0.15, 0.15)))
     sens = []
+    # (K paso 1/§6, 07-dic: Gazebo pone el centro del píxel i en i + 0.5; OpenCV en i. La K es de OpenCV, así que a
+    # Gazebo va cx + 0.5, cy + 0.5: sin eso la imagen salía corrida medio píxel arriba y a la izquierda)
     for nom in CAMS:
         K, w, h = intrinsecos(nom)
         fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
@@ -139,7 +247,7 @@ def main(variante='n1'):
       <topic>/tata/cam_unas_{nom}</topic><update_rate>10</update_rate><always_on>true</always_on>
       <camera><horizontal_fov>{f(2 * math.atan(w / 2 / fx))}</horizontal_fov><image><width>{w}</width><height>{h}</height><format>R8G8B8</format></image>
       <clip><near>0.02</near><far>8</far></clip>
-      <lens><intrinsics><fx>{f(fx)}</fx><fy>{f(fy)}</fy><cx>{f(cx)}</cx><cy>{f(cy)}</cy><s>0</s></intrinsics></lens>
+      <lens><intrinsics><fx>{f(fx)}</fx><fy>{f(fy)}</fy><cx>{f(cx + 0.5)}</cx><cy>{f(cy + 0.5)}</cy><s>0</s></intrinsics></lens>
       </camera></sensor>""")
     m.append(GM.modelo_movil('carro', ''.join(vis) + ''.join(sens), -1.5, 0, zb + 0.122, 0.0))
     m.append("</world>\n</sdf>\n")

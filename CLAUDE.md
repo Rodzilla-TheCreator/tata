@@ -183,6 +183,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   - El ensayo general para el taller.
 
   Seguí **`sim-gazebo/ENCARGO_K_REALISMO_Y_CICLO.md`**.
+  **◐ 07-dic, noche:** paso 1 hecho (`distorsion.py`; la distorsión calibrada mueve ≤ 3 px: no cambia la franja; Gazebo
+  pone el píxel en i + 0.5). §6: bases galva/negro/mixta y detector por estructura (`camara_unas.detectar`). Paso 4:
+  `ciclo.py` hace A → B → A sin toques con y sin bus (una corrida). Faltan: pasos 2, 3, 5 y las pruebas en serie.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:

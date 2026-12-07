@@ -53,6 +53,8 @@ DT_CAM = 0.10                  # las cámaras, a 10 cuadros por segundo
 M_POR_MS = 60 / 0.04           # unidades de marcha por m/s (01-dic: 60 en tortuga = 0.04 m/s)
 RECETA = {'L': -96.6, 'R': 74.9}
 YCAR = 0.349                   # el carril: el eje del equipo a ±0.349 del centro (linea.YCAR)
+PARA_TODO = ('PERDIDO', 'FIN', 'FALLA', 'PARADA', 'HUECO_NO_VISTO')   # marcha, rueda e hidráulica en cero
+TERMINA = ('PERDIDO', 'FIN', 'PARADA', 'HUECO_NO_VISTO')
 X0 = -0.5                      # la cruz de salida: el eje de carga en x −0.5, la cámara (x −0.45) sobre la cinta (que empieza en −1.30)
 
 
@@ -116,8 +118,9 @@ class FuenteSim:
             out[l['lado']] = (s * abs(l['y_interior']), s * (abs(l['y_interior']) + l['ancho']))
         return out
 
-    def mandar(self, m, r, e=0):
+    def mandar(self, m, r, e=0, y=0, p=0, b=0):
         self.cmd = (m, r)
+        self.hid = (int(y), int(p), int(b))
 
     def leer(self):
         """Avanza DT y devuelve lo que daría el equipo: t, dist, ang, vel y (cada DT_CAM) lo que ven las cámaras."""
@@ -313,9 +316,11 @@ class FuenteEquipo:
     def mandar_crudo(self, txt):
         self.ser.write((txt + '\n').encode())
 
-    def mandar(self, m, r, e=0):
+    def mandar(self, m, r, e=0, y=0, p=0, b=0):
+        # y: elevación (+ = uñas ABAJO), p: pantógrafo (+ = afuera), b: bits N 8 / S 4 (desplazador izq / der),
+        # E 2 / W 1 (puntas abajo / arriba) — teleop_wasd.ino
         rr = '-' if r is None else f'{r:.2f}'
-        self.ser.write(f'L m={int(m)} y=0 p=0 b=0 h=0 r={rr} e={int(e)}\n'.encode())
+        self.ser.write(f'L m={int(m)} y={int(y)} p={int(p)} b={int(b) & 15} h=0 r={rr} e={int(e)}\n'.encode())
 
     def leer(self):
         time.sleep(max(0.0, DT - ((time.time() - self.t0) % DT)))
@@ -495,6 +500,12 @@ class Programa:
 
     # ── un tick ──
     def paso(self, obs):
+        t, vio = self._percibir(obs)
+        return self._decidir(obs, t, vio)
+
+    def _percibir(self, obs):
+        """La pose: EKF con la odometría, la franja y los protectores; y el supervisor de SIGUE. (K paso 4: separado de
+        _decidir para que el ciclo, ciclo.py, use la misma percepción con más estados.)"""
         t = obs['t']
         self.t_actual = t
         if self.t_estado is None:
@@ -527,6 +538,10 @@ class Programa:
                 self._perder(f'no ve la línea hace {100 * self.sin_linea:.0f} cm')
             if abs(y - self.y_car) > 0.30 or abs(envolver(th)) > math.radians(10):
                 self._perder('se fue de la línea (30 cm o 10°)')
+        return t, vio
+
+    def _decidir(self, obs, t, vio):
+        x, y, th, _, _ = self.ekf.x
         m, r = 0, None
         e = self.estado
         if e == 'QUIETO':
@@ -595,10 +610,12 @@ def correr(fuente, prog, grabar=None, t_max=400.0):
         obs = fuente.leer()
         if obs is None:
             break
-        m, r = prog.paso(obs)
-        if prog.estado in ('PERDIDO', 'FIN'):
-            m, r = 0, None
-        fuente.mandar(m, r)
+        res = prog.paso(obs)
+        m, r = res[0], res[1]
+        hid = res[2] if len(res) > 2 else {}
+        if prog.estado in PARA_TODO:
+            m, r, hid = 0, None, {}
+        fuente.mandar(m, r, **hid)
         mandado.append((m, None if r is None else round(r, 4)))
         if fh:
             d = {k: v for k, v in obs.items() if k != 'pix'}
@@ -614,9 +631,9 @@ def correr(fuente, prog, grabar=None, t_max=400.0):
                         with open(os.path.join(grabar, 'cuadros', nom), 'wb') as fj:
                             fj.write(p['jpg'])
                         d['pix'][lado]['cuadro'] = nom
-            d['mando'] = [m, r]
+            d['mando'] = [m, r] + ([hid] if hid else [])
             fh.write(json.dumps(d) + '\n')
-        if prog.estado in ('PERDIDO', 'FIN') or obs['t'] > t_max:
+        if prog.estado in TERMINA or obs['t'] > t_max:
             for _ in range(10):                      # unos ticks más con marcha 0
                 o2 = fuente.leer()
                 if o2 is None:

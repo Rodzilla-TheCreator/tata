@@ -106,7 +106,7 @@ def pose_carro(V, d, lat, dz, rumbo_g):
     # IBC TENDRÍA que estar (y = 0): si está corrido (corrido5), la verdad lo dice y el detector lo tiene que ver
     x = -d * math.cos(a)
     y = lat - d * math.sin(a)
-    z = V['zb'] + ENTRADA + dz + UM.H_CAM
+    z = V.get('z_fondo', V['zb']) + ENTRADA + dz + UM.H_CAM          # K §6: sobre el fondo de la ENTRADA del tipo
     # la verdad, en el marco de las uñas (x adelante, y izquierda): el medio de los huecos (0 o yc, en la cara x = 0)
     dx, dy = 0.0 - x, yc - y
     c, s = math.cos(a), math.sin(a)
@@ -175,6 +175,10 @@ def imprimir(variante, filas):
                     a = np.abs(r['e'][k]) * esc
                     txt += f" · {k[:3]} {np.median(r['e'][k]) * esc:+.1f}/{np.percentile(a, 95):.1f}/{a.max():.1f}{u}"
             print(txt)
+        from collections import Counter
+        tipos = Counter(f['det'][cam].get('tipo', '?') for f in filas if f['det'][cam])
+        if tipos:
+            print('    tipo elegido:', dict(tipos))
 
 
 if __name__ == '__main__':

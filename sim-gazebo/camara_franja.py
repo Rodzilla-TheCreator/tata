@@ -335,7 +335,15 @@ class Gz:
             time.sleep(0.05)
         if min(self.ult.get(c, (0,))[0] for c in ('izq', 'der')) < t0:
             return None
-        return {c: self.deformar(self.ult[c][1]) for c in ('izq', 'der')}
+        out = {c: self.deformar(self.ult[c][1]) for c in ('izq', 'der')}
+        sucia = os.environ.get('FRANJA_SUCIA', '')
+        if sucia:                                   # K paso 2: lo que Gazebo no hace, en el post (semilla por cuadro)
+            import ensuciar as EN
+            self._n_sucia = getattr(self, '_n_sucia', 0) + 1
+            # px por m en el medio de la imagen: la cámara a h 0.40 y 46° mira el piso a ~0.56 m → ~1100 px/m
+            out = {c: EN.ensuciar(im, sucia, 1000 * self._n_sucia + i, px_por_m=1100.0, dir_mov=(1.0, 0.0))
+                   for i, (c, im) in enumerate(out.items())}
+        return out
 
     def cerrar(self):
         """Solo el Gazebo que lanzó este objeto (su grupo de procesos: el servidor es un hijo de «gz sim»)."""

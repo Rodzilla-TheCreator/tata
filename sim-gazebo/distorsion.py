@@ -40,8 +40,8 @@ def render_K(K, dist, w, h, ojo=False, margen=1.04):
     if ojo:                                       # una ojo de pez de 120°+ no entra en un pinhole a esa resolución
         f = min(f, 1200 / (2 * ax))
     w_r, h_r = int(math.ceil(2 * ax * f / 2) * 2), int(math.ceil(2 * ay * f / 2) * 2)
-    # Gazebo (Ogre): el plano de imagen va de −w/2 a w/2 y el píxel i tiene su centro en i + 0.5; en la convención de
-    # OpenCV (centro del píxel en i) el centro óptico queda en (w − 1)/2, no en w/2
+    # en la convención de OpenCV (centro del píxel en i), el medio de la imagen es (w − 1)/2. Al escribirlo en el SDF se le
+    # suma 0.5 (Gazebo pone el centro del píxel en i + 0.5): franja_mundo y unas_mundo lo hacen
     Kr = np.array([[f, 0, (w_r - 1) / 2], [0, f, (h_r - 1) / 2], [0, 0, 1.0]])
     return Kr, w_r, h_r
 

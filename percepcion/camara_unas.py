@@ -247,8 +247,9 @@ def ajustar(huecos_px, K, dist, h_cam, sep0=0.47):
                 sep=None if sep is None else float(sep), n=n, residuo_px=float(np.sqrt(np.mean(sol.fun ** 2))))
 
 
-def detectar(rgb, K, dist, h_cam, sep0=0.47):
-    """Los dos huecos (o uno) de la tarima. None si no hay ninguno que cierre."""
+def detectar_oscuro(rgb, K, dist, h_cam, sep0=0.47):
+    """(I, 07-dic) Los dos huecos (o uno) de la tarima, buscándolos OSCUROS. None si no hay ninguno que cierre.
+    Superado por detectar() (K §6): con la base de plástico negro o con luz detrás del hueco, «oscuro» no sirve."""
     cands = candidatos(rgb, K, dist, h_cam)
     if not cands:
         return None
@@ -291,6 +292,276 @@ def detectar(rgb, K, dist, h_cam, sep0=0.47):
     if abs(r['lateral']) > LAT_MAX:
         return None
     return r
+
+
+# ── K §6 (07-dic, noche): por ESTRUCTURA, no por «oscuro» ─────────────────────────────────────────────────────
+# Las bases de RETHINK son de tres tipos (galvanizada, plástico negro, mixta) y el hueco puede verse oscuro (sombra bajo la
+# botella) o CLARO (luz detrás). Lo que no cambia es la FORMA: el contorno de cada entrada, en el plano de la cara. La
+# plantilla de cada tipo es ese contorno (y, z desde el piso de la base; mitad izquierda, la derecha es el espejo), y
+# 'fondo' es el z del fondo de la entrada (sobre lo que entra la uña). SUPUESTAS de las fotos, sin flexómetro: las mide maje.
+# 'hondo': a qué profundidad detrás de la cara queda el borde que se VE de cada lado [abajo, afuera, arriba, adentro], con
+# la cámara arriba (h 0.15 sobre la uña: ~0.2 sobre el piso de la base) y cerca del medio: el de arriba es el canto de
+# adelante de la tira; el de abajo, el de atrás del larguero (se le ve la cara de arriba); el de afuera, el de atrás de la
+# pata (se le ve el costado de adentro: 07-dic, sin esto la distancia salía 10 cm larga). 'usar': los lados que entran al
+# ajuste: ni el de afuera ni el de abajo, porque su hondo (la pata, el larguero) no está medido y el de abajo da la
+# escala: 1 cm de error en lo hondo del larguero eran 8 cm de distancia. Quedan arriba y adentro, en el plano de la cara.
+PLANTILLAS = {
+    'rect': dict(entrada=[(0.075, 0.0), (0.395, 0.0), (0.395, 0.08), (0.075, 0.08)], fondo=0.0,
+                 hondo=[0.0, 0.0, 0.0, 0.0], usar=(0, 1, 2, 3)),
+    'patas': dict(entrada=[(0.07, 0.025), (0.39, 0.025), (0.39, 0.11), (0.16, 0.11)], fondo=0.025,   # galva y negro
+                  hondo=[0.04, 0.15, 0.0, 0.0], usar=(2, 3)),
+    'ventanas': dict(entrada=[(0.10, 0.03), (0.38, 0.03), (0.38, 0.11), (0.10, 0.11)], fondo=0.03,    # mixta
+                     hondo=[0.04, 0.15, 0.0, 0.0], usar=(2, 3)),
+}
+DECIDEN = (2, 3)                # el contraste que decide: el borde de arriba y el de adentro de cada entrada
+CONTRASTE_MIN = 6.0             # niveles de gris (0–255) a través de cada borde que decide: arriba y afuera de cada entrada
+D_RANGO = (0.35, 2.2)
+ALT_RANGO = (-0.25, 0.15)       # el piso de la base respecto del fondo de la uña
+
+
+def _bordes_plantilla(nombre, paso=0.004):
+    """Los puntos de los bordes de las dos entradas, con su normal en el plano de la cara: [(y, z, ny, nz, entrada,
+    borde, hondo)], entrada 0 = izquierda (+y), 1 = derecha; borde = índice del lado del polígono (0 abajo, 1 afuera,
+    2 arriba, 3 adentro); hondo = detrás de la cara, m."""
+    E = PLANTILLAS[nombre]['entrada']
+    hondo, usar = PLANTILLAS[nombre]['hondo'], PLANTILLAS[nombre]['usar']
+    out = []
+    for lado, sg in ((0, 1.0), (1, -1.0)):
+        for k in usar:
+            (y0, z0), (y1, z1) = E[k], E[(k + 1) % 4]
+            L = math.hypot(y1 - y0, z1 - z0)
+            ny, nz = (z1 - z0) / L, -(y1 - y0) / L
+            for t in np.arange(paso / 2, L, paso):
+                y, z = y0 + (y1 - y0) * t / L, z0 + (z1 - z0) * t / L
+                out.append((sg * y, z, sg * ny, nz, lado, k, hondo[k]))
+    return np.array(out)
+
+
+_CACHE = {}
+
+
+def _pinhole(rgb, K, dist):
+    """La imagen sin distorsión, con la misma K (si dist = 0, tal cual). Se ajusta en la imagen corregida (K paso 1)."""
+    import cv2
+    d = np.asarray(dist, float).ravel() if dist is not None else np.zeros(5)
+    if not d.any():
+        return rgb
+    clave = ('und', rgb.shape, tuple(np.round(K.ravel(), 4)), tuple(np.round(d, 6)))
+    if clave not in _CACHE:
+        if len(d) == 4:
+            _CACHE[clave] = cv2.fisheye.initUndistortRectifyMap(K, d.reshape(4, 1), np.eye(3), K, rgb.shape[1::-1],
+                                                                cv2.CV_32FC1)
+        else:
+            _CACHE[clave] = cv2.initUndistortRectifyMap(K, d, None, K, rgb.shape[1::-1], cv2.CV_32FC1)
+    mx, my = _CACHE[clave]
+    return cv2.remap(rgb, mx, my, cv2.INTER_LINEAR)
+
+
+def _proy4(B, p, K, h_cam):
+    """Los puntos de la plantilla con la pose p = (d, lat, alt, rumbo rad) → píxeles (pinhole) y la normal en la imagen."""
+    d, lat, alt, rb = p
+    t = np.array([math.sin(rb), math.cos(rb)])
+    nrm = np.array([t[1], -t[0]])                      # hacia adentro de la bahía
+    X = d + B[:, 0] * t[0] + B[:, 6] * nrm[0]
+    Y = lat + B[:, 0] * t[1] + B[:, 6] * nrm[1]
+    Z = alt + B[:, 1]
+    fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
+    u, v = cx - fx * Y / X, cy - fy * (Z - h_cam) / X
+    e = 1e-3
+    X2 = X + e * B[:, 2] * t[0]
+    Y2 = Y + e * B[:, 2] * t[1]
+    Z2 = Z + e * B[:, 3]
+    du, dv = cx - fx * Y2 / X2 - u, cy - fy * (Z2 - h_cam) / X2 - v
+    n = np.hypot(du, dv) + 1e-12
+    return u, v, du / n, dv / n, X
+
+
+def _bilineal(img, u, v):
+    h, w = img.shape
+    ok = (u >= 0) & (u < w - 1) & (v >= 0) & (v < h - 1)
+    u0 = np.clip(np.floor(u).astype(int), 0, w - 2)
+    v0 = np.clip(np.floor(v).astype(int), 0, h - 2)
+    a, b = np.clip(u - u0, 0, 1), np.clip(v - v0, 0, 1)
+    val = (img[v0, u0] * (1 - a) * (1 - b) + img[v0, u0 + 1] * a * (1 - b) + img[v0 + 1, u0] * (1 - a) * b
+           + img[v0 + 1, u0 + 1] * a * b)
+    return val, ok
+
+
+def _puntaje(B, p, K, h_cam, gx, gy, libre):
+    u, v, nu, nv, X = _proy4(B, p, K, h_cam)
+    a, ok1 = _bilineal(gx, u, v)
+    b, _ = _bilineal(gy, u, v)
+    m, _ = _bilineal(libre, u, v)
+    ok = ok1 & (X > 0.05) & (m > 0.5)
+    g = np.abs(a * nu + b * nv)
+    return g, ok
+
+
+def _contraste(B, p, K, h_cam, gris, libre, paso=2.0):
+    """El salto de gris a través de cada punto del borde, SIN SIGNO (oscuro o claro detrás, da igual)."""
+    u, v, nu, nv, X = _proy4(B, p, K, h_cam)
+    a, ok1 = _bilineal(gris, u + paso * nu, v + paso * nv)
+    b, ok2 = _bilineal(gris, u - paso * nu, v - paso * nv)
+    m, _ = _bilineal(libre, u, v)
+    ok = ok1 & ok2 & (X > 0.05) & (m > 0.5)
+    return np.abs(a - b), ok
+
+
+def _refinar(B, p, K, h_cam, gx, gy, libre, iters=6, busca=4.0, g_min=4.0):
+    """El fino (tipo RAPiD): cada punto de la plantilla busca sobre su normal en la imagen (±busca px) el pico de gradiente
+    más fuerte, subpíxel; Gauss–Newton sobre (d, lat, alt, rumbo) con esas distancias perpendiculares; se repite. Los
+    puntos sin pico (≥ g_min) o que no calzan (> 3σ) quedan afuera. (07-dic: sumar gradiente sobre la plantilla con
+    Nelder–Mead tenía varios máximos y la distancia salía 5 cm larga.) Devuelve (p, residuo px, cuántos puntos)."""
+    p = np.array(p, float)
+    ts = np.arange(-busca, busca + 1e-9, 0.25)
+    pasos = np.array([1e-3, 1e-4, 1e-4, 1e-4])
+    res_rms, n_ok = np.inf, 0
+    for it in range(iters):
+        u, v, nu, nv, X = _proy4(B, p, K, h_cam)
+        U = u[:, None] + ts[None, :] * nu[:, None]
+        V = v[:, None] + ts[None, :] * nv[:, None]
+        a, ok1 = _bilineal(gx, U.ravel(), V.ravel())
+        b, _ = _bilineal(gy, U.ravel(), V.ravel())
+        m, _ = _bilineal(libre, U.ravel(), V.ravel())
+        gn = np.abs(a * np.repeat(nu, len(ts)) + b * np.repeat(nv, len(ts))) * (m > 0.5) * ok1
+        gn = gn.reshape(len(B), len(ts))
+        k = np.argmax(gn, 1)
+        pico = gn[np.arange(len(B)), k]
+        # subpíxel: la parábola por el pico y sus vecinos
+        k1, k0, k2 = np.clip(k, 1, len(ts) - 2), np.clip(k - 1, 0, len(ts) - 1), np.clip(k + 1, 0, len(ts) - 1)
+        y0, y1, y2 = gn[np.arange(len(B)), k0], gn[np.arange(len(B)), k1], gn[np.arange(len(B)), k2]
+        den = y0 - 2 * y1 + y2
+        with np.errstate(divide='ignore', invalid='ignore'):
+            off = np.where(np.abs(den) > 1e-6, 0.5 * (y0 - y2) / den, 0.0)
+        t = ts[k1] + np.clip(off, -0.5, 0.5) * 0.25
+        ok = (pico >= g_min) & (k > 0) & (k < len(ts) - 1) & (X > 0.05)
+        if it >= 2 and ok.sum() > 10:                       # robusto: afuera lo que no calza
+            sig = 1.4826 * np.median(np.abs(t[ok])) + 0.05
+            ok &= np.abs(t) < max(3 * sig, 0.5)
+        if ok.sum() < 12:
+            return p, np.inf, int(ok.sum())
+        # el jacobiano numérico del corrimiento sobre la normal
+        J = np.zeros((len(B), 4))
+        for j in range(4):
+            q = p.copy()
+            q[j] += pasos[j]
+            u2, v2, _, _, _ = _proy4(B, q, K, h_cam)
+            J[:, j] = ((u2 - u) * nu + (v2 - v) * nv) / pasos[j]
+        Jo, to = J[ok], t[ok]
+        A = Jo.T @ Jo
+        dp = np.linalg.solve(A + 1e-3 * np.diag(np.diag(A)) + 1e-9 * np.eye(4), Jo.T @ to)   # Levenberg–Marquardt
+        tope = np.array([0.05 * p[0], 0.02, 0.02, math.radians(2)])                         # pasos chicos
+        dp = np.clip(dp, -tope, tope)
+        p = p + dp
+        res_rms, n_ok = float(np.sqrt(np.mean((to - Jo @ dp) ** 2))), int(ok.sum())
+        if np.all(np.abs(dp) < [1e-5, 1e-5, 1e-5, 1e-5]):
+            break
+    return p, res_rms, n_ok
+
+
+def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False):
+    """K §6: las dos entradas de la base por su FORMA. Devuelve dict(distancia, lateral, altura, rumbo, n=2, tipo,
+    contraste, puntaje) o None. altura = el fondo de la entrada respecto del fondo de la uña (al entrar: −0.022)."""
+    import cv2
+    img = _pinhole(rgb, K, dist)
+    gris = (cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img).astype(np.float32)
+    g1 = cv2.GaussianBlur(gris, (0, 0), 1.0)
+    gx1, gy1 = cv2.Sobel(g1, cv2.CV_32F, 1, 0, ksize=3) / 8, cv2.Sobel(g1, cv2.CV_32F, 0, 1, ksize=3) / 8
+    g3 = cv2.GaussianBlur(gris, (0, 0), 3.0)
+    gx3, gy3 = cv2.Sobel(g3, cv2.CV_32F, 1, 0, ksize=3) / 8, cv2.Sobel(g3, cv2.CV_32F, 0, 1, ksize=3) / 8
+    mu = mascara_unas(gris.shape, K, np.zeros(5), h_cam)
+    libre = (cv2.dilate(mu, np.ones((7, 7), np.uint8)) == 0).astype(np.float32)
+    fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
+    # el grueso, a media resolución (07-dic: a resolución completa tardaba 3.5 s por cuadro, casi todo en filter2D)
+    R = 2
+    gxR, gyR = gx3[::R, ::R].copy(), gy3[::R, ::R].copy()
+    libreR = libre[::R, ::R].copy()
+    H, W = gxR.shape
+    fxR, fyR, cxR, cyR = fx / R, fy / R, cx / R, cy / R
+    cand = []
+    for nom in (plantillas or PLANTILLAS):
+        B = _bordes_plantilla(nom)
+        # 1 · grueso, sin rumbo: para cada distancia la plantilla es una copia escalada; el puntaje sobre todas las
+        # traslaciones es una correlación (filter2D) del gradiente en la normal de cada borde, por la plantilla dibujada
+        mejor = None
+        escalas = list(np.geomspace(*D_RANGO, 24))
+        refinado = False
+        while escalas:
+            d = escalas.pop(0)
+            Xp = d + B[:, 6]
+            du, dv = -fxR * B[:, 0] / Xp, -fyR * B[:, 1] / Xp
+            # (con hondo, la referencia en v depende de la profundidad: se corrige abajo con el v de un punto de la cara)
+            # (el kernel incluye el punto de referencia, que puede quedar fuera de la plantilla: el piso de la base)
+            u0, v0 = int(math.floor(min(du.min(), 0))) - 2, int(math.floor(min(dv.min(), 0))) - 2
+            kw, kh = int(math.ceil(max(du.max(), 0))) - u0 + 3, int(math.ceil(max(dv.max(), 0))) - v0 + 3
+            if kw > 2 * W or kh > 2 * H:
+                continue
+            mapa = np.zeros((H, W), np.float32)
+            for ny_, nz_ in {(round(a, 4), round(b, 4)) for a, b in B[:, 2:4]}:
+                sel = (np.round(B[:, 2], 4) == ny_) & (np.round(B[:, 3], 4) == nz_)
+                nu, nv = -ny_, -nz_
+                G = np.abs(gxR * nu + gyR * nv) * libreR
+                ker = np.zeros((kh, kw), np.float32)
+                for a_, b_ in zip(du[sel] - u0, dv[sel] - v0):
+                    ia, ib = int(a_), int(b_)
+                    fa, fb = a_ - ia, b_ - ib
+                    ker[ib, ia] += (1 - fa) * (1 - fb)
+                    ker[ib, ia + 1] += fa * (1 - fb)
+                    ker[ib + 1, ia] += (1 - fa) * fb
+                    ker[ib + 1, ia + 1] += fa * fb
+                mapa += cv2.filter2D(G, -1, ker, anchor=(-u0, -v0), borderType=cv2.BORDER_CONSTANT)
+            mapa /= len(B)
+            # el punto de referencia (y 0, z 0: el medio del piso de la base) → lateral y altura; fuera de rango, nada
+            uu = np.arange(W, dtype=np.float32)
+            vv = np.arange(H, dtype=np.float32)
+            lat = (cxR - uu) * d / fxR
+            # el punto de referencia en la imagen está en v = cy − fy (alt − h)/d (la cara), pero los puntos hondos
+            # caen en cy − fy (alt + z − h)/(d + hondo): el kernel los puso en −fy z/(d+hondo) respecto de la referencia,
+            # y les falta − fy (alt − h)(1/(d+hondo) − 1/d): pequeño (≤ 2 px con 0.15 de hondo); lo arregla el fino
+            alt = h_cam - (vv - cyR) * d / fyR
+            mapa[:, np.abs(lat) > LAT_MAX] = 0
+            mapa[(alt < ALT_RANGO[0]) | (alt > ALT_RANGO[1]), :] = 0
+            k = int(np.argmax(mapa))
+            if mejor is None or mapa.flat[k] > mejor[0]:
+                vk, uk = divmod(k, W)
+                mejor = (float(mapa.flat[k]), d, float(lat[uk]), float(alt[vk]))
+            if not escalas and not refinado and mejor is not None:
+                # segunda pasada: escalas finas alrededor de la mejor (el paso de 8 % dejaba el fino en el otro canto
+                # de la tira)
+                refinado = True
+                paso = (D_RANGO[1] / D_RANGO[0]) ** (1 / 23)
+                escalas = list(mejor[1] * paso ** np.linspace(-1, 1, 9))
+        if mejor is None:
+            continue
+        if os.environ.get('UNAS_DEBUG'):
+            print('  grueso', nom, [round(x, 4) for x in mejor])
+        # 2 · fino, con rumbo: los bordes, primero en la imagen suavizada (σ 3, busca lejos), después en la nítida
+        p = np.array([mejor[1], mejor[2], mejor[3], 0.0])
+        p, _, _ = _refinar(B, p, K, h_cam, gx3, gy3, libre, iters=6, busca=6.0, g_min=2.0)
+        p, rms, n_pts = _refinar(B, p, K, h_cam, gx1, gy1, libre, iters=8, busca=3.0)
+        c, ok = _contraste(B, p, K, h_cam, g1, libre)
+        # lo que decide: el borde de ARRIBA y el de ADENTRO de cada entrada (el de abajo lo tapa la uña; el de afuera
+        # no entra: su hondo no está medido)
+        con = {}
+        for lado in (0, 1):
+            for borde in DECIDEN:
+                sel = ok & (B[:, 4] == lado) & (B[:, 5] == borde)
+                tot = (B[:, 4] == lado) & (B[:, 5] == borde)
+                con[(lado, borde)] = float(np.median(c[sel])) if sel.sum() >= 0.4 * tot.sum() else 0.0
+        g, okg = _puntaje(B, p, K, h_cam, gx1, gy1, libre)
+        cand.append(dict(tipo=nom, p=p, contraste=min(con.values()), bordes=con, residuo_px=rms, puntos=n_pts,
+                         puntaje=float(g[okg].mean()) if okg.any() else 0.0))
+    if devolver_todo:
+        return cand
+    ok = [c for c in cand if c['contraste'] >= CONTRASTE_MIN and D_RANGO[0] <= c['p'][0] <= D_RANGO[1]
+          and abs(c['p'][1]) <= LAT_MAX and abs(math.degrees(c['p'][3])) < 15]
+    if not ok:
+        return None
+    c = max(ok, key=lambda c: c['puntaje'])
+    d, lat, alt, rb = c['p']
+    return dict(distancia=float(d), lateral=float(lat), altura=float(alt + PLANTILLAS[c['tipo']]['fondo']),
+                rumbo=float(math.degrees(rb)), sep=None, n=2, tipo=c['tipo'], contraste=c['contraste'],
+                puntaje=c['puntaje'], residuo_px=c['residuo_px'])
 
 
 # ── en vivo / video ─────────────────────────────────────────────────────────────────────────────────────────

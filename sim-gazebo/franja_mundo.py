@@ -67,7 +67,8 @@ def c920():
     """La calibración de la cámara de la franja: la C920, o la GENERAL con FRANJA_CAM=general."""
     n = 'calib_trasera_640x480.npz' if CAMARA == 'general' else 'calib_c920_640x480.npz'
     d = np.load(os.path.join(RAIZ, 'percepcion', n), allow_pickle=True)
-    return d['camera_matrix'], d['dist_coeffs'].ravel()
+    # FRANJA_DIST_X: el CONTROL positivo del paso 1 (la distorsión calibrada mueve ≤ 3 px; con ×5, ¿la prueba la ve?)
+    return d['camera_matrix'], d['dist_coeffs'].ravel() * float(os.environ.get('FRANJA_DIST_X', '1'))
 
 
 def k_render():
@@ -232,6 +233,8 @@ def main(variante='rethink', semilla=7):
     K, wr, hr = k_render()
     fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
     sens = []
+    # (K paso 1/§6, 07-dic: Gazebo pone el centro del píxel i en i + 0.5; OpenCV en i. La K es de OpenCV, así que a
+    # Gazebo va cx + 0.5, cy + 0.5: sin eso la imagen salía corrida medio píxel arriba y a la izquierda)
     # (Gazebo ignora <distortion>: ya no se escribe. Con FRANJA_DIST=1 se renderiza más ancho y se deforma después)
     dist_xml = ''
     import turno_carril as TC  # noqa: F401  (el contorno lo toma de sim_datos)
@@ -246,7 +249,7 @@ def main(variante='rethink', semilla=7):
       <topic>/tata/cam_franja_{nom}</topic><update_rate>10</update_rate><always_on>true</always_on>
       <camera><horizontal_fov>{f(2 * math.atan(wr / 2 / fx))}</horizontal_fov><image><width>{wr}</width><height>{hr}</height><format>R8G8B8</format></image>
       <clip><near>0.02</near><far>8</far></clip>
-      <lens><intrinsics><fx>{f(fx)}</fx><fy>{f(fy)}</fy><cx>{f(cx)}</cx><cy>{f(cy)}</cy><s>0</s></intrinsics></lens>
+      <lens><intrinsics><fx>{f(fx)}</fx><fy>{f(fy)}</fy><cx>{f(cx + 0.5)}</cx><cy>{f(cy + 0.5)}</cy><s>0</s></intrinsics></lens>
       {dist_xml}
       </camera></sensor>""")
     m.append(GM.modelo_movil('edr', ''.join(vis) + ''.join(sens), 2.0, 0.349, 0, 0.0))

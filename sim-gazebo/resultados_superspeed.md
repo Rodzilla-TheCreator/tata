@@ -11,6 +11,38 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## K · Distorsión real, bases de RETHINK y el ciclo completo (07-dic-2026, noche) — EN CURSO
+
+**Paso 1 (la distorsión después del render, `distorsion.py`).** Se renderiza un pinhole más ancho y se deforma con
+`cv2.remap` a la K/dist calibradas. Instrumento sin Gazebo (grilla de 192 puntos): **0.06 px**; CONTROL dist = 0: 2–3 px en
+el borde. Con Gazebo (los 25 cuadraditos, C920): deformada + dist real 0.50 / 0.69 px; deformada + dist 0 0.64 / 0.97.
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| «con distorsión real, la franja sale curva» | las dos webcams calibradas mueven **≤ 3 px** (C920 2.7, GENERAL 3.1): el detector de la franja da lo mismo con la dist real que con 0 (C920 RETHINK 42/42, σ 1.8 mm ambas) | medido con undistortPoints en toda la imagen |
+| `al_pixel` daba un punto a 64 px (GENERAL) | el polinomio de la GENERAL se dobla en r 0.83: puntos fuera del campo caían adentro → ahora NaN | `r_doblez` |
+| cuadraditos con sesgo de −1.3 px | estaban a 2 mm del piso y se proyectaban a 0 | |
+| Gazebo y OpenCV con el mismo cx | Gazebo pone el centro del píxel en i + 0.5: a Gazebo va cx + 0.5, cy + 0.5 (los dos mundos) | el borde de la base corrido 0.4–0.5 px |
+
+CONTROL positivo (C920 × 5, hasta 15 px): corriendo, en `/tmp` (falta anotar). GENERAL con cinta negra en el taller: 10/50
+(la C920 50/50).
+
+**§6 (bases de RETHINK).** `unas_mundo.py`: galva / negro / mixta, con hueco oscuro o claro, válvula. El detector nuevo
+(`camara_unas.detectar`) va por **estructura**: plantilla de la entrada por tipo, búsqueda gruesa por correlación (media
+resolución) y fino tipo RAPiD (Gauss–Newton sobre los bordes). Solo los bordes del plano de la cara (arriba y adentro): el
+de afuera y el de abajo tienen hondo sin medir (la pata se ve de costado: la distancia salía 10 cm larga). Una captura
+galva: lateral 0.02 cm, altura 0.02, distancia 0.2 cm, rumbo 0.5°; ~1 s por cuadro. El detector viejo queda como
+`detectar_oscuro`. La prueba de las 11 variantes estaba corriendo: **falta anotarla**.
+
+**Paso 4 (el ciclo, `ciclo.py`).** A → B → A con la hidráulica por la línea L, la cámara de las uñas, fallas de
+`fsm_falla`. Una corrida con bus y una sin bus (b): **FIN, 4 tareas, 0 toques, IBC a ≤ 1.2 cm**. Arreglado: el lazo de
+elevación con bus se pasaba 3 cm por la demora de la válvula (raspaba el larguero). **Falta:** las 30 de aceptación, el
+barrido de k_hid (b), los controles (cámara apagada, HUECO_OCUPADO, PARO en EXTIENDE), y `--ciclo` en campo_linea.
+
+**Falta del K:** paso 2 (imagen sucia, `ensuciar.py` hecho, corrida encadenada en `/tmp`), paso 3 (barrido de la cámara
+con las bases nuevas), paso 5 (`campo/linea/ENSAYO.md`).
+
+
 ## I · La altura de la cámara sobre la uña (07-dic-2026, después de lo que dijo maje)
 
 maje: **la cámara se mueve con las uñas; donde van las uñas va la cámara.** Así estaba modelado (el carro es un solo
