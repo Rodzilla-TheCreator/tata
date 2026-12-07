@@ -19,7 +19,10 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
   **Acepta:** el eje de carga termina en la cruz a ±4.5 cm de lado, con el rumbo a ±1°. Si no, anotar cuánto y seguir:
   la línea y la marca lo corrigen.
 - [ ] **[EQ]** Distancia de frenado (`campo/frenado/LEEME.md`), al menos en tortuga.
-- [ ] **[EQ]** El control por dongle: `py mando.py --ver`, después el teleop con el control.
+- [x] **[EQ]** ✔ 07-dic: **el emulador del pedal y el mando funcionaron perfecto** en el 122 (`campo/2026-12-07/LEEME.md`).
+- [x] **[BC]** ✔ 07-dic: 3 rollos de cinta amarilla Wadfow de 50 mm.
+- [x] **[EQ]** ◐ 07-dic: la columna de las cámaras, fotografiada. Hay agujeros ya hechos a ~35–37 cm, que dan h ≈ 0.40, como
+  pide la sim. El conector de la batería está a ~29–32 cm en un costado. Falta el ancho de la columna.
 - [ ] **[EQ]** Medir para la cámara de línea:
   - foto del costado izquierdo (la columna fija);
   - distancia del borde delantero de la ventana de la batería a la cara del mástil;
