@@ -32,7 +32,11 @@ CONTROL positivo (C920 × 5, hasta 15 px): corriendo, en `/tmp` (falta anotar). 
 resolución) y fino tipo RAPiD (Gauss–Newton sobre los bordes). Solo los bordes del plano de la cara (arriba y adentro): el
 de afuera y el de abajo tienen hondo sin medir (la pata se ve de costado: la distancia salía 10 cm larga). Una captura
 galva: lateral 0.02 cm, altura 0.02, distancia 0.2 cm, rumbo 0.5°; ~1 s por cuadro. El detector viejo queda como
-`detectar_oscuro`. La prueba de las 11 variantes estaba corriendo: **falta anotarla**.
+`detectar_oscuro`. **La prueba en serie (40 poses, primeras variantes) dice que NO está listo:** galva C920 16/20 a la distancia que decide
+pero distancia hasta 7 cm; galva_claro 9/20, distancia hasta 11 cm; negro 7/20, altura +5 y distancia −22 cm (elige mal el
+borde); la de 120° peor. La captura buena era un caso fácil. Lo que hay que mirar: la escala la dan solo arriba + la V
+(ápice extrapolado), y con el negro los bordes que decide casi no tienen contraste. **No usar `detectar` en el ciclo
+todavía; `detectar_oscuro` sigue siendo el probado (base rect).**
 
 **Paso 4 (el ciclo, `ciclo.py`).** A → B → A con la hidráulica por la línea L, la cámara de las uñas, fallas de
 `fsm_falla`. Una corrida con bus y una sin bus (b): **FIN, 4 tareas, 0 toques, IBC a ≤ 1.2 cm**. Arreglado: el lazo de
