@@ -11,6 +11,28 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## I · La altura de la cámara sobre la uña (07-dic-2026, después de lo que dijo maje)
+
+maje: **la cámara se mueve con las uñas; donde van las uñas va la cámara.** Así estaba modelado (el carro es un solo
+cuerpo: el desplazador, la elevación y el pantógrafo mueven las dos), y por eso el detector mide el hueco respecto de las
+uñas, sin pasar por la pose. Lo que cambia: **la altura de la cámara sobre la uña es una elección del montaje**, no un
+límite del carro (yo lo había dejado como pregunta). Barrido en N1, 40 poses (`UNAS_H=<h> unas_gz.py --prueba 40 n1`):
+
+| h sobre el fondo de la uña | C920, 1.23–1.26 m: el par | lateral / rumbo / distancia (máx) | 120° a 720×480 |
+|---|---|---|---|
+| 0.10 | 17/20 | 0.1 cm / 0.3° / 0.4 cm | 4/20 |
+| **0.15** | **20/20** | **0.1 cm / 0.3° / 0.3 cm** | 1/20 |
+| 0.20 | 2/20 | — | 0/20 |
+
+**Con h 0.15 la C920 ve el par siempre, a la distancia que decide.** Lo de 0.20 **no lo creo todavía**: desde más arriba
+se ve el piso del túnel, que en la sim recibe la luz directa (la sombra está pintada, no calculada) y sale gris medio; el
+umbral parte el hueco en dos. En la real ese piso está en sombra. La gran angular empeora al subir (el hueco le queda
+más chico y partido igual).
+
+Y, como la cámara va con las uñas, si no ve el par **se mira de nuevo** después de mover el desplazador o la elevación
+(un par de cm), en vez de `HUECO_NO_VISTO` de una. No está en el turno todavía.
+
+
 ## I · La cámara de las uñas: qué cámara, el detector de huecos sin marcas y la lectura antes de extender (07-dic-2026)
 
 **1 · Qué cámara** (`camara_unas_fov.py`). En el carro, entre las uñas, h sobre el fondo de la uña, sin inclinar. Que

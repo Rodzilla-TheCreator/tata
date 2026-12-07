@@ -75,8 +75,8 @@ AHD, un convertidor AHD→CVBS). El día que llegue, en la i3:
 2. **Calibrar a través de la capturadora**, a esa resolución: `py percepcion\calibrar_camara.py --nombre unas --res 720x480
    --cuadro-mm 22`. Si es analógica entrelazada y el tablero sale con «peine» al moverlo, calibrar quieto. **Si es de
    más de ~120° y el RMS da > 0.5 px, el modelo estándar no alcanza: hay que pasar a `cv2.fisheye` (no está hecho).**
-3. **Montarla** en el carro, entre las uñas, mirando al frente sin inclinar; medir **h** (fondo de la uña → centro del
-   lente) con flexómetro.
+3. **Montarla** en el carro (va con las uñas), entre las uñas, mirando al frente sin inclinar, **a ~0.15 sobre el fondo
+   de la uña** (en la sim: 20/20 con 0.15, 17/20 con 0.10); medir **h** (fondo de la uña → centro del lente) con flexómetro.
 4. **`--vivo` frente a una tarima real** (o un IBC vacío; ojo, ver abajo):
    `py percepcion\camara_unas.py --vivo --calib percepcion\calib_unas_720x480.npz --h <h> --res 720x480 --desentrelazar --csv unas.csv`
    Con la punta de las uñas a 3 cm de la cara: medí con flexómetro el lateral (medio de las uñas → medio de los huecos)

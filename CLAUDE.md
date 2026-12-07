@@ -155,6 +155,8 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   0.4 cm**; la de 120° 4/20 (la uña tapa el hueco). Controles: sin IBC 0, IBC vacío 0, IBC corrido 5 cm lo mide;
   con un hueco tapado no da par (uno solo no se usa). En el turno: **uñas 3.1 → 0.2 cm**; con odometría sola no alcanza.
   Falta: la ArUco en la viga (paso 3), ojo de pez, y la cámara real (`percepcion/LEEME.md`).
+  **maje: la cámara va con las uñas** (así está modelado); la altura es del montaje: **con h 0.15 sobre el fondo de la
+  uña, la C920 ve el par 20/20** (0.10: 17/20).
 - **J · El software de campo del line follower, con Gazebo como banco (07-dic, en SUPERSPEED, después de la H).** No es
   otra simulación: es el programa que va a correr en la i3, con tres fuentes intercambiables (Gazebo, el equipo, la
   repetición de lo grabado). Dos sitios como configuración:
