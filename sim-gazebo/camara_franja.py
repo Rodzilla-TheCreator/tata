@@ -113,11 +113,33 @@ def _recta(x, y, iters=4):
 
 
 # ── los detectores ────────────────────────────────────────────────────────────────────────────────────────────
+def gris_mundo(rgb):
+    """K paso 2: el balance de blancos del detector. La mediana de cada canal (el piso y el rack, grises, son casi
+    toda la imagen; la franja no mueve la mediana) se iguala, en lineal. Sin esto, con luz de sodio el piso gris
+    cae en el tono del amarillo y la franja se pierde: 0/42 (07-dic). La webcam lo hace con su AWB; acá no se
+    supone que lo tenga prendido."""
+    sub = rgb[::4, ::4].reshape(-1, 3).astype(np.float32)
+    lin = (sub / 255.0) ** 2.2
+    v = lin.max(1)
+    ok = (v > 0.02) & (v < 0.9)
+    if ok.sum() < 100:
+        return rgb
+    med = np.median(lin[ok], axis=0)
+    g = med.mean() / np.maximum(med, 1e-4)
+    if np.abs(np.log(g)).max() < 0.03:             # ya balanceada: no tocar (no mover nada en las imágenes limpias)
+        return rgb
+    tabla = np.clip(((np.arange(256) / 255.0) ** 2.2)[:, None] * g[None, :], 0, 1) ** (1 / 2.2) * 255
+    out = np.empty_like(rgb)
+    for c in range(3):
+        out[..., c] = tabla[:, c].round().astype(np.uint8)[rgb[..., c]]
+    return out
+
+
 def bordes_px(rgb, cinta='amarilla'):
     """Etapa 1 (la imagen): los tramos de la franja en cada columna (cada 4 px): (u, v_arriba, v_abajo)."""
     import cv2
     if cinta == 'amarilla':
-        hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+        hsv = cv2.cvtColor(gris_mundo(rgb), cv2.COLOR_RGB2HSV)
         m = cv2.inRange(hsv, (18, 70, 60), (40, 255, 255))
     else:
         g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
@@ -181,7 +203,7 @@ def detectar_franja(rgb, lado, K, dist, R, C, cinta='amarilla', ancho=FM.WF, z=0
 def pies_px(rgb):
     """Etapa 1: cada mancha naranja grande que no toca los costados ni el borde de abajo: (us, v del píxel más bajo)."""
     import cv2
-    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+    hsv = cv2.cvtColor(gris_mundo(rgb), cv2.COLOR_RGB2HSV)
     m = cv2.inRange(hsv, (3, 120, 60), (21, 255, 255))      # (21: el cartón en sombra da H 16.5; el amarillo, ~24)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     n, et, st, _ = cv2.connectedComponentsWithStats(m)

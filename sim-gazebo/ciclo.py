@@ -187,6 +187,13 @@ class FuenteCiclo(CL.FuenteSim):
         super().mandar(m, r, e, y, p, b)
 
     def _paro(self):
+        """El pedal suelto: V['paro'] = (t, s) a un tiempo, o V['paro_en'] = (estado, k, retraso, s): la k-ésima vez
+        que el programa entra a ese estado, retraso s después, por s segundos (maje lo rearma a mano)."""
+        pe = self.V.get('paro_en')
+        if pe and self.t_paro is None and getattr(self, 'prog', None) is not None:
+            reg = [t for t, e in self.prog.registro if e == pe[0]]
+            if len(reg) >= pe[1]:
+                self.t_paro = (reg[pe[1] - 1] + pe[2], pe[3])
         return self.t_paro is not None and self.t_paro[0] <= self.t < self.t_paro[0] + self.t_paro[1]
 
     def leer(self):
@@ -711,6 +718,17 @@ def un_ciclo(sitio='taller', ks=(0, 2), semilla=0, bus=True, k_hid=1.0, gz=False
     tareas = tareas or [('toma', ks[0]), ('deja', ks[1]), ('toma', ks[1]), ('deja', ks[0])]
     P = ProgramaCiclo(S, xs, tareas, (CL.X0, CL.YCAR, 0.0), bus=bus,
                       ver_unas=(lambda: F.ver_unas(unas_encendida)))
+    F.prog = P                                     # (solo para el PARO por estado: la planta no lee nada más del programa)
+    if 'patina_en' in v:                           # (estado, k, metros): un patinazo la k-ésima vez que entra al estado
+        pe = v['patina_en']
+        orig_leer = F.leer
+
+        def leer():
+            reg = [t for t, e in P.registro if e == pe[0]]
+            if 'patina' not in F.V and len(reg) >= pe[1]:
+                F.V['patina'] = (F.t + 1.0, pe[2])
+            return orig_leer()
+        F.leer = leer
     try:
         CL.correr(F, P, grabar, t_max=t_max)
     finally:
@@ -723,9 +741,43 @@ def un_ciclo(sitio='taller', ks=(0, 2), semilla=0, bus=True, k_hid=1.0, gz=False
         b = min(B, key=lambda b: abs(b['x'] - i['x']))
         fuera.append((b['nombre'], round(100 * (i['x'] - b['x']), 1), round(100 * (i['y'] - b['y_cara']), 1)))
     hechas = sum(1 for t, e in P.registro if e == 'ENDEREZA_SALE')
+    lleva = any(i['presa'] and i['z'] > 0 for i in F.ibcs)
     return dict(estado=P.estado, razon=P.razon, fallo=P.fallo, toques=len(F.toques), ext_max=F.ext_max,
-                toques_det=F.toques[:3], empujones=F.empujones, media_una=F.media_una, ibcs=fuera, tareas=hechas,
+                toques_det=F.toques[:3], empujones=F.empujones, lleva=lleva, media_una=F.media_una, ibcs=fuera, tareas=hechas,
                 t=round(P.historia[-1][0], 1) if P.historia else 0.0, registro=P.registro)
+
+
+def _uno(kw):
+    try:
+        r = un_ciclo(**kw)
+    except Exception as ex:                       # una corrida que revienta se cuenta, no tumba la serie
+        import traceback
+        r = dict(estado='EXCEPCION', razon=repr(ex) + traceback.format_exc()[-300:], fallo=None, toques=0, ext_max=0,
+                 toques_det=[], empujones=0, media_una=0, ibcs=[], tareas=0, t=0.0, registro=[])
+    r['ult'] = [e for _, e in r.pop('registro', [])][-6:]
+    return r
+
+
+def serie(kws, jobs=None):
+    """Varias corridas en paralelo (procesos): cada una es independiente (su semilla)."""
+    jobs = jobs or int(os.environ.get('CICLO_JOBS', '0')) or max(1, (os.cpu_count() or 2) - 2)
+    if jobs == 1:
+        return [_uno(k) for k in kws]
+    import multiprocessing as mp
+    with mp.get_context('fork').Pool(jobs) as pool:
+        return pool.map(_uno, kws, chunksize=1)
+
+
+def resumen_control(rs, nombre):
+    """Para los controles y las fallas: cómo terminó cada corrida (no se espera FIN)."""
+    from collections import Counter
+    c = Counter((r['estado'], r['fallo'] or '', 'extendió' if r['ext_max'] > 0.01 else 'no extendió',
+                 f"toques {r['toques']}", f"emp {r['empujones']}", 'con IBC' if r.get('lleva') else 'sin IBC',
+                 ' → '.join(r['ult'][-4:])) for r in rs)
+    print(f'  {nombre}:', flush=True)
+    for k, v in c.most_common():
+        print(f'     {v:2d}× ', ' · '.join(x for x in k if x))
+    return c
 
 
 def resumen(rs, nombre):
@@ -765,20 +817,26 @@ if __name__ == '__main__':
             print('   ', x)
         print({k: v for k, v in r.items() if k != 'registro'})
     elif a.aceptacion:
-        rs = [un_ciclo(semilla=s, bus=not a.sin_bus, k_hid=a.k_hid, gz=a.gz, gz_unas=a.gz) for s in range(a.n)]
+        rs = serie([dict(semilla=s, bus=not a.sin_bus, k_hid=a.k_hid, gz=a.gz, gz_unas=a.gz) for s in range(a.n)],
+                   1 if a.gz else None)
         resumen(rs, f'{"sin bus (b)" if a.sin_bus else "con bus (a)"} k_hid {a.k_hid}')
     elif a.barrido:
-        for k in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5):
-            rs = [un_ciclo(semilla=s, bus=False, k_hid=k) for s in range(a.n)]
+        for k in (0.5, 0.7, 0.85, 1.0, 1.15, 1.3, 1.5):
+            rs = serie([dict(semilla=s, bus=False, k_hid=k) for s in range(a.n)])
             resumen(rs, f'sin bus (b), velocidad real × {k}')
     elif a.controles:
         n = a.n
         bus = not a.sin_bus
-        resumen([un_ciclo(semilla=s, bus=bus, unas_encendida=False) for s in range(n)],
+        resumen_control(serie([dict(semilla=s, bus=bus, unas_encendida=False, tareas=[('toma', 0)]) for s in range(n)]),
                 'CONTROL cámara de las uñas apagada')
-        resumen([un_ciclo(semilla=s, bus=bus, tareas=[('toma', 0), ('deja', 2)], ocupadas=(2,)) for s in range(n)],
+        resumen_control(serie([dict(semilla=s, bus=bus, tareas=[('toma', 0), ('deja', 2)], ocupadas=(2,)) for s in range(n)]),
                 'HUECO_OCUPADO (B con un IBC)')
-        resumen([un_ciclo(semilla=s, bus=bus, verdad=dict(paro=(None, 4.0)), tareas=[('toma', 0)]) for s in range(0)],
-                'PARO a mitad de EXTIENDE')
+        for est, k in (('EXTIENDE', 1), ('SUBE', 1), ('RETRAE', 1), ('EXTIENDE', 2)):
+            resumen_control(serie([dict(semilla=s, bus=bus, tareas=[('toma', 0), ('deja', 2)],
+                                verdad=dict(paro_en=(est, k, 1.0, 4.0))) for s in range(n)]),
+                    f'PARO 1 s después de entrar a {est} (vez {k}), rearme a los 4 s')
+        resumen_control(serie([dict(semilla=s, bus=bus, tareas=[('toma', 0), ('deja', 2)],
+                            verdad=dict(patina_en=('SIGUE', 2, 0.40))) for s in range(n)]),
+                'PERDIDO cargado: patinazo de 40 cm en el traslado con el IBC')
     else:
         print(__doc__)
