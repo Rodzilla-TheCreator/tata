@@ -9,6 +9,7 @@ que corre en la i3, con tres fuentes intercambiables y el mismo código en el me
     python3 sim-gazebo/campo_linea.py --repetir <carpeta>       # lo grabado, por el mismo programa: tiene que dar igual
     python3 sim-gazebo/campo_linea.py --aceptacion [--n 30]      # la prueba de aceptación del taller, en la sim
     python3 sim-gazebo/campo_linea.py --i3                       # ¿le alcanza a la i3? (CPU, latencia, 50 ms)
+    python3 sim-gazebo/campo_linea.py --ciclo 0 2 --sim [--gz] [--sin-bus]   # el ciclo: toma en 0, deja en 2, y vuelta
 
 | Pieza | --sim | --sim --gz | --equipo | --repetir |
 |---|---|---|---|---|
@@ -751,8 +752,17 @@ if __name__ == '__main__':
     ap.add_argument('--i3', action='store_true', help='¿le alcanza a la i3? (con --camaras 0 1, también las webcams)')
     ap.add_argument('--camaras', type=int, nargs='*', default=None)
     ap.add_argument('--mal', action='store_true', help='(sim) el equipo verdadero distinto del sitio: verdad_mal()')
+    ap.add_argument('--ciclo', type=int, nargs=2, default=None, metavar=('A', 'B'),
+                    help='(sim) el ciclo completo: toma en la bahía A, deja en B, y vuelta (ciclo.py)')
+    ap.add_argument('--sin-bus', action='store_true', help='(con --ciclo) sin la lectura de altura y pantógrafo')
     a = ap.parse_args()
-    if a.i3:
+    if a.ciclo:
+        import ciclo as CI
+        r = CI.un_ciclo(sitio=a.sitio, ks=tuple(a.ciclo), semilla=a.semilla, bus=not a.sin_bus, gz=a.gz, gz_unas=a.gz)
+        for t_, e_ in r.pop('registro'):
+            print(f'  {t_:8.2f}  {e_}')
+        print(r)
+    elif a.i3:
         rendimiento(camaras=a.camaras)
     elif a.sim:
         print(una(a.sitio, a.semilla, verdad=verdad_mal(cargar_sitio(a.sitio)) if a.mal else None, gz=a.gz,
