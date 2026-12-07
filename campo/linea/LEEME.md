@@ -40,7 +40,8 @@ Si es el mismo equipo, **no se repite**: copiá `recta_0x184_grados` al sitio. S
 
 Rueda a **−96.6°** (bahía a la izquierda), quieto; tiza en el medio del eje de carga (y una raya en la dirección de las
 uñas); 90° con la odometría (`recta_auto.py` no lo hace: usá el teleop y pará cuando la odometría diga 90°); tiza otra
-vez. `calibrar_sitio.py` saca `e` del corrimiento del medio del eje. En la sim: **e 0.293 contra 0.300 verdadero, residuo
+vez. `herramientas/rig/odometria_log.py LOG --marca n --tiza … --centro -1.3` saca `e` del corrimiento del medio del eje
+(el modo de equipo de `calibrar_sitio.py` que se anunciaba no existía). En la sim: **e 0.293 contra 0.300 verdadero, residuo
 0.2 cm** (tiza de ±3 mm). Anotá también el giro de verdad (la raya): si no da 90 ± 1°, la odometría del giro está mal y
 se para acá.
 
@@ -51,7 +52,8 @@ se para acá.
    altura **se mide**, no se ajusta.
 2. El equipo quieto con la cámara izquierda frente a la **caja 1**, en 3 desvíos (−4, 0, +4 cm, tiza) × 3 x (−8, 0, +8 cm):
    9 poses. Lo mismo frente a la **caja 2**. Después dado vuelta (uñas hacia −x) para la derecha.
-3. `calibrar_sitio.py` ajusta el ángulo con los dos bordes de la cinta, y la x de la cámara con cada caja.
+3. `py sim-gazebo\calibrar_sitio.py --camaras --sitio taller --cams 0 1` (07-dic noche; el guion paso a paso está en
+   `ENSAYO.md` §2.3) ajusta el ángulo con los dos bordes de la cinta, y la x de la cámara con cada caja.
    **Si las dos cajas no dan la misma x (± 2 cm), NO CIERRA y no guarda**: una caja está mal medida o se movió.
 
 En la sim, con las cámaras montadas mal a propósito (2 cm, ±3°, ±1 cm de altura): α a 0.2° / 0.8°, x a 2 mm, y una caja

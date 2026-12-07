@@ -131,13 +131,33 @@ py sim-gazebo\camara_franja.py --vivo --cam 1 --lado der --cinta amarilla --cint
 - **§2, el giro de la receta:** sale `e`;
 - **§3, las cámaras:** 9 poses frente a la caja 1 y 9 frente a la caja 2, por cámara.
 
-> **BLOQUEO (07-dic): el modo de campo de `calibrar_sitio.py` no está hecho.** Su docstring anuncia
-> `py sim-gazebo\calibrar_sitio.py --equipo COM6 --sitio taller` (guía las tres pruebas y pide la tiza), pero hoy
-> solo existen `--sim` y `--aceptacion`. Las cuentas están (son las que pasan en la sim); falta la parte que pide la
-> tiza y lee el ESP y las cámaras. **Se hace en superspeed antes del día del ensayo.** Mientras tanto:
-> - la recta y la escala salen de `herramientas/rig/odometria_log.py` con la tiza (T1, ya hecha en el 122);
-> - `e` sale de `odometria_log.py LOG --marca n --tiza ... --centro -1.3` (G11);
-> - las cámaras **no tienen sustituto**: sin este modo no se calibran, y 2.5–2.6 no se hacen.
+**La recta y `e`** salen de la tiza con las herramientas del rig (en el MT 122 la recta ya está: −1.3°):
+
+```
+py herramientas\rig\odometria_log.py herramientas\rig\logs\teleop_wasd_<fecha>.log --marca <n> --tiza I1D1 I2D2 I1I2 D1D2 I1D2 D1I2 --centro -1.3
+```
+
+**Las cámaras**, con el programa del sitio. No usa el ESP: el teleop queda abierto en otra ventana para mover el
+equipo.
+
+```
+py sim-gazebo\calibrar_sitio.py --camaras --sitio taller --cams 0 1 --recta -1.3 --e <e>
+```
+
+1. Antes: una raya de tiza **perpendicular al pasillo en el centro de la caja 1 y otra en la caja 2**.
+2. El programa pide `h` e `y` de cada cámara, del flexómetro, en cm.
+3. En cada una de las 18 poses por cámara, dice dónde poner el medio del eje de carga. maje lo pone con el teleop,
+   marca con tiza y mide dos números, **al milímetro** (en cm con un decimal):
+   - `a`: de la raya de la caja a la marca, a lo largo del pasillo;
+   - `b`: de la marca al borde interior de la cinta.
+
+   Redondeando al medio centímetro, el residuo de la sim queda en 4.9 mm: pegado al corte de 5 mm.
+4. Todo queda en `campo/linea/calib_camaras_<fecha>/`. Para guardar en el sitio cuando cierra:
+   `py sim-gazebo\calibrar_sitio.py --desde <esa carpeta> --guardar --recta -1.3 --e <e>`. El sitio anterior queda al
+   lado, como `.antes_<fecha>`.
+
+En la sim, este mismo camino (`--prueba-carpeta`) da α a 0.05–0.09° y x a 1 mm. Una caja anotada 2 cm corrida da
+**NO CIERRA**. Con cinta negra no ve las cajas naranja: sale α pero no x (avisa).
 
 | Acepta | Fallo |
 |---|---|
