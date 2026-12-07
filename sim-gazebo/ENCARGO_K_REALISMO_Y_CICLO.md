@@ -90,3 +90,37 @@ exacto de cada paso, qué tiene que ver en pantalla, qué es un fallo y qué ano
 - la prueba de carga de la i3 (`--i3 --camaras 0 1`);
 - la medición de la inercia de la marcha (`TAU_V`, hoy supuesta en 0.3 s), con un escalón de marcha y el log del
   `0x188`, y el script que la saca.
+
+## 6 · Agregado (07-dic, noche): las bases de los IBC de RETHINK no son una sola (fotos de maje)
+
+`campo/rethink/IMG_0206_bahia_n1.jpg`, `IMG_0215_bases.jpg`, `IMG_0216_rack.jpg`. Lo que muestran, y que el detector de
+huecos de I no contempla:
+- **Hay al menos tres tipos de base:**
+  - tarima de **acero galvanizado** estampado (Schütz), con patas en las puntas y en el medio;
+  - tarima de **plástico negro**, algunas con marcas rojas;
+  - mixtas.
+
+  La cara que ve la cámara no son «dos rectángulos oscuros de 0.32 × 0.08»: es una tira de base con patas y aberturas, y
+  **un recorte en el medio para la válvula**.
+- **La válvula** (blanca o azul) sale abajo al centro de la cara, entre las dos entradas. El detector no tiene que
+  confundirla con un hueco, y la planta tiene que saber que está ahí.
+- **Lleno o vacío no es lo que cambia la imagen** (corrige el encargo I, que pedía «IBC vacío» como control). El hueco se
+  ve oscuro por la **sombra debajo de la botella** y por **lo que hay detrás**. Si la segunda posición de la bahía está
+  vacía, o en el taller el IBC está al aire libre, por el hueco **se ve luz**: el hueco sale **claro**, no oscuro.
+- **Lo que sí cambia lleno o vacío es el peso:** ~1 100 kg contra ~60 kg. La velocidad se recorta por presión hidráulica
+  (44–116 bar, `docs/16`), el mástil flexa y la inclinación de 4° se nota distinto. Para la visión, nada.
+
+Qué hacer:
+1. Los tres tipos de base en `unas_mundo.py`, con su válvula, a partir de las fotos. Las medidas son supuestas hasta que
+   maje las tome.
+2. El detector, por la **estructura** (las patas y los bordes de la base, la geometría de las dos entradas a ±0.235), no
+   por «oscuro». Probarlo con el hueco oscuro **y** con el hueco claro (luz detrás).
+3. Controles:
+   - la válvula no da hueco;
+   - una base de cada tipo corrida 5 cm se mide;
+   - bahía vacía da 0.
+4. La tabla de I, por tipo de base.
+
+**Para maje:** con flexómetro, de cada tipo de base, el ancho y alto de cada entrada, la separación entre centros, la
+altura del piso al borde de arriba de la entrada, y dónde está la válvula. Una foto de frente de cada tipo, a la altura
+de las uñas.
