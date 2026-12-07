@@ -133,6 +133,13 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   sin cortes. Lo longitudinal lo darían los protectores naranja de los postes. Seguí
   **`sim-gazebo/ENCARGO_LINEA_EXISTENTE.md`**: geometría y cámara oblicua con las dos webcams calibradas, el turno, el
   render con piso sucio, la cinta negra del banco y un detector en vivo (`--vivo`) para la i3.
+- **I · La cámara de las uñas, lista para enchufar (07-dic, en SUPERSPEED, después de la H).** Es esencial para tomar y no
+  la tenemos; maje tiene el cable. Seguí **`sim-gazebo/ENCARGO_CAMARA_UNAS.md`**:
+  (1) qué HFOV y qué enfoque hacen falta, para elegir cuál comprar;
+  (2) un detector de los huecos de la tarima sin marcas, en Gazebo, con controles;
+  (3) la ArUco en la viga como alternativa;
+  (4) la lectura en `APROXIMA`/`TOMA`;
+  (5) `percepcion/camara_unas.py --vivo`. Cuando llegue la cámara: calibrar y correr.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:
