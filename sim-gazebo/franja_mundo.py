@@ -157,7 +157,7 @@ def main(variante='rethink', semilla=7):
             if taller:
                 col = (0.06, 0.06, 0.06) if variante == 'taller_negra' else (1.0, 0.80, 0.02)
                 v, t = franja_pintada(rng, lado, YF, W_CINTA, lambda x: 0.0, [], col, 'cinta', irregular=False,
-                                      x0=-0.5, x1=LARGO + 0.5)
+                                      x0=-1.30, x1=LARGO + 0.5)   # El Aula: 1.30 m de cinta antes de la primera caja
                 borr = []
             else:
                 borr = [(POSTES[4] + 0.6, POSTES[4] + 1.6)] if lado == 'L' else []       # 1 m borrado, lado L

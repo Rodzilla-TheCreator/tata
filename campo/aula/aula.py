@@ -190,6 +190,78 @@ def svg(ms, largo, bahia_x, h, ruta, punta=1.30):
         fh.write('\n'.join(o))
 
 
+def svg_linea(ruta, sitio='taller'):
+    """El plano de cinta, cajas y cruces del line follower en el taller (encargo J paso 1), desde sim-gazebo/sitios/: lo
+    que maje pega y pinta en el piso, con medidas. Mismo marco que el sitio: y = 0 el medio del pasillo, x = 0 la primera
+    caja, +x hacia el fondo."""
+    sys.path.insert(0, os.path.join(AQUI, '..', '..', 'sim-gazebo'))
+    import campo_linea as CL
+    S = CL.cargar_sitio(sitio)
+    lg = S['longitudinales']
+    cajas = CL.postes_x(S)
+    xs_slot = CL.bahia_taller(S)
+    P = CL.Programa(S, (CL.X0, CL.YCAR, 0.0), 'L', xs_slot)
+    fx, fy, _ = P.fin_esperado
+    x0, x1 = cajas[0] - 1.30 - 0.06, cajas[-1] + 1.30
+    Sc, MX, MY = 110, 70, 70
+    Y1, Y0 = 2.2, -2.2
+    W = int((x1 - x0) * Sc + 2 * MX)
+    Hh = int((Y1 - Y0) * Sc + 2 * MY) + 60
+    X = lambda x: MX + (x - x0) * Sc
+    Y = lambda y: MY + (Y1 - y) * Sc
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{Hh}" font-family="sans-serif" font-size="13">',
+         f'<rect width="{W}" height="{Hh}" fill="#f4f1ea"/>',
+         f'<text x="{MX}" y="28" font-size="17" font-weight="bold">Taller · el line follower · vista de arriba · '
+         f'cinta {S["lineas"][0]["tipo"]}, cajas naranja de {100 * lg["largo"]:.0f} cm donde irían los postes</text>']
+    for l in S['lineas']:
+        yi = l['y_interior']
+        ye = yi + (l['ancho'] if yi > 0 else -l['ancho'])
+        col = '#e8b400' if l['color'] == 'amarilla' else '#111'
+        o.append(f'<rect x="{X(x0)}" y="{Y(max(yi, ye))}" width="{(x1 - x0) * Sc}" height="{abs(ye - yi) * Sc}" fill="{col}"/>')
+        o.append(f'<text x="{X(x1) + 4}" y="{Y(yi) + 4}" fill="#000">borde interior |y| = {abs(yi):.2f}</text>')
+    for sgn in (1, -1):                    # la cara de rack virtual (tiza)
+        o.append(f'<line x1="{X(x0)}" y1="{Y(sgn * lg["cara_y"])}" x2="{X(x1)}" y2="{Y(sgn * lg["cara_y"])}" '
+                 f'stroke="#555" stroke-dasharray="8 5"/>')
+        for k, xc in enumerate(cajas):
+            ya, yb = sgn * lg['cara_y'], sgn * (lg['cara_y'] + lg['largo'])
+            o.append(f'<rect x="{X(xc - lg["largo"] / 2)}" y="{Y(max(ya, yb))}" width="{lg["largo"] * Sc}" '
+                     f'height="{lg["largo"] * Sc}" fill="#f07a10" stroke="#a04000"/>')
+            if sgn > 0:
+                o.append(f'<text x="{X(xc)}" y="{Y(yb) - 6}" text-anchor="middle">caja {k} · x {xc:.2f}</text>')
+    o.append(f'<text x="{X(x0) + 4}" y="{Y(lg["cara_y"]) - 4}" fill="#555">cara de rack virtual (tiza), '
+             f'|y| = {lg["cara_y"]:.2f}: la cara de cada caja va sobre esta línea</text>')
+    o.append(f'<line x1="{X(x0)}" y1="{Y(0)}" x2="{X(x1)}" y2="{Y(0)}" stroke="#999" stroke-dasharray="3 5"/>')
+    o.append(f'<line x1="{X(x0)}" y1="{Y(CL.YCAR)}" x2="{X(x1)}" y2="{Y(CL.YCAR)}" stroke="#36c" stroke-dasharray="10 6"/>')
+    o.append(f'<text x="{X(x0) + 4}" y="{Y(CL.YCAR) - 5}" fill="#36c">carril L: el medio del eje de carga en y = '
+             f'+{CL.YCAR:.3f} (no se pinta)</text>')
+    # la bahía de prueba
+    bx0, bx1 = cajas[1] + lg['largo'] / 2, cajas[2] - lg['largo'] / 2
+    o.append(f'<rect x="{X(bx0)}" y="{Y(lg["cara_y"] + 1.2)}" width="{(bx1 - bx0) * Sc}" height="{1.2 * Sc}" '
+             f'fill="#dbeedd" stroke="#4a8" stroke-dasharray="5 4"/>')
+    o.append(f'<text x="{X(bx0) + 6}" y="{Y(lg["cara_y"] + 0.6)}" fill="#275">bahía de prueba (piso libre 1.20 m)</text>')
+
+    def cruz(x, y, txt, col):
+        o.append(f'<path d="M{X(x) - 12},{Y(y)} h24 M{X(x)},{Y(y) - 12} v24" stroke="{col}" stroke-width="3"/>')
+        o.append(f'<text x="{X(x) + 10}" y="{Y(y) + 22}" fill="{col}" font-weight="bold">{txt}</text>')
+    cruz(CL.X0, CL.YCAR, f'SALIDA: x {CL.X0:+.2f}, y +{CL.YCAR:.3f}', '#c00')
+    cruz(fx, fy, f'LLEGADA: x {fx:.3f}, y {fy:+.3f}', '#c00')
+    o.append(f'<text x="{X(fx) + 10}" y="{Y(fy) + 38}" fill="#c00">(el medio del eje de carga, de cara al rack)</text>')
+    o.append(f'<line x1="{X(x1) - 30}" y1="{Y(1.5)}" x2="{X(x1) - 30}" y2="{Y(-1.5)}" stroke="#c00"/>')
+    o.append(f'<text x="{X(x1) - 26}" y="{Y(0) + 4}" fill="#c00">3.00 m entre caras</text>')
+    notas = [f'Cinta: de x = {x0:.2f} a {x1:.2f} ({x1 - x0:.2f} m por lado). El borde que vale es el INTERIOR '
+             f'(el del lado del pasillo), a {abs(S["lineas"][0]["y_interior"]):.2f} m del medio. Ninguna rueda la pisa.',
+             f'Cajas: {len(cajas)} por lado, centro cada {S["postes"]["paso"]:.2f} m; la x es la del medio de la caja. '
+             'Medir dónde quedó cada una y anotarlo en sitios/taller.json.',
+             'Cruces de tiza: SALIDA donde se pone el medio del eje de carga (equipo derecho, uñas hacia +x); LLEGADA, '
+             'donde tendría que terminar.']
+    for k, n in enumerate(notas):
+        o.append(f'<text x="{MX}" y="{Hh - 60 + 18 * k}" fill="#333">{n}</text>')
+    o.append('</svg>')
+    with open(ruta, 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(o))
+    return dict(cajas=cajas, salida=(CL.X0, CL.YCAR), llegada=(fx, fy), cinta=(x0, x1))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--largo', type=float, default=3 * PASO_POSTE, help='de la primera a la última marca, m (3 bahías)')
@@ -198,6 +270,7 @@ def main():
     ap.add_argument('--h', type=float, default=1.00, help='altura del centro de las marcas = la de las cámaras, m')
     ap.add_argument('--bahia', type=int, default=1, help='cuál bahía (hueco entre postes) es la de giro, desde 0')
     ap.add_argument('--marcas', action='store_true', help='generar los PDF carta para imprimir')
+    ap.add_argument('--linea', action='store_true', help='el plano de cinta y cajas del line follower (sim-gazebo/sitios/taller.json)')
     a = ap.parse_args()
     for _f in (sys.stdout, sys.stderr):
         try:
@@ -205,6 +278,10 @@ def main():
         except (AttributeError, ValueError):
             pass
 
+    if a.linea:
+        r = svg_linea(os.path.join(AQUI, 'plano_linea.svg'))
+        print('plano_linea.svg ·', ', '.join(f'{k} {v}' for k, v in r.items()))
+        return
     ms = marcas(a.largo, a.paso, a.h, a.bahia)
     with open(os.path.join(AQUI, 'mapa_aula.json'), 'w', encoding='utf-8') as fh:
         json.dump(dict(marco='x a lo largo desde la primera marca, y a la izquierda mirando hacia +x, z arriba; '

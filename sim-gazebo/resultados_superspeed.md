@@ -11,6 +11,78 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## J · El programa de campo del line follower, la calibración en el sitio y la aceptación (07-dic-2026)
+
+**`campo_linea.py` es el programa que va a correr en la i3**, no otra simulación. Tres fuentes con la misma salida, y el
+detector, el EKF, la FSM y el supervisor no saben cuál es:
+
+| Fuente | Cámaras | Odometría | Mando |
+|---|---|---|---|
+| `--sim` | la cinta y las cajas proyectadas con el montaje VERDADERO (píxeles + 0.4 px de ruido) | la planta (`avanzar_rueda` con escala, recta y `e` verdaderos) | la planta |
+| `--sim --gz` | Gazebo (`franja_mundo`, taller con cinta amarilla y cajas) | la planta | la planta |
+| `--equipo COM6` | dos webcams, MJPG, cada una en su hilo | líneas T del ESP | `L m= r= e=` cada 50 ms (`teleop_wasd.ino`, como `recta_auto.py`) |
+| `--repetir <carpeta>` | lo grabado (los JPEG de cada cuadro) | lo grabado | se compara |
+
+Los detectores de H se partieron en dos etapas: **la imagen → píxeles** (`bordes_px`, `pies_px`) y **los píxeles → el
+piso** (`ajustar_franja`, `ajustar_pies`, con el montaje del sitio). Sobre las 100 imágenes guardadas de H dan lo mismo
+que antes (0 distintas). La sim geométrica entra por la segunda etapa: así el montaje mal puesto se puede simular.
+
+**La prueba de aceptación del taller** (docs/26, fase 2; sin inserción): QUIETO 2 s → SIGUE la cinta contando cajas →
+FRENA en la x del giro → RUEDA a la receta → GIRA 90° → ENDEREZA → APROXIMA 7 cm → FIN, sobre la cruz de tiza.
+
+**La calibración (`calibrar_sitio.py --sim`)**, con el equipo de verdad distinto del sitio a propósito (cámaras 2 cm
+corridas, ±3°, ±1 cm de altura; escala +1.5 %, recta +0.6°, `e` −2.5 cm):
+
+| Qué | Sale | Verdad |
+|---|---|---|
+| 1 · recta, 3 m con tiza | escala ×1.0168, recta −0.73° | ×1.0150, −0.70° |
+| 2 · giro de la receta | `e` 0.293, residuo 0.2 cm | 0.300 |
+| 3 · cámara izq: α / x | 48.97° / −0.448 | 49.00° / −0.450 |
+| 3 · cámara der: α / x | 42.23° / −0.449 | 43.00° / −0.450 |
+| CONTROL: caja 1 anotada 5 cm corrida | **NO CIERRA** (las dos cajas dan x a 5.1 / 4.9 cm) | |
+| CONTROL: 2 cm | **NO CIERRA** (izq 2.1 cm) | |
+
+**Aceptación, 30 corridas** (salida ±5 cm / ±2 cm / ±1°, 0.1° de ruido en el `0x184`):
+
+| | En la cruz (x ±4.5 cm, rumbo ±1°) | x máx | y máx | rumbo máx |
+|---|---|---|---|---|
+| **calibrado** | **30/30** | 0.9 cm | 1.5 cm | 0.20° |
+| CONTROL sin calibrar (los valores corridos) | **0/30** | 4.2 | 3.2 | 3.84° |
+| `--gz`, una corrida (render de Gazebo, sitio = verdad) | FIN | 0.4 | 0.5 | 0.17° |
+
+Lo que **PERDIDO** atrapa (sitio = verdad, una corrida cada uno): sin cinta → para quieto a los 2 s; patinazo de +10,
++20, +40 o −20 cm a los 30 s → «2 cajas rechazadas»; **−40 cm → «al frenar no ve la caja de la bahía»**; −10 cm lo
+corrige el EKF (llega a 0.2 cm).
+
+**Grabar y repetir:** cada cuadro pasa por un JPEG (calidad 90) **en vivo y al repetir**, y eso es lo que se graba: la
+repetición vuelve a correr la etapa 1 sobre los mismos bytes. `--sim`: 2487 ticks, **BIT A BIT**; CONTROL, un tick
+corrido 1 mm → DISTINTO (2238 de 2588 iguales).
+
+**¿Le alcanza a la i3?** (`--i3`) Un cuadro (decodificar MJPG + cinta + cajas) cuesta **4.8 ms en un núcleo** de
+superspeed: 2 cámaras × 10 cps = **10 % de un núcleo**; el paso del programa, 0.04 ms (p99 0.8). Con la webcam de la
+laptop, `cap.read()` **bloquea 34 ms** esperando el cuadro: dos en serie se comen los 50 ms. Por eso cada cámara va en su
+hilo. **Contra un ESP falso por pty** (T cada 100 ms, como `teleop_wasd`), con la webcam y `taskset -c 0-3`: la línea L
+sale cada **50.2 ms** (mediana), p99 64, **máx 100 ms** (el watchdog es de 200). Falta medirlo en la i3 de verdad (13.ª
+gen., 4 núcleos), con las dos C920 en el mismo USB: `py sim-gazebo\campo_linea.py --i3 --camaras 0 1`.
+
+Lo que encontré en el camino:
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| la calibración saca h, α e y de cada cámara con la línea | **h y α se compensan**: h 0.26 / α 33.5° explica la misma imagen que 0.39 / 43° | el ajuste de tres parámetros dio eso. h e y van con flexómetro (±3 mm); de la imagen, solo α |
+| con una caja a la vista alcanza para la x de la cámara | una caja mal anotada corre la x **sin avisar** | el control de 5 cm pasaba. Hacen falta **dos** cajas distintas |
+| llega con 2.5 cm de error en x calibrado y todo | el giro se planeaba con la `e` de serie (0.325), no con la del sitio | con la verdad exacta seguía el sesgo; ahora la x del giro y lo que pone APROXIMA salen de la `e` del sitio |
+| un patinazo de −40 cm lo ve el supervisor | se mete en un tramo **sin cajas a la vista** y llega 40 cm corrido | la regla nueva: al frenar, la caja de la bahía tiene que estar a la vista y aceptada |
+| la cinta del taller (mundo de Gazebo) empieza en x −0.5 | en El Aula empieza en **−1.30** | con la salida en −1.0 la cámara no veía cinta. Salida en x −0.5 |
+| las cajas cuentan girando | girando, el pie se ve de costado: 2 rechazos y PERDIDO falso | las cajas solo en QUIETO/SIGUE/FRENA, con el rumbo a ±10° del pasillo |
+
+**Para maje:** el plano de cinta y cajas (`py campo\aula\aula.py --linea` → `campo/aula/plano_linea.svg`) y el
+procedimiento, paso a paso: **`campo/linea/LEEME.md`**. `--equipo` **no está probado contra el fierro**: habla el
+protocolo de `recta_auto.py` y pasa contra el ESP falso; exige el ESP armado y el CAN OPERACIONAL (no arma), Enter para
+arrancar y Enter = PARAR. Lo que no está medido y la sim supone: el ruido del `0x184` (0.1°), la tiza (±3 mm), la inercia
+de la marcha (0.3 s), el timón a 50 °/s.
+
+
 ## H · Pasos 3–5 · La franja renderizada, la cinta negra y el detector en vivo (07-dic-2026)
 
 `franja_mundo.py` (los mundos) y `camara_franja.py` (los detectores y las pruebas). Es un mundo aparte y chico: 6 bahías

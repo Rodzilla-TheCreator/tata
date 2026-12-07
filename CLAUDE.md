@@ -158,6 +158,13 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   Además: la calibración en el sitio (escala, recta, `e` y los extrínsecos de las cámaras contra la línea), la prueba de
   aceptación del taller (seguir, contar, parar, girar a la cruz de tiza; **sin inserción**) y si le alcanza a la i3.
   Seguí **`sim-gazebo/ENCARGO_CAMPO_LINEA.md`**.
+  **◐ 07-dic (`sim-gazebo/campo_linea.py`, `calibrar_sitio.py`; procedimiento `campo/linea/LEEME.md`, plano
+  `aula.py --linea`):** el programa con tres fuentes (sim / Gazebo / ESP + webcams) y `--repetir` **bit a bit** (control:
+  1 mm en un tick → distinto). Calibración con las cámaras mal montadas a propósito: α a 0.03–0.8°, `e` a 7 mm; **una caja
+  anotada 2 cm corrida → NO CIERRA**; h e y van con flexómetro (con una línea, h y α se compensan). Aceptación del taller,
+  30 corridas: **calibrado 30/30 (x 0.9 cm, rumbo 0.20°), sin calibrar 0/30**; con Gazebo, x 0.4 cm. i3: 10 % de un
+  núcleo; L cada 50 ms (máx 100) contra un ESP falso. **Falta:** el sitio RETHINK por el programa, `--i3` en la i3 de
+  verdad, y `--equipo` contra el fierro.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:

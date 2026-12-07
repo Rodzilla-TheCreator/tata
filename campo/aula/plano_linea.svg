@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1247" height="684" font-family="sans-serif" font-size="13">
+<rect width="1247" height="684" fill="#f4f1ea"/>
+<text x="70" y="28" font-size="17" font-weight="bold">Taller · el line follower · vista de arriba · cinta cinta Wadfow 50 mm, cajas naranja de 30 cm donde irían los postes</text>
+<rect x="70.0" y="150.3" width="1107.7" height="5.500000000000005" fill="#e8b400"/>
+<text x="1181.7" y="159.8" fill="#000">borde interior |y| = 1.42</text>
+<rect x="70.0" y="468.2" width="1107.7" height="5.500000000000005" fill="#e8b400"/>
+<text x="1181.7" y="472.2" fill="#000">borde interior |y| = 1.42</text>
+<line x1="70.0" y1="147.0" x2="1177.7" y2="147.0" stroke="#555" stroke-dasharray="8 5"/>
+<rect x="203.1" y="114.00000000000001" width="33.0" height="33.0" fill="#f07a10" stroke="#a04000"/>
+<text x="219.60000000000002" y="108.00000000000001" text-anchor="middle">caja 0 · x 0.06</text>
+<rect x="474.80000000000007" y="114.00000000000001" width="33.0" height="33.0" fill="#f07a10" stroke="#a04000"/>
+<text x="491.3" y="108.00000000000001" text-anchor="middle">caja 1 · x 2.53</text>
+<rect x="746.4999999999999" y="114.00000000000001" width="33.0" height="33.0" fill="#f07a10" stroke="#a04000"/>
+<text x="763.0" y="108.00000000000001" text-anchor="middle">caja 2 · x 5.00</text>
+<rect x="1018.1999999999999" y="114.00000000000001" width="33.0" height="33.0" fill="#f07a10" stroke="#a04000"/>
+<text x="1034.6999999999998" y="108.00000000000001" text-anchor="middle">caja 3 · x 7.47</text>
+<line x1="70.0" y1="477.0" x2="1177.7" y2="477.0" stroke="#555" stroke-dasharray="8 5"/>
+<rect x="203.1" y="477.0" width="33.0" height="33.0" fill="#f07a10" stroke="#a04000"/>
+<rect x="474.80000000000007" y="477.0" width="33.0" height="33.0" fill="#f07a10" stroke="#a04000"/>
+<rect x="746.4999999999999" y="477.0" width="33.0" height="33.0" fill="#f07a10" stroke="#a04000"/>
+<rect x="1018.1999999999999" y="477.0" width="33.0" height="33.0" fill="#f07a10" stroke="#a04000"/>
+<text x="74.0" y="143.0" fill="#555">cara de rack virtual (tiza), |y| = 1.50: la cara de cada caja va sobre esta línea</text>
+<line x1="70.0" y1="312.0" x2="1177.7" y2="312.0" stroke="#999" stroke-dasharray="3 5"/>
+<line x1="70.0" y1="273.61" x2="1177.7" y2="273.61" stroke="#36c" stroke-dasharray="10 6"/>
+<text x="74.0" y="268.61" fill="#36c">carril L: el medio del eje de carga en y = +0.349 (no se pinta)</text>
+<rect x="507.80000000000007" y="15.0" width="238.69999999999993" height="132.0" fill="#dbeedd" stroke="#4a8" stroke-dasharray="5 4"/>
+<text x="513.8000000000001" y="81.00000000000001" fill="#275">bahía de prueba (piso libre 1.20 m)</text>
+<path d="M146.0,273.61 h24 M158.0,261.61 v24" stroke="#c00" stroke-width="3"/>
+<text x="168.0" y="295.61" fill="#c00" font-weight="bold">SALIDA: x -0.50, y +0.349</text>
+<path d="M553.7333333333333,251.64388843545927 h24 M565.7333333333333,239.64388843545927 v24" stroke="#c00" stroke-width="3"/>
+<text x="575.7333333333333" y="273.6438884354593" fill="#c00" font-weight="bold">LLEGADA: x 3.207, y +0.549</text>
+<text x="575.7333333333333" y="289.6438884354593" fill="#c00">(el medio del eje de carga, de cara al rack)</text>
+<line x1="1147.7" y1="147.0" x2="1147.7" y2="477.0" stroke="#c00"/>
+<text x="1151.7" y="316.0" fill="#c00">3.00 m entre caras</text>
+<text x="70" y="624" fill="#333">Cinta: de x = -1.30 a 8.77 (10.07 m por lado). El borde que vale es el INTERIOR (el del lado del pasillo), a 1.42 m del medio. Ninguna rueda la pisa.</text>
+<text x="70" y="642" fill="#333">Cajas: 4 por lado, centro cada 2.47 m; la x es la del medio de la caja. Medir dónde quedó cada una y anotarlo en sitios/taller.json.</text>
+<text x="70" y="660" fill="#333">Cruces de tiza: SALIDA donde se pone el medio del eje de carga (equipo derecho, uñas hacia +x); LLEGADA, donde tendría que terminar.</text>
+</svg>

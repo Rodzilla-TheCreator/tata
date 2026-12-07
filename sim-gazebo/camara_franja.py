@@ -93,11 +93,9 @@ def _recta(x, y, iters=4):
 
 
 # ── los detectores ────────────────────────────────────────────────────────────────────────────────────────────
-def detectar_franja(rgb, lado, K, dist, R, C, cinta='amarilla', ancho=FM.WF, z=0.0):
-    """None si no hay; si no dict(y_in, y_out, th, ancho, largo, n): el borde interior (|y| menor, hacia el pasillo) en
-    la x de la cámara, en |y| del marco del equipo; th el rumbo de la franja en el marco del equipo; ancho mediano."""
+def bordes_px(rgb, cinta='amarilla'):
+    """Etapa 1 (la imagen): los tramos de la franja en cada columna (cada 4 px): (u, v_arriba, v_abajo)."""
     import cv2
-    sy = 1 if lado == 'izq' else -1
     if cinta == 'amarilla':
         hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
         m = cv2.inRange(hsv, (18, 70, 60), (40, 255, 255))
@@ -121,11 +119,18 @@ def detectar_franja(rgb, lado, K, dist, R, C, cinta='amarilla', ancho=FM.WF, z=0
             us.append(u)
             vi.append(a - 0.5)
             vo.append(b + 0.5)
+    return np.array(us, float), np.array(vi, float), np.array(vo, float)
+
+
+def ajustar_franja(us, vi, vo, lado, K, dist, R, C, cinta='amarilla', ancho=FM.WF, z=0.0):
+    """Etapa 2 (el piso): los tramos al piso con la calibración y el montaje, el ancho, la recta. None si no es franja;
+    si no dict(y_in, th, ancho, largo, n, r90): el borde interior (|y| menor) en la x de la cámara, en |y| del marco del
+    equipo; th el rumbo de la franja en el marco del equipo; ancho mediano."""
+    sy = 1 if lado == 'izq' else -1
     if len(us) < 8:
         return None
-    us = np.array(us, float)
-    x1, y1 = al_piso(us, np.array(vi), K, dist, R, C, z)
-    x2, y2 = al_piso(us, np.array(vo), K, dist, R, C, z)
+    x1, y1 = al_piso(us, vi, K, dist, R, C, z)
+    x2, y2 = al_piso(us, vo, K, dist, R, C, z)
     ya, yb = np.abs(y1), np.abs(y2)
     ok = np.isfinite(ya) & np.isfinite(yb)
     xi = np.where(ya < yb, x1, x2)
@@ -147,8 +152,14 @@ def detectar_franja(rgb, lado, K, dist, R, C, cinta='amarilla', ancho=FM.WF, z=0
                 n=int(s2.sum()), r90=r90)
 
 
-def detectar_protectores(rgb, lado, K, dist, R, C):
-    """[(x, ancho)] de cada protector naranja a la vista: la x del medio de su pie, en el marco del equipo."""
+def detectar_franja(rgb, lado, K, dist, R, C, cinta='amarilla', ancho=FM.WF, z=0.0):
+    """Las dos etapas juntas."""
+    us, vi, vo = bordes_px(rgb, cinta)
+    return ajustar_franja(us, vi, vo, lado, K, dist, R, C, cinta, ancho, z)
+
+
+def pies_px(rgb):
+    """Etapa 1: cada mancha naranja grande que no toca los costados ni el borde de abajo: (us, v del píxel más bajo)."""
     import cv2
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
     m = cv2.inRange(hsv, (3, 120, 60), (21, 255, 255))      # (21: el cartón en sombra da H 16.5; el amarillo, ~24)
@@ -166,7 +177,15 @@ def detectar_protectores(rgb, lado, K, dist, R, C):
         good = vb >= 0
         if vb[good].max() >= H - 2:                       # el pie se sale por abajo: tampoco
             continue
-        px, py = al_piso(us[good], vb[good] + 0.5, K, dist, R, C)
+        out.append((us[good].astype(float), vb[good] + 0.5))
+    return out
+
+
+def ajustar_pies(pies, K, dist, R, C):
+    """Etapa 2: [(x, largo)] de cada protector: la x del medio de su pie, en el marco del equipo."""
+    out = []
+    for us, vb in pies:
+        px, py = al_piso(us, vb, K, dist, R, C)
         fin = np.isfinite(px)
         if fin.sum() < 5:
             continue
@@ -179,6 +198,11 @@ def detectar_protectores(rgb, lado, K, dist, R, C):
             continue
         out.append((float((px[fin].max() + px[fin].min()) / 2), L))
     return out
+
+
+def detectar_protectores(rgb, lado, K, dist, R, C):
+    """[(x, ancho)] de cada protector naranja a la vista (las dos etapas)."""
+    return ajustar_pies(pies_px(rgb), K, dist, R, C)
 
 
 # ── la verdad ───────────────────────────────────────────────────────────────────────────────────────────────
