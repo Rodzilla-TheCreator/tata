@@ -173,6 +173,16 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   30 corridas: **calibrado 30/30 (x 0.9 cm, rumbo 0.20°), sin calibrar 0/30**; con Gazebo, x 0.4 cm. i3: 10 % de un
   núcleo; L cada 50 ms (máx 100) contra un ESP falso. **Falta:** el sitio RETHINK por el programa, `--i3` en la i3 de
   verdad, y `--equipo` contra el fierro.
+- **K · Distorsión real, imagen sucia y el ciclo completo (07-dic, noche, en SUPERSPEED).** Revisión de H/I/J:
+  - Gazebo ignora `<distortion>`: la etapa imagen → píxeles nunca vio una imagen deformada. Se aplica con `cv2.remap`
+    después del render, con la calibración real, y se controla con `dist = 0`.
+  - La imagen es demasiado limpia: sombras, desenfoque, brillo del vinil, exposición y JPEG, aplicados en el post.
+  - El HUECO_NO_VISTO de las uñas (5/24) se baja moviendo la cámara.
+  - **El ciclo completo, tomar en A y dejar en B** (`docs/26` fase 4), en `campo_linea.py`, con y sin la lectura de la
+    altura y el pantógrafo del bus.
+  - El ensayo general para el taller.
+
+  Seguí **`sim-gazebo/ENCARGO_K_REALISMO_Y_CICLO.md`**.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:

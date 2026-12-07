@@ -25,8 +25,10 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
   - distancia del borde delantero de la ventana de la batería a la cara del mástil;
   - altura de la columna al piso.
 - [ ] **[EQ]** El pedal doble: voltajes de los pines 1, 3, 5 y 7 del conector del 122 (`PEDAL_DOBLE.md`).
-- [ ] **[SS]** Encargo **H** (`sim-gazebo/ENCARGO_LINEA_EXISTENTE.md`) y, después, el **J**
-  (`ENCARGO_CAMPO_LINEA.md`). superspeed queda prendido.
+- [x] **[SS]** ✔ 07-dic: H, I y J hechos (franja de RETHINK, cámara de las uñas, `campo_linea.py`, `calibrar_sitio.py`).
+  Sigue el **K** (`ENCARGO_K_REALISMO_Y_CICLO.md`): distorsión real, imagen sucia, el ciclo completo.
+- [ ] ~~**[SS]** Encargo **H** (`sim-gazebo/ENCARGO_LINEA_EXISTENTE.md`) y, después, el **J**
+  (`ENCARGO_CAMPO_LINEA.md`). superspeed queda prendido.~~
 
 ## Fase 1 · Banco, esta semana: ver la línea de verdad
 
