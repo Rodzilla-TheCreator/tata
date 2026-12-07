@@ -103,7 +103,7 @@ de su tabla la carga. Usa el modelo de `percepcion/odometria.py` y la calibraci�
 |---|---|---|---|
 | **C1** | centro de la rueda (recta del `0x184`) | `recta_auto.py`, 3 m con tiza | ✔ −1.3 (01-dic) |
 | **C2** | escala de la marcha (`0x188`) | recta medida con cinta, a la velocidad de las pruebas (tortuga) | ✔ 6.61e-4 a 0.40 m/s; **repetir a 0.12** (salió 7 % alta a 0.40) |
-| **C3** | topes de la rueda | equipo quieto, timón a cada tope, leer el `0x184` | **falta**; hasta medirlo, la sim usa los del 118 (−104.4 / +79.4) |
+| **C3** | topes de la rueda | equipo quieto, timón a cada tope, leer el `0x184` | ✔ 07-dic: **+80.0 / −101.5** en reposo (pico +80.9 / −103.2); la sim sigue con los del 118 (−104.4 / +79.4) |
 
 **Los giros, cortos y por tiempo** (no 90° de una), **todos desde la misma marca, ida y vuelta**: la rueda se pone con
 el equipo quieto, tiza I1/D1, W N segundos a 0.12 m/s, tiza I2/D2, **S los mismos N segundos sin tocar la rueda**, tiza

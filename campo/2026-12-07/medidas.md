@@ -12,3 +12,16 @@ Con el entre ejes de 1.69 (MT 118, 23-nov), las dos confirman la batería de 539
 Pendientes para la cámara de la línea (`docs/26`, fase 0): la foto del costado izquierdo (la columna fija), del borde
 delantero de la ventana de la batería a la cara del mástil, y **desde qué altura y hasta qué altura del piso** hay
 columna donde atornillar un soporte (la cámara de la franja va a ~0.40 m del piso según `sim-gazebo/franja.py`).
+
+## C3 · los topes de la rueda del MT 122 (teleop, botones «buscar tope»)
+
+| Tope | Pico (empujando) | Queda en (reposo) | Desde la recta (−1.3) | MT 118 |
+|---|---|---|---|---|
+| corto | +80.6 / +80.9 | **+80.0** | δ +81.3 | +81 (23-nov) / +79.4 (24-nov) |
+| largo | −103.2 | **−101.5** | δ −100.2 | −103 (23-nov) / −104.4 (24-nov) |
+
+La rueda se pasa ~1–1.7° mientras la empuja y a los pocos segundos vuelve al valor de reposo (maje: «deja pasarse
+por pocos segundos pero se regresa»). Sin explicar: ¿node 4 la devuelve a su límite, o es la elasticidad de la
+dirección? Antes de este cambio el software recortaba a −100 / +78 (C3 daba −99.6 / 77.7, era el recorte).
+Lo que usa el resto: la receta del pasillo pide δ −96.6 (`ang` −97.9) → 3.6° antes del tope largo; los botones y A/D
+no pasan de −100 / +78. `percepcion/odometria.py` (`TOPES_184`) y la sim siguen con los del 118.
