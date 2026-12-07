@@ -74,11 +74,14 @@ AHD, un convertidor AHD→CVBS). El día que llegue, en la i3:
    Anotá la resolución que entrega (720×480 o 640×480).
 2. **Calibrar a través de la capturadora**, a esa resolución: `py percepcion\calibrar_camara.py --nombre unas --res 720x480
    --cuadro-mm 22`. Si es analógica entrelazada y el tablero sale con «peine» al moverlo, calibrar quieto. **Si es de
-   más de ~120° y el RMS da > 0.5 px, el modelo estándar no alcanza: hay que pasar a `cv2.fisheye` (no está hecho).**
+   ~120°, `--ojo-de-pez`** (K paso 1, 07-dic: hecho; pide 60 capturas con el tablero en las esquinas: el RMS no delata
+   el modelo equivocado, el campo sí — en la sim el modelo normal daba 818 px de error fuera de los tableros).
 3. **Montarla** en el carro (va con las uñas), entre las uñas, mirando al frente sin inclinar, **a ~0.15 sobre el fondo
    de la uña** (en la sim: 20/20 con 0.15, 17/20 con 0.10); medir **h** (fondo de la uña → centro del lente) con flexómetro.
 4. **`--vivo` frente a una tarima real** (o un IBC vacío; ojo, ver abajo):
-   `py percepcion\camara_unas.py --vivo --calib percepcion\calib_unas_720x480.npz --h <h> --res 720x480 --desentrelazar --csv unas.csv`
+   `py percepcion\camara_unas.py --vivo --calib percepcion\calib_unas_720x480.npz --h <h> --res 720x480 --desentrelazar --d-esperada 1.25 --alt-esperada -0.022 --csv unas.csv`
+   (`--d-esperada` / `--alt-esperada`: dónde espera la cara el programa en MIDE; sin ellas busca de 0.35 a 2.2 m y es más
+   fácil que calce algo que no es la base)
    Con la punta de las uñas a 3 cm de la cara: medí con flexómetro el lateral (medio de las uñas → medio de los huecos)
    y la distancia, y comparalos con lo que da. Corré la tarima 5 cm de lado: tiene que cambiar 5 cm.
 5. Anotá en `campo/` y subí el `.npz`, el CSV y unas fotos.
@@ -93,6 +96,32 @@ porque **las uñas tapan casi todo el hueco** y le quedan ~50 px. Lo que hay que
 - las medidas de la base (huecos, separación, altura): supuestas 0.32 × 0.08, centros a ±0.235.
 
 **`--video <archivo o carpeta>`** hace lo mismo sobre un video. **Control:** sobre 40 renders sin IBC, 0 detecciones.
+
+> **Superado el 07-dic, noche (encargo K §6): las bases de RETHINK son de tres tipos y el hueco no siempre es oscuro.**
+> Lo de arriba («busca la sombra bajo el cubo») es `detectar_oscuro()`, que queda como estaba. `detectar()` ahora
+> busca la base por **lo que se ve de su forma**, con una plantilla por tipo:
+> - **galva** (Schütz): la entrada (arriba y el canto de la V), la V de arriba sobre la placa, la punta, el caño;
+> - **negro** (misma forma, plástico): el borde de arriba de la tira contra el caño, la V de arriba, la punta;
+> - **mixta**: las ventanas (gris oscuro en el marco negro), la tira roja, el borde de arriba, la punta.
+>
+> Cómo elige: grueso por correlación con el gradiente **saturado** (si no, la silueta manda sobre las ventanas), fino
+> tipo RAPiD, y cada tipo también arranca desde la pose de los otros. Pasa solo si ve, en cada lado y en bordes
+> horizontales y no horizontales, ≥ 45 % de los puntos; ≥ 45 % de sus bordes **propios**; **las dos puntas** de la base;
+> y el **tono** de las dos patas es el del tipo (galva clara, plástico oscuro: misma forma, la separa el color).
+>
+> Sobre los renders de las 11 variantes (C920, h 0.15, a la distancia que decide, con los rangos de MIDE):
+>
+> | Base | Ve | lateral máx | altura máx | distancia máx | rumbo máx |
+> |---|---|---|---|---|---|
+> | galva / clara | 18/20 · 18/20 | 0.4 cm | 0.2 cm | 0.5 cm | 1.3° |
+> | negro / clara | 19/20 · 13/20 | 0.4 | 0.2 | 0.5 | 1.2° |
+> | mixta / clara | 12/20 · 12/20 | 1.7 | 0.1 | 0.4 | 4.8° (una) |
+> | corrida 5 cm (galva/negro/mixta) | 16 · 19 · 5 /20 | 0.7 | 0.4 | 0.4 | 2.1° |
+> | galva en N3 | 17/20 | 0.4 | 0.2 | 0.4 | 1.3° |
+> | **bahía vacía (control)** | **0/20** | | | | |
+>
+> Lo que no ve, no lo inventa (el ciclo para con HUECO_NO_VISTO). Lo que falta: la mixta corrida (5/20) y que se vea
+> más en la negra clara; ~1.4 s por cuadro.
 
 
 ## EKF odometría + ArUco — hecho y validado en sintético (02-nov-2026, en la i3)

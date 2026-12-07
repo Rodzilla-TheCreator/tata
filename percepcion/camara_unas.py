@@ -306,35 +306,105 @@ def detectar_oscuro(rgb, K, dist, h_cam, sep0=0.47):
 # ajuste: ni el de afuera ni el de abajo, porque su hondo (la pata, el larguero) no está medido y el de abajo da la
 # escala: 1 cm de error en lo hondo del larguero eran 8 cm de distancia. Quedan arriba y adentro, en el plano de la cara.
 PLANTILLAS = {
+    # (la base de I, rectangular: no está en RETHINK; solo si se pide)
     'rect': dict(entrada=[(0.075, 0.0), (0.395, 0.0), (0.395, 0.08), (0.075, 0.08)], fondo=0.0,
-                 hondo=[0.0, 0.0, 0.0, 0.0], usar=(0, 1, 2, 3)),
-    'patas': dict(entrada=[(0.07, 0.025), (0.39, 0.025), (0.39, 0.11), (0.16, 0.11)], fondo=0.025,   # galva y negro
-                  hondo=[0.04, 0.15, 0.0, 0.0], usar=(2, 3)),
-    'ventanas': dict(entrada=[(0.10, 0.03), (0.38, 0.03), (0.38, 0.11), (0.10, 0.11)], fondo=0.03,    # mixta
-                     hondo=[0.04, 0.15, 0.0, 0.0], usar=(2, 3)),
+                 hondo=[0.0, 0.0, 0.0, 0.0], usar=(0, 1, 2, 3), extras=[]),
+    # K §6, 07-dic noche: una plantilla por lo que SE VE de cada base, no por su forma (galva y negro tienen la misma
+    # forma, pero en la galva la tira se pierde contra el caño y en la negra la entrada se pierde contra su sombra; con
+    # todos los bordes juntos el grueso se iba a +1.7 m)
+    # galva (Schütz): la entrada (arriba y adentro: el canto de la V de abajo), la V de arriba sobre la placa, la punta
+    'galva': dict(entrada=[(0.07, 0.025), (0.39, 0.025), (0.39, 0.11), (0.16, 0.11)], fondo=0.025,
+                  hondo=[0.04, 0.15, 0.0, 0.0], usar=(2, 3),
+                  extras=[(0.50, 0.0, 0.50, 0.15, 0.0),        # la punta de la base (la silueta: da la escala)
+                          (0.20, 0.15, 0.11, 0.065, 0.0),      # la V de arriba (el canto inclinado)
+                          (0.11, 0.065, 0.0, 0.065, 0.0),      # el fondo de la V de arriba (sobre la placa)
+                          (0.50, 0.17, 0.06, 0.17, 0.0)]),     # el caño: sin él, la entrada calzaba contra el caño
+                                                               # (+5.9 cm de altura, 3 de 60; 07-dic noche)
+    # negro (plástico, misma forma): el borde de arriba de la tira contra el caño, la V de arriba, el caño, la punta
+    'negro': dict(entrada=[(0.07, 0.025), (0.39, 0.025), (0.39, 0.11), (0.16, 0.11)], fondo=0.025,
+                  hondo=[0.04, 0.15, 0.0, 0.0], usar=(),
+                  extras=[(0.50, 0.0, 0.50, 0.15, 0.0),
+                          (0.50, 0.15, 0.20, 0.15, 0.0),       # el borde de arriba de la tira (sin la V)
+                          (0.20, 0.15, 0.11, 0.065, 0.0),
+                          (0.11, 0.065, 0.0, 0.065, 0.0),
+                          (0.50, 0.17, 0.06, 0.17, 0.0)]),     # el caño (sin la válvula)
+    # mixta: bloque negro con ventanas (casi sin contraste) y tiras rojas
+    # (las ventanas se ven, gris oscuro en el marco negro: sin ellas la escala colgaba de las puntas, y la derecha,
+    # negra contra el vecino oscuro, se pegaba al final de la tira roja: +6 cm, 07-dic noche)
+    'ventanas': dict(entrada=[(0.10, 0.03), (0.38, 0.03), (0.38, 0.11), (0.10, 0.11)], fondo=0.03,
+                     hondo=[0.0, 0.0, 0.0, 0.0], usar=(0, 1, 2, 3),
+                     extras=[(0.50, 0.0, 0.50, 0.15, 0.0),
+                             (0.50, 0.15, 0.06, 0.15, 0.0),    # el borde de arriba (contra el caño; la roja lo toca)
+                             (0.15, 0.138, 0.45, 0.138, 0.0),  # el borde de abajo de la tira roja
+                             (0.50, 0.17, 0.06, 0.17, 0.0)]),
 }
-DECIDEN = (2, 3)                # el contraste que decide: el borde de arriba y el de adentro de cada entrada
-CONTRASTE_MIN = 6.0             # niveles de gris (0–255) a través de cada borde que decide: arriba y afuera de cada entrada
+TIPOS_RETHINK = ('galva', 'negro', 'ventanas')
+# los bordes que distinguen a cada tipo (los demás, la silueta, el caño, el borde de arriba, los comparten): el tipo se
+# elige por cuántos de ESTOS se ven (con todos, la negra le ganaba a la mixta 5 de 20: 07-dic noche)
+PROPIOS = {'rect': (0, 1, 2, 3), 'galva': (2, 3, 11, 12), 'negro': (12, 13), 'ventanas': (0, 1, 2, 3)}
+DECIDEN = (2, 3)                # (hasta 07-dic, noche: el contraste que decidía; en la base negra no hay: ver _decide)
+CONTRASTE_MIN = 6.0             # niveles de gris (0–255) a través de un borde para contarlo como visto
+VISTO_MIN = 0.45                # la fracción de puntos vistos que pide cada grupo (cada lado; horizontales y verticales)
 D_RANGO = (0.35, 2.2)
+G_SAT = float(os.environ.get('UNAS_GSAT', '2.0'))   # el gradiente del grueso (σ 3), saturado: ~15 niveles de salto
 ALT_RANGO = (-0.25, 0.15)       # el piso de la base respecto del fondo de la uña
 
 
 def _bordes_plantilla(nombre, paso=0.004):
-    """Los puntos de los bordes de las dos entradas, con su normal en el plano de la cara: [(y, z, ny, nz, entrada,
-    borde, hondo)], entrada 0 = izquierda (+y), 1 = derecha; borde = índice del lado del polígono (0 abajo, 1 afuera,
-    2 arriba, 3 adentro); hondo = detrás de la cara, m."""
+    """Los puntos de los bordes de la cara, con su normal en el plano de la cara: [(y, z, ny, nz, lado, borde, hondo)],
+    lado 0 = izquierda (+y), 1 = derecha; borde = índice del lado del polígono de la entrada (0 abajo, 1 afuera, 2
+    arriba, 3 adentro) o 10 + j para el extra j (la silueta, la tira, la V, el caño: K §6, 07-dic noche); hondo =
+    detrás de la cara, m."""
     E = PLANTILLAS[nombre]['entrada']
     hondo, usar = PLANTILLAS[nombre]['hondo'], PLANTILLAS[nombre]['usar']
+    segs = [(E[k], E[(k + 1) % 4], k, hondo[k]) for k in usar]
+    segs += [((y0, z0), (y1, z1), 10 + j, h) for j, (y0, z0, y1, z1, h) in enumerate(PLANTILLAS[nombre]['extras'])]
     out = []
     for lado, sg in ((0, 1.0), (1, -1.0)):
-        for k in usar:
-            (y0, z0), (y1, z1) = E[k], E[(k + 1) % 4]
+        for (y0, z0), (y1, z1), k, hd in segs:
             L = math.hypot(y1 - y0, z1 - z0)
             ny, nz = (z1 - z0) / L, -(y1 - y0) / L
             for t in np.arange(paso / 2, L, paso):
                 y, z = y0 + (y1 - y0) * t / L, z0 + (z1 - z0) * t / L
-                out.append((sg * y, z, sg * ny, nz, lado, k, hondo[k]))
+                out.append((sg * y, z, sg * ny, nz, lado, k, hd))
     return np.array(out)
+
+
+OSCURA = {'galva': False, 'negro': True, 'ventanas': True}     # el tono de la tira de cada tipo
+TONO_CORTE = 0.5                # tira / jaula: galva ~0.8–1, plástico negro ~0.2 (07-dic noche)
+
+
+def _tono(gris, p, K, h_cam):
+    """El gris de la base (la pata de la punta) sobre el de la jaula de arriba (z 0.30), en la pose p. Galva y negro
+    tienen la misma forma: lo que los separa es el color (con la forma sola, la plantilla galva calzaba sobre una negra
+    corrida 4 cm, 6 de 20)."""
+    # la pata de la punta (|y| 0.41–0.48, z 0.03–0.13): toda base, en los tres tipos; un corrimiento de 4 cm no la saca
+    # (con una tira de 3 cm a z 0.13, la pose equivocada caía en el caño, claro, y pasaba como galva)
+    # Cada pata por separado (una pose corrida 14 cm ponía una pata en el piso claro y pasaba como galva): devuelve las
+    # dos; el tipo pide que coincidan las dos
+    out = []
+    for sg in (1, -1):
+        yy, zz = np.meshgrid(sg * np.linspace(0.41, 0.48, 4), np.linspace(0.03, 0.13, 6))
+        med = []
+        for ys, zs in ((yy.ravel(), zz.ravel()), (yy.ravel(), np.full(yy.size, 0.30))):
+            B = np.zeros((len(ys), 7))
+            B[:, 0], B[:, 1] = ys, zs
+            u, v, _, _, X = _proy4(B, p, K, h_cam)
+            val, ok = _bilineal(gris, u, v)
+            med.append(float(np.median(val[ok])) if ok.sum() >= 6 else np.nan)
+        out.append(med[0] / max(med[1], 1.0))
+    return out
+
+
+def _decide(B, c, ok):
+    """¿Se ve la base? Lo que se pide (07-dic, noche): en CADA lado, y en los bordes horizontales y en los que no lo son
+    (verticales y la V: dan el lateral y la escala), al menos VISTO_MIN de los puntos con contraste ≥ CONTRASTE_MIN
+    (sin signo). Devuelve (pasa, la fracción mínima)."""
+    visto = ok & (c >= CONTRASTE_MIN)
+    horiz = np.abs(B[:, 3]) > 0.7
+    grupos = [B[:, 4] == 0, B[:, 4] == 1, horiz, ~horiz]
+    fr = [float(visto[g].mean()) if g.any() else 0.0 for g in grupos]
+    return min(fr) >= VISTO_MIN, min(fr)
 
 
 _CACHE = {}
@@ -459,9 +529,40 @@ def _refinar(B, p, K, h_cam, gx, gy, libre, iters=6, busca=4.0, g_min=4.0):
     return p, res_rms, n_ok
 
 
-def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False):
-    """K §6: las dos entradas de la base por su FORMA. Devuelve dict(distancia, lateral, altura, rumbo, n=2, tipo,
-    contraste, puntaje) o None. altura = el fondo de la entrada respecto del fondo de la uña (al entrar: −0.022)."""
+def _fino(nom, p, K, h_cam, gx3, gy3, gx1, gy1, g1, libre):
+    """El fino de un tipo desde p, y todo lo que decide: la fracción vista, la de los bordes propios, el tono."""
+    B = _bordes_plantilla(nom)
+    p, _, _ = _refinar(B, p, K, h_cam, gx3, gy3, libre, iters=6, busca=6.0, g_min=2.0)
+    p, rms, n_pts = _refinar(B, p, K, h_cam, gx1, gy1, libre, iters=8, busca=3.0)
+    c, ok = _contraste(B, p, K, h_cam, g1, libre)
+    pasa, frac = _decide(B, c, ok)
+    pr = np.isin(B[:, 5], PROPIOS[nom])
+    propios = float((ok & (c >= CONTRASTE_MIN))[pr].mean()) if pr.any() else 0.0
+    pasa = pasa and propios >= VISTO_MIN    # un tipo tiene que mostrar lo SUYO (la negra sobre una mixta: su V, 10 %)
+    # y la silueta: las DOS puntas de la base (la galva corrida 14 cm sobre una mixta clara pasaba todo lo demás)
+    visto = ok & (c >= CONTRASTE_MIN)
+    for lado in (0, 1):
+        sel = (B[:, 5] == 10) & (B[:, 4] == lado)
+        if sel.any() and visto[sel].mean() < VISTO_MIN:
+            pasa = False
+    tonos = _tono(g1, p, K, h_cam)
+    tono = float(np.nanmax(tonos)) if np.isfinite(tonos).any() else np.nan
+    if nom in OSCURA and not all((t < TONO_CORTE) == OSCURA[nom] for t in tonos):
+        pasa = False                     # el color de la base no es el de este tipo en las DOS patas (NaN: no se ve)
+    g, okg = _puntaje(B, p, K, h_cam, gx1, gy1, libre)
+    return dict(tipo=nom, p=p, contraste=frac, propios=propios, pasa=pasa, residuo_px=rms, puntos=n_pts, tono=tono,
+                puntaje=float(g[okg].mean()) if okg.any() else 0.0)
+
+
+def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False, d_rango=None, alt_rango=None):
+    """K §6: la base por lo que se ve de su FORMA. Devuelve dict(distancia, lateral, altura, rumbo, n=2, tipo,
+    contraste, puntaje) o None. altura = el fondo de la entrada respecto del fondo de la uña (al entrar: −0.022).
+    d_rango = (d_min, d_max): dónde buscar la cara. En MIDE el programa sabe que está a ~1.25 ± 0.1 (la línea y
+    APROXIMA): se pasa. Sin él busca de 0.35 a 2.2 m, y una base de bordes casi todos horizontales (la mixta) calza
+    también más chica contra las barras de la jaula (07-dic noche: +85 cm)."""
+    d_rango = d_rango or D_RANGO
+    # alt_rango: lo mismo para la altura (la que devuelve: el fondo de la entrada respecto del fondo de la uña). En MIDE
+    # el nivel se sabe a ± 4 cm: el alias de la galva (la entrada contra el caño, +6 cm) queda afuera
     import cv2
     img = _pinhole(rgb, K, dist)
     gris = (cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img).astype(np.float32)
@@ -479,12 +580,13 @@ def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False):
     H, W = gxR.shape
     fxR, fyR, cxR, cyR = fx / R, fy / R, cx / R, cy / R
     cand = []
-    for nom in (plantillas or PLANTILLAS):
+    for nom in (plantillas or TIPOS_RETHINK):
         B = _bordes_plantilla(nom)
         # 1 · grueso, sin rumbo: para cada distancia la plantilla es una copia escalada; el puntaje sobre todas las
         # traslaciones es una correlación (filter2D) del gradiente en la normal de cada borde, por la plantilla dibujada
         mejor = None
-        escalas = list(np.geomspace(*D_RANGO, 24))
+        n_esc = max(6, int(round(24 * math.log(d_rango[1] / d_rango[0]) / math.log(D_RANGO[1] / D_RANGO[0]))))
+        escalas = list(np.geomspace(*d_rango, n_esc))
         refinado = False
         while escalas:
             d = escalas.pop(0)
@@ -500,7 +602,9 @@ def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False):
             for ny_, nz_ in {(round(a, 4), round(b, 4)) for a, b in B[:, 2:4]}:
                 sel = (np.round(B[:, 2], 4) == ny_) & (np.round(B[:, 3], 4) == nz_)
                 nu, nv = -ny_, -nz_
-                G = np.abs(gxR * nu + gyR * nv) * libreR
+                # saturado: cada borde vale parecido (sin esto la silueta, de contraste 134, mandaba sobre las ventanas
+                # de la mixta, de 8, y el grueso caía 5 cm corrido; 07-dic noche)
+                G = np.minimum(np.abs(gxR * nu + gyR * nv), G_SAT) * libreR
                 ker = np.zeros((kh, kw), np.float32)
                 for a_, b_ in zip(du[sel] - u0, dv[sel] - v0):
                     ia, ib = int(a_), int(b_)
@@ -520,7 +624,9 @@ def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False):
             # y les falta − fy (alt − h)(1/(d+hondo) − 1/d): pequeño (≤ 2 px con 0.15 de hondo); lo arregla el fino
             alt = h_cam - (vv - cyR) * d / fyR
             mapa[:, np.abs(lat) > LAT_MAX] = 0
-            mapa[(alt < ALT_RANGO[0]) | (alt > ALT_RANGO[1]), :] = 0
+            a0, a1 = (alt_rango[0] - PLANTILLAS[nom]['fondo'], alt_rango[1] - PLANTILLAS[nom]['fondo']) if alt_rango \
+                else ALT_RANGO
+            mapa[(alt < a0) | (alt > a1), :] = 0
             k = int(np.argmax(mapa))
             if mejor is None or mapa.flat[k] > mejor[0]:
                 vk, uk = divmod(k, W)
@@ -529,35 +635,33 @@ def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False):
                 # segunda pasada: escalas finas alrededor de la mejor (el paso de 8 % dejaba el fino en el otro canto
                 # de la tira)
                 refinado = True
-                paso = (D_RANGO[1] / D_RANGO[0]) ** (1 / 23)
+                paso = (d_rango[1] / d_rango[0]) ** (1 / max(1, n_esc - 1))
                 escalas = list(mejor[1] * paso ** np.linspace(-1, 1, 9))
         if mejor is None:
             continue
         if os.environ.get('UNAS_DEBUG'):
             print('  grueso', nom, [round(x, 4) for x in mejor])
         # 2 · fino, con rumbo: los bordes, primero en la imagen suavizada (σ 3, busca lejos), después en la nítida
-        p = np.array([mejor[1], mejor[2], mejor[3], 0.0])
-        p, _, _ = _refinar(B, p, K, h_cam, gx3, gy3, libre, iters=6, busca=6.0, g_min=2.0)
-        p, rms, n_pts = _refinar(B, p, K, h_cam, gx1, gy1, libre, iters=8, busca=3.0)
-        c, ok = _contraste(B, p, K, h_cam, g1, libre)
-        # lo que decide: el borde de ARRIBA y el de ADENTRO de cada entrada (el de abajo lo tapa la uña; el de afuera
-        # no entra: su hondo no está medido)
-        con = {}
-        for lado in (0, 1):
-            for borde in DECIDEN:
-                sel = ok & (B[:, 4] == lado) & (B[:, 5] == borde)
-                tot = (B[:, 4] == lado) & (B[:, 5] == borde)
-                con[(lado, borde)] = float(np.median(c[sel])) if sel.sum() >= 0.4 * tot.sum() else 0.0
-        g, okg = _puntaje(B, p, K, h_cam, gx1, gy1, libre)
-        cand.append(dict(tipo=nom, p=p, contraste=min(con.values()), bordes=con, residuo_px=rms, puntos=n_pts,
-                         puntaje=float(g[okg].mean()) if okg.any() else 0.0))
+        cand.append(_fino(nom, np.array([mejor[1], mejor[2], mejor[3], 0.0]), K, h_cam, gx3, gy3, gx1, gy1, g1, libre))
+    # 3 · cada tipo, también desde la pose que hallaron los otros (comparten la silueta: el grueso de uno a veces cae
+    # bien donde el de otro no; 07-dic noche, mixta 0: el fino de la mixta quedaba a 1 cm y veía el 30 %)
+    for k, c in enumerate(list(cand)):
+        for o in cand[:]:
+            if o['tipo'] == c['tipo'] or np.allclose(o['p'][:3], c['p'][:3], atol=0.005):
+                continue
+            c2 = _fino(c['tipo'], o['p'].copy(), K, h_cam, gx3, gy3, gx1, gy1, g1, libre)
+            if (c2['propios'], c2['contraste']) > (cand[k]['propios'], cand[k]['contraste']):
+                cand[k] = c2
     if devolver_todo:
         return cand
-    ok = [c for c in cand if c['contraste'] >= CONTRASTE_MIN and D_RANGO[0] <= c['p'][0] <= D_RANGO[1]
+    ok = [c for c in cand if c['pasa'] and d_rango[0] - 0.03 <= c['p'][0] <= d_rango[1] + 0.03
+          and (alt_rango is None or alt_rango[0] - 0.01 <= c['p'][2] + PLANTILLAS[c['tipo']]['fondo'] <= alt_rango[1] + 0.01)
           and abs(c['p'][1]) <= LAT_MAX and abs(math.degrees(c['p'][3])) < 15]
     if not ok:
         return None
-    c = max(ok, key=lambda c: c['puntaje'])
+    # el tipo: el que ve más de sus bordes (galva y negro tienen la misma forma: el puntaje medio elegía la galva sobre
+    # una negra, 07-dic noche); a igualdad, el puntaje
+    c = max(ok, key=lambda c: (round(c['propios'], 2), round(c['contraste'], 2), c['puntaje']))
     d, lat, alt, rb = c['p']
     return dict(distancia=float(d), lateral=float(lat), altura=float(alt + PLANTILLAS[c['tipo']]['fondo']),
                 rumbo=float(math.degrees(rb)), sep=None, n=2, tipo=c['tipo'], contraste=c['contraste'],
@@ -602,7 +706,11 @@ def main():
     ap.add_argument('--hfov', type=float, default=None, help='sin calibración: HFOV en grados (pinhole ideal)')
     ap.add_argument('--cam', type=int, default=0)
     ap.add_argument('--res', default='640x480')
-    ap.add_argument('--h', type=float, default=0.10, help='la cámara sobre el FONDO de la uña, m')
+    ap.add_argument('--h', type=float, default=0.15, help='la cámara sobre el FONDO de la uña, m (I: 0.15)')
+    ap.add_argument('--d-esperada', type=float, default=None,
+                    help='dónde se espera la cara (m): busca ± 0.15 (en MIDE, ~1.25). Sin esto, de 0.35 a 2.2')
+    ap.add_argument('--alt-esperada', type=float, default=None,
+                    help='la entrada respecto del fondo de la uña (m, al entrar −0.022): busca ± 0.045')
     ap.add_argument('--desentrelazar', action='store_true')
     ap.add_argument('--csv', default=None)
     ap.add_argument('--sin-ventana', action='store_true')
@@ -624,7 +732,9 @@ def main():
             hh, ww = bgr.shape[:2]
             fx = (ww / 2) / math.tan(math.radians((a.hfov or 60) / 2))
             K, dist = np.array([[fx, 0, ww / 2], [0, fx, hh / 2], [0, 0, 1.0]]), np.zeros(5)
-        r = detectar(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), K, dist, a.h)
+        r = detectar(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), K, dist, a.h,
+                     d_rango=None if a.d_esperada is None else (a.d_esperada - 0.15, a.d_esperada + 0.15),
+                     alt_rango=None if a.alt_esperada is None else (a.alt_esperada - 0.045, a.alt_esperada + 0.045))
         n += 1
         nd += r is not None
         txt = 'sin huecos'

@@ -73,7 +73,9 @@ IBC_FONDO = 1.20
 ENTRADA_POLI = [(0.07, 0.025), (0.39, 0.025), (0.39, 0.11), (0.16, 0.11)]
 FONDO_ENT, TECHO_ENT = 0.025, 0.11
 # lo que da la cámara de las uñas (K §6, unas_gz.py con las bases de las fotos; se actualiza con la prueba)
-CAM_UNAS = dict(p_ve=0.95, lat=0.0015, alt=0.0015, dis=0.004, rumbo=0.6)
+# (07-dic noche, el detector por estructura sobre las bases de las fotos, a la distancia que decide: lateral ≤ 0.7 cm,
+# altura ≤ 0.4, distancia ≤ 0.5, rumbo ≤ 1.3° salvo una mixta de 4.8; ve el par 13–19 de 20 según la base)
+CAM_UNAS = dict(p_ve=0.80, lat=0.0015, alt=0.0010, dis=0.002, rumbo=0.4)
 
 
 def _dentro(poly, p):
@@ -140,6 +142,8 @@ class FuenteCiclo(CL.FuenteSim):
         u = (ibc['y'] - base[1]) / f[1]            # a qué distancia del dorso, sobre la uña, está la cara
         pen = UNA_L - u                            # lo que la punta pasó la cara
         px = base[0] + u * f[0]
+        if abs(px - ibc['x']) > 0.5 + UNA_W:       # la uña no está frente a ESTE IBC (07-dic noche: el de B, a 4.9 m
+            return None                            # de lado, contaba como tocado y hasta tomado desde A)
         zf = self.z + u * math.tan(math.radians(self.incl))
         return -(px - ibc['x']), zf - ibc['z'], pen, u
 
@@ -180,7 +184,8 @@ class FuenteCiclo(CL.FuenteSim):
 
     def _pen(self, ibc):
         r = [self._uña_en_cara(ibc, sy) for sy in (1, -1)]
-        return min(x[2] for x in r) if all(r) else -1.0
+        r = [x for x in r if x is not None]
+        return min(x[2] for x in r) if r else -1.0
 
     # ── un tick ──
     def mandar(self, m, r, e=0, y=0, p=0, b=0):
@@ -229,6 +234,7 @@ class FuenteCiclo(CL.FuenteSim):
         # el IBC que se lleva contra el de una bahía ocupada: el pantógrafo se para (el contacto)
         if ext > self.ext and self._contacto(ext):
             ext = self.ext                         # (con la lectura del bus el programa lo ve: se quedó quieto)
+            self.contacto_ibc = True
         self.ext = ext
         self.s = min(DESPL_MAX, max(-DESPL_MAX, self.s + self.vel_h[2] * CL.DT))
         self.incl = min(INCL_MAX, max(INCL_MIN, self.incl + self.vel_h[3] * CL.DT))
@@ -252,6 +258,7 @@ class FuenteCiclo(CL.FuenteSim):
         """El IBC sigue a las uñas si está levantado; si no, ¿lo tocan, lo arrastran?"""
         f, l, dorso = self._ejes()
         toca = False
+        lleva_otro = any(i['presa'] and i['z'] > 0 for i in self.ibcs)
         for i in self.ibcs:
             pen = self._pen(i)
             if i['presa']:
@@ -272,17 +279,20 @@ class FuenteCiclo(CL.FuenteSim):
                             o['empujado'] = True
                             o['y'] = i['y'] + IBC_FONDO
                 continue
-            if pen <= 0:
-                continue
+            if pen <= 0 or lleva_otro:
+                continue                           # (llevando uno, el contacto con otro es el de los IBC: _contacto)
             # ¿levantan la base? (el techo de la uña contra el techo de la entrada: eso es la toma, no un toque)
-            if self.z + UNA_T >= i['z'] + TECHO_ENT + 0.001 and not self._choca_sin_techo(i):
+            # (con el contacto, no 1 mm después: si el tick caía justo en el contacto, contaba un toque; 1 de 30)
+            if self.z + UNA_T >= i['z'] + TECHO_ENT - 0.002 and not self._choca_sin_techo(i):
                 if pen >= 1.0:
                     i['presa'] = True
                     rel = np.array([i['x'], i['y']]) - dorso
                     i['rel'] = (float(rel @ f), float(rel @ l))
                     i['z'] = self.z + UNA_T - TECHO_ENT
                     continue
-                self.media_una += 1               # la levanta con media uña adentro: a un ángulo raro
+                if not i.get('media'):
+                    self.media_una += 1           # la levanta con media uña adentro: a un ángulo raro (una vez)
+                i['media'] = True
                 toca = True
             # las uñas adentro: ¿por la entrada?
             if self._choca(i):
@@ -322,7 +332,10 @@ class FuenteCiclo(CL.FuenteSim):
             if imgs is None:
                 return None
             K, w, h = UM.intrinsecos('c920')
-            r = CU.detectar(imgs['c920'], K, np.zeros(5), UM.H_CAM)
+            # los rangos: lo que el PROGRAMA espera en MIDE (la cara a ~1.25 m tras APROXIMA, la entrada a −2.2 cm del
+            # fondo de la uña ± 4.5), no la verdad
+            r = CU.detectar(imgs['c920'], K, np.zeros(5), UM.H_CAM, d_rango=(1.10, 1.40),
+                            alt_rango=(-ENTRADA - 0.045, -ENTRADA + 0.045))
             if r is None:
                 return None
             # lo que el detector se equivocó contra la verdad de ese mundo, sumado a la verdad de acá
@@ -370,6 +383,7 @@ class ProgramaCiclo(CL.Programa):
         self.fallo = None
         self.registro = []
         self._d_sub = None
+        self.g_rota = 1.0
         self._apuntar(x_slots[tareas[0][1]])
 
     def _apuntar(self, x_slot):
@@ -481,6 +495,7 @@ class ProgramaCiclo(CL.Programa):
                                                                          'RETRAE', 'NIVELA', 'BAJA') else 0.0)
             paso_ff = {'EXTIENDE': 'EXTIENDE', 'AVANZA': 'TOMA', 'SUBE': 'TOMA', 'INCLINA': 'TOMA', 'RETRAE': 'RETRAE',
                        'MIDE': 'APROXIMA', 'CORRIGE': 'APROXIMA', 'ROTA': 'APROXIMA', 'ENDEREZA_ROTA': 'APROXIMA',
+                       'PARA_ROTA': 'APROXIMA',
                        'APROXIMA': 'APROXIMA', 'NIVELA': 'TOMA', 'BAJA': 'TOMA', 'RETROCEDE': 'RETROCEDE',
                        'DESGIRA': 'DESGIRA'}.get(self.previo, 'RECTA')
             alt = self._alt(obs) - H_VIAJE
@@ -540,7 +555,7 @@ class ProgramaCiclo(CL.Programa):
         if e == 'APROXIMA':
             m, r = super()._decidir(obs, t, vio)
             if self.estado == 'FIN':                # llegó a la bahía: lo que sigue depende de la tarea
-                self.intentos = 0
+                self.intentos, self.sin_ver = 0, 0
                 self._cambiar('MIDE' if tarea == 'toma' else 'EXTIENDE', t)
                 m = 0
             return m, r, self._h()
@@ -550,9 +565,11 @@ class ProgramaCiclo(CL.Programa):
             if t - self.t_estado < 0.3:            # quieto, la imagen asentada
                 return 0, r, self._h()
             med = self.ver_unas() if self.ver_unas else None
-            self.intentos += 1
             if med is None:
-                if self.intentos >= 3:
+                # 3 cuadros SEGUIDOS sin ver el par (antes contaba los intentos de centrar también: con una medida buena
+                # y un cuadro perdido ya fallaba)
+                self.sin_ver = getattr(self, 'sin_ver', 0) + 1
+                if self.sin_ver >= 3:
                     self.razon = 'la cámara de las uñas no ve el par (3 veces): no extiende'
                     self.fallo = 'HUECO_NO_VISTO'
                     self.deshacer = ['RETROCEDE']
@@ -560,8 +577,11 @@ class ProgramaCiclo(CL.Programa):
                 else:
                     self.t_estado = t
                 return 0, r, self._h()
+            self.sin_ver = 0
+            self.intentos += 1
             self.med = med
             lat, dz, rb = med['lateral'], med['altura'] + ENTRADA, med['rumbo']
+            self.registro.append((round(t, 2), f'mide lat {100 * lat:+.1f} dz {100 * dz:+.1f} cm rb {rb:+.2f}°'))
             if abs(lat) <= 0.006 and abs(dz) <= 0.005 and abs(rb) <= 1.0:
                 # lo que falta meter con la marcha, por la distancia medida: la punta llega a 1.20 adentro
                 self.avanza = med['distancia'] - CAM_ATRAS - EXT_MAX
@@ -572,8 +592,15 @@ class ProgramaCiclo(CL.Programa):
                 self.deshacer = ['RETROCEDE']
                 self._siguiente_deshacer(t)
             elif abs(rb) > 1.0:
-                # + = el hueco izquierdo más lejos: el equipo está girado a la izquierda, se corrige a la derecha
-                self.giro_obj, self.th_rota0 = -math.radians(rb), th
+                # + = el hueco izquierdo más lejos: el equipo está girado a la izquierda, se corrige a la derecha.
+                # La ganancia la cierra la cámara: en un giro chico en el lugar la odometría cuenta de menos (pedía 1.6°
+                # y giraba 2.8, 07-dic noche); se compara lo pedido con lo que cambió el rumbo medido
+                if getattr(self, '_rb_pedido', None):
+                    logrado = self._rb_ant - rb
+                    if abs(self._rb_pedido) > 0.5 and logrado * self._rb_pedido > 0:
+                        self.g_rota = min(1.5, max(0.3, self.g_rota * self._rb_pedido / logrado))
+                self._rb_ant, self._rb_pedido = rb, rb * self.g_rota
+                self.giro_obj, self.th_rota0, self._th_prev = -math.radians(rb * self.g_rota), th, th
                 self._cambiar('ROTA', t)
             else:
                 self._cambiar('CORRIGE', t)
@@ -590,10 +617,21 @@ class ProgramaCiclo(CL.Programa):
             r = self.recta + CL.RECETA['L'] * od.LADO_MOTRIZ
             if abs(obs['ang'] - r) > 1.0:
                 return 0, r, self._h()
-            if abs(envolver(th - self.th_rota0)) >= abs(self.giro_obj) - math.radians(0.05):
-                self._cambiar('ENDEREZA_ROTA', t)
+            # corta antes, lo que va a seguir girando por la inercia de la marcha (~0.35 s de su velocidad de giro): sin
+            # esto pedía 1.6° y terminaba en −1.15, y oscilaba los 6 intentos (07-dic noche, 1 de 30 tomas)
+            girado = abs(envolver(th - self.th_rota0))
+            w = abs(envolver(th - getattr(self, '_th_prev', th))) / CL.DT
+            self._th_prev = th
+            if girado >= abs(self.giro_obj) - w * 0.35 - math.radians(0.05):
+                self._cambiar('PARA_ROTA', t)
                 return 0, r, self._h()
             return (25 if self.giro_obj > 0 else -25), r, self._h()     # (con la rueda a −96.6, marcha + gira a +θ)
+        if e == 'PARA_ROTA':
+            # quieto con la rueda donde está: enderezarla rodando todavía agregaba giro y corrimiento
+            r = self.recta + CL.RECETA['L'] * od.LADO_MOTRIZ
+            if abs(obs['vel']) < 0.002 and t - self.t_estado > 0.3:
+                self._cambiar('ENDEREZA_ROTA', t)
+            return 0, r, self._h()
         if e == 'ENDEREZA_ROTA':
             if abs(obs['ang'] - r) < 1.0 and t - self.t_estado > 0.3:
                 self._cambiar('MIDE', t)
@@ -743,7 +781,8 @@ def un_ciclo(sitio='taller', ks=(0, 2), semilla=0, bus=True, k_hid=1.0, gz=False
     hechas = sum(1 for t, e in P.registro if e == 'ENDEREZA_SALE')
     lleva = any(i['presa'] and i['z'] > 0 for i in F.ibcs)
     return dict(estado=P.estado, razon=P.razon, fallo=P.fallo, toques=len(F.toques), ext_max=F.ext_max,
-                toques_det=F.toques[:3], empujones=F.empujones, lleva=lleva, media_una=F.media_una, ibcs=fuera, tareas=hechas,
+                toques_det=F.toques[:3], empujones=F.empujones, lleva=lleva,
+                contacto_ibc=getattr(F, 'contacto_ibc', False), media_una=F.media_una, ibcs=fuera, tareas=hechas,
                 t=round(P.historia[-1][0], 1) if P.historia else 0.0, registro=P.registro)
 
 
