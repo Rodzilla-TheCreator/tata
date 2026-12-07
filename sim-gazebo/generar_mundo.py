@@ -46,6 +46,9 @@ H_BASE = 0.30             # chasis: la base (patas incluidas)
 H_CAPO = 1.20             # el capó / compartimento de batería
 H_TECHO = 2.413           # techo protector (VDI)
 H_TORRE = 2.72            # mástil replegado (VDI h1)
+TOL_CONTORNO = 0.002     # (07-dic) simplificar(): cuánto se puede apartar el contorno del de la ficha
+H_CAM_LINEA = 0.18        # (07-dic, G paso 4) la cámara de línea, 18 cm sobre el piso (el encargo: 15–20)
+HFOV_LINEA = math.radians(70.0)   # SUPUESTO: a 17.5 cm de la cinta ve 24.5 × 18.4 cm de piso
 
 
 ENCABEZADO = """<?xml version="1.0"?>
@@ -103,12 +106,16 @@ def poligono(nombre, pts, z0, alto, color, alfa=1.0):
 
 
 def simplificar(pts, n=120):
-    """El contorno del cuerpo tiene 606 puntos (el culo de la ficha): con ~120 se ve igual y carga rápido."""
+    """El contorno del cuerpo tiene 606 puntos (el culo de la ficha): simplificado se ve igual y carga rápido.
+    07-dic: antes raleaba por índice parejo y se comía las esquinas (el arco del culo es denso; los costados rectos
+    tienen pocos puntos): el costado derecho salía en diagonal, hasta y −0.639 en x −0.45 (es −0.532), y la cámara de
+    línea derecha veía esa pared amarilla como una línea falsa. Ahora
+    Douglas–Peucker a 2 mm (`TOL_CONTORNO`): el contorno simplificado no se aparta del de la ficha más de eso (606 → 24 puntos, 1.9 mm)."""
     pts = np.asarray(pts)
     if len(pts) <= n:
         return pts
-    idx = np.unique(np.r_[np.linspace(0, len(pts) - 1, n).astype(int)])
-    return pts[idx]
+    import cv2
+    return cv2.approxPolyDP(pts.astype(np.float32).reshape(-1, 1, 2), TOL_CONTORNO, True).reshape(-1, 2).astype(float)
 
 
 def recortar_x(pts, xmax):
@@ -141,7 +148,11 @@ def png_aruco(mid, ruta):
     cv2.imwrite(ruta, cv2.cvtColor(img, cv2.COLOR_GRAY2BGR))
 
 
-def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', lidar=False, nombre='pasillo.sdf'):
+def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', lidar=False, nombre='pasillo.sdf',
+         cam_linea=False, cinta='normal', sombras=False):
+    """cam_linea (07-dic, G paso 4): las dos cámaras de línea en la columna, mirando al piso, con su luz (camara_linea.py).
+    cinta: 'normal' · 'ninguna' (el control: cero detecciones) · 'gastada' (huecos de 1–3 cm, más oscura).
+    sombras: el sol hace sombra (el chasis y las ruedas sobre el piso)."""
     with open(ruta_datos, encoding='utf-8') as fh:
         D = json.load(fh)
     G, EQ = D['geo'], D['equipo']
@@ -150,7 +161,11 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', 
     m = []
     # la vista de arranque: desde detrás del principio del pasillo, alto, mirando por el eje hacia el fondo
     cam = f"{f(-G['ZONA_ATRAS'] - 3.0)} 0 7.5 0 0.5 0"
-    m.append(ENCABEZADO.replace('{motor}', motor).replace('{cam}', cam))
+    enc = ENCABEZADO.replace('{motor}', motor).replace('{cam}', cam)
+    if sombras:
+        enc = enc.replace('<shadows>false</shadows>', '<shadows>true</shadows>').replace(
+            "name=\"sol\"><cast_shadows>false", "name=\"sol\"><cast_shadows>true")
+    m.append(enc)
 
     # ── el piso, las paredes y la línea del eje ─────────────────────────────────────────────────────────
     x_fondo = G['X_FONDO']
@@ -171,19 +186,34 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', 
     # ── 06-dic · las dos líneas de carril con sus cortes (mundo/linea.json, de linea.py): cinta amarilla de 5 cm, 1 mm.
     # Solo para verlas; el sensor de línea es geométrico (linea.py). Si no hay linea.json, no se dibujan.
     ruta_linea = os.path.join(SALIDA, 'linea.json')
-    if os.path.exists(ruta_linea):
+    if os.path.exists(ruta_linea) and cinta != 'ninguna':
         with open(ruta_linea, encoding='utf-8') as fh:
             LN = json.load(fh)
         x_a, x_b = max(LN['x_desde'], -G['ZONA_ATRAS'] + 0.05), min(LN['x_hasta'], x_fondo - 0.05)
         cintas, n_seg = [], 0
+        rng_g, huecos_g = np.random.default_rng(7), []
         for l, d in LN['lineas'].items():
             x = x_a
             for c0, c1 in d['cortes'] + [[x_b, x_b]]:
                 c0, c1 = max(x_a, min(x_b, c0)), max(x_a, min(x_b, c1))
                 if c0 - x > 0.005:
-                    cintas.append(caja(f'cinta{l}{n_seg}', c0 - x, LN['cinta'], 0.001, (x + c0) / 2, d['y'], 0.0045,
-                                       (1.0, 0.78, 0.0)))
-                    n_seg += 1
+                    if cinta == 'gastada':          # huecos de 1–3 cm cada 8–25 cm, y el amarillo sucio. Los huecos
+                        a = x                       # quedan a ≥ 5 cm de las puntas del tramo: un hueco en la punta
+                        while a < c0:               # corre el borde de la pintura (ver resultados, G paso 4)
+                            b = a + rng_g.uniform(0.08, 0.25)
+                            h = rng_g.uniform(0.01, 0.03)
+                            if b + h > c0 - 0.05:
+                                b, h = c0, 0.0
+                            cintas.append(caja(f'cinta{l}{n_seg}', b - a, LN['cinta'], 0.001, (a + b) / 2, d['y'],
+                                               0.0045, (0.72, 0.55, 0.05)))
+                            n_seg += 1
+                            if h:
+                                huecos_g.append((l, b, b + h))
+                            a = b + h
+                    else:
+                        cintas.append(caja(f'cinta{l}{n_seg}', c0 - x, LN['cinta'], 0.001, (x + c0) / 2, d['y'],
+                                           0.0045, (1.0, 0.78, 0.0)))
+                        n_seg += 1
                 x = max(x, c1)
         m.append(f"<model name='lineas'><static>true</static><link name='l'>{''.join(cintas)}</link></model>")
 
@@ -283,6 +313,21 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', 
       <min_angle>{f(math.radians(LD.V_FOV[0]))}</min_angle><max_angle>{f(math.radians(LD.V_FOV[1]))}</max_angle></vertical></scan>
       <range><min>0.05</min><max>{f(LD.ALCANCE)}</max><resolution>0.01</resolution></range>
       <noise><type>gaussian</type><mean>0</mean><stddev>{f(LD.RUIDO)}</stddev></noise></lidar></sensor>""")
+    if cam_linea:
+        # 07-dic · G paso 4: las cámaras de línea en la columna fija (turno_carril.CAMARA_X, ±CAMARA_YP), a H_CAM_LINEA del
+        # piso, mirando abajo; el ancho de la imagen va a lo largo del equipo (+x a la derecha de la imagen). Luz propia:
+        # un spot pegado a cada cámara, 2 cm más arriba, mirando abajo (blanco, cono 60°/90°, alcance 1 m).
+        import turno_carril as TC
+        for nom, sy in (('izq', 1), ('der', -1)):
+            yc = sy * TC.CAMARA_YP
+            sensores.append(f"""<sensor name='cam_linea_{nom}' type='camera'>{pose(TC.CAMARA_X, yc, H_CAM_LINEA, 0, math.pi / 2, math.pi / 2)}
+      <topic>/tata/cam_linea_{nom}</topic><update_rate>10</update_rate><always_on>true</always_on>
+      <camera><horizontal_fov>{f(HFOV_LINEA)}</horizontal_fov><image><width>{W_IMG}</width><height>{H_IMG}</height><format>R8G8B8</format></image>
+      <clip><near>0.02</near><far>3</far></clip></camera></sensor>
+    <light name='luz_linea_{nom}' type='spot'>{pose(TC.CAMARA_X, yc, H_CAM_LINEA + 0.02)}<cast_shadows>false</cast_shadows>
+      <diffuse>0.9 0.9 0.9 1</diffuse><specular>0.1 0.1 0.1 1</specular><direction>0 0 -1</direction>
+      <attenuation><range>1.0</range><constant>0.4</constant><linear>0.5</linear><quadratic>1.0</quadratic></attenuation>
+      <spot><inner_angle>1.05</inner_angle><outer_angle>1.57</outer_angle><falloff>1.0</falloff></spot></light>""")
     p0 = D['S'][0]
     m.append(modelo_movil('edr', ''.join(vis) + ''.join(sensores), p0[1], p0[2], 0, p0[3]))
 
@@ -322,5 +367,10 @@ if __name__ == '__main__':
     ap.add_argument('--motor', default='ogre2', choices=['ogre2', 'ogre'],
                     help='ogre2 (por defecto); ogre si la gráfica es vieja o en WSL2 se ve mal')
     ap.add_argument('--lidar', action='store_true', help='con el L2 (gpu_lidar); escribe mundo/pasillo_lidar.sdf')
+    ap.add_argument('--cam-linea', default=None, choices=['normal', 'ninguna', 'gastada'],
+                    help='(G paso 4) las cámaras de línea; escribe mundo/pasillo_cam_<cinta>.sdf, con sombras')
     a = ap.parse_args()
+    if a.cam_linea:
+        main(a.datos, a.motor, False, f'pasillo_cam_{a.cam_linea}.sdf', cam_linea=True, cinta=a.cam_linea, sombras=True)
+        sys.exit()
     main(a.datos, a.motor, a.lidar, 'pasillo_lidar.sdf' if a.lidar else 'pasillo.sdf')

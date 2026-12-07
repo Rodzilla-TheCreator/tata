@@ -109,6 +109,11 @@ todavía a ~0.21 m/s y sigue rotando por la inercia). Y el roce de **−4.6 cm**
 
 ## 4 · La cámara de línea renderizada (Gazebo; solo si ya se reinició)
 
+> **✔ Hecho (07-dic).** `camara_linea.py --prueba`: 23/23 detectadas, 0 falsas en 60 poses; desvío σ 0.05 mm, rumbo
+> 0.007°, borde 1.0 mm (muy por debajo de los σ supuestos, que se quedan: el render es ideal). Sin cinta: 0 detecciones.
+> Gastada: 15 huecos rellenados, 0 bordes inventados. **Las sombras no se renderizan: ese control no midió nada.** Destapó
+> y se corrigió el chasis mal dibujado (`simplificar`). `resultados_superspeed.md`, paso 4.
+
 - Una cámara en Gazebo en el costado del equipo (x_c, y_c del paso 1), a **15–20 cm del piso**, mirando abajo, de 640×480,
   con **luz propia** (un spot o una luz puntual pegada al equipo; anotá cuál).
 - Un detector con OpenCV (umbral del amarillo de la cinta en HSV, línea por mínimos cuadrados o Hough) que dé el desvío,

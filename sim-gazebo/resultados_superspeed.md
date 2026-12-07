@@ -3,16 +3,71 @@
 Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin maje. Lo más nuevo arriba de cada paso.
 
 
-> **El driver NVIDIA sigue caído después del reinicio (06-dic, 22:18).** Ya no es el desparejo de versiones: el módulo
-> 595.112 está compilado para el kernel 6.8.0-149 pero **Secure Boot lo rechaza** (`modprobe nvidia` → «Key was rejected by
-> service»). Lo firmó la llave local de DKMS (`/var/lib/shim-signed/mok/MOK.der`) y esa llave **no está registrada**
-> (`mokutil --test-key` → «is not enrolled»). Arreglo, con maje frente a la máquina: `sudo mokutil --import
-> /var/lib/shim-signed/mok/MOK.der` (pide una contraseña de un solo uso), reiniciar y, en la pantalla azul de MOK,
-> «Enroll MOK» → la contraseña. (O apagar Secure Boot en la BIOS.) Hasta entonces no corren el paso 4 de
-> `ENCARGO_CAMARA_LINEA.md`, `correr.py --lidar` con la nube de Gazebo ni `lidar.py --prueba-gazebo`.
+> **✔ Driver NVIDIA arriba (07-dic, 00:59).** maje registró la llave MOK y reinició: módulo 595.112 cargado con Secure
+> Boot activo, RTX 4070. Lo que estaba bloqueado ya corrió (abajo: G paso 4 y «el L2 en vivo»).
+>
+> ~~El driver NVIDIA sigue caído después del reinicio (06-dic, 22:18): Secure Boot rechaza el módulo, la llave de DKMS
+> no está registrada (`mokutil --import /var/lib/shim-signed/mok/MOK.der`, «Enroll MOK»).~~ Antes de eso: ~~«el módulo
+> cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
-> ~~**Falta reiniciar superspeed (driver).**~~ Lo de antes: «el módulo cargado es 595.84 y la biblioteca 595.112». El
-> reinicio lo resolvió y destapó lo de arriba.
+
+## G · Paso 4 · La cámara de línea renderizada (07-dic-2026)
+
+`python3 sim-gazebo/camara_linea.py --prueba` (~6 min; `--captura` guarda `captura_cam_linea.png`).
+`generar_mundo.py --cam-linea normal|ninguna|gastada` escribe `mundo/pasillo_cam_<cinta>.sdf`: el mundo de siempre con
+sombras del sol y dos cámaras en el equipo.
+
+**La cámara.** Dos, en la columna fija (x −0.45, ±0.68), a **18 cm** del piso, mirando abajo, 640×480. HFOV de **70°, que es
+SUPUESTO**: ve 24.5 cm a lo largo × 18.4 cm de lado. **Luz propia: un spot pegado a cada cámara**, 2 cm más arriba, mirando
+abajo, blanco, cono 60°/90°, alcance 1 m.
+
+**El detector (OpenCV).** Umbral HSV del amarillo (H 12–38, S ≥ 90, V ≥ 50). El centro de cada columna se lleva al piso
+con la geometría de la cámara y se ajusta una recta. Se acepta si el ancho da 3.5–6.5 cm y se ven ≥ 4 cm de cinta. Para
+los bordes, un hueco de piso de < 5 cm entre dos tramos de cinta se toma como desgaste y se rellena; es borde de corte
+solo si el tramo de piso mide ≥ 5 cm entero en la imagen.
+
+**La prueba.** 60 poses, siempre las mismas, con las dos cámaras en cada una (120 imágenes por mundo). En cada pose una
+de las cámaras queda sobre una línea, con desvío de ±6 cm y rumbo de 0° o 180° ± 5°. Un tercio de las poses tiene un
+borde de corte a la vista. Todo se compara con la verdad de Gazebo.
+
+| Mundo | Detecta sobre la cinta | Falsas (sin línea a la vista) | Desvío: sesgo / σ / máx | Rumbo: σ / máx | Bordes: bien / sin ver / inventados | Borde: σ / máx |
+|---|---|---|---|---|---|---|
+| cinta normal | 23 / 23 | 0 / 60 | +0.18 / 0.05 / 0.29 mm | 0.007° / 0.017° | 30 / 0 / 0 | 1.0 / 1.7 mm |
+| **CONTROL sin cinta** | 0 / 23 | **0 / 60** | — | — | 0 / 30 / **0** | — |
+| **CONTROL cinta gastada** (huecos de 1–3 cm, amarillo sucio; 15 huecos a la vista, rellenados) | 23 / 23 | 0 / 60 | +0.18 / 0.04 / 0.25 mm | 0.006° / 0.025° | 30 / 0 / **0** | 1.0 / 1.7 mm |
+
+- **El ruido medido es mucho menor que el supuesto**: desvío 0.05 mm contra 3 mm, rumbo 0.007° contra 1°, borde 1.0 mm
+  contra 1 cm. Como no sale peor, el paso 1 no se vuelve a correr (el encargo pide re-correrlo solo si sale peor).
+  **Los σ supuestos se quedan**: el render es ideal. No hay desenfoque por movimiento a 1 m/s, ni textura o manchas en
+  el piso, ni cinta pisada o despegada, ni lente real. Este número dice que la geometría y el detector están bien, **no**
+  cuánto va a dar en el piso del almacén.
+- **Sombras: el control NO quedó probado.** El mundo tiene `<shadows>true</shadows>` y el sol con `cast_shadows`. Aun así,
+  en una prueba sin el spot y con el ambiente en 0.1, el piso salió parejo (117 en las cuatro orientaciones), sin la
+  sombra del chasis que tendría que caer en la cámara izquierda. Sin sombras renderizadas, «cero líneas falsas en las
+  sombras» no midió nada. Queda abierto: o Gazebo headless no hace sombras de la luz direccional, o falta algo en el SDF.
+- La cinta gastada al principio dio 7 bordes «inventados» y errores de hasta 17 mm. Ninguno era del detector:
+  | Decía | Es | Qué lo tumbó |
+  |---|---|---|
+  | el detector inventa bordes con la cinta gastada | (a) el detector contaba «piso→cinta» después de cualquier hueco si la cinta que seguía medía ≥ 5 cm: **era un defecto real, corregido** (ahora rellena primero los huecos chicos); (b) el generador dejaba un hueco tocando la punta del tramo y la pintura terminaba hasta 3 cm antes del corte del mapa: el detector veía bien dónde terminaba la pintura; (c) un borde real a 0.8 mm, apenas fuera de la ventana de puntaje | listar cada borde detectado contra todos los de la verdad. Ahora los huecos van a ≥ 5 cm de las puntas, y un borde que calza con cualquier borde real no cuenta como inventado. **Ojo en el piso:** desgaste en la punta de un tramo corre el borde tanto como el hueco (hasta 3 cm) |
+
+**Defecto viejo que destapó el control sin cinta, corregido: el chasis de Gazebo estaba mal dibujado.**
+`generar_mundo.simplificar()` raleaba el contorno de 606 a 120 puntos por índice parejo y se comía las esquinas. El
+costado derecho salía en diagonal, hasta y −0.639 en x −0.45, cuando es −0.532. La cámara derecha veía esa pared amarilla
+y la tomaba como una línea, con un ancho de 5.1 cm. Ahora usa Douglas–Peucker a 2 mm: 24 puntos y un desvío máximo de
+1.9 mm contra la ficha. **Estaba en todos los mundos de Gazebo desde el 24-nov.** Re-corridas después del arreglo:
+`lidar.py --prueba-gazebo` mediana 0.1 cm, máx 19.9 (era 20.1); `correr.py --prueba-vision` mediana 1.6, máx 2.4 cm (igual).
+Las pruebas geométricas (`nucleo.py`, `linea.py`, `turno_carril.py`, `lidar.py --prueba`) no usan ese contorno.
+
+## El L2 en vivo con la nube de Gazebo (07-dic-2026) — lo que quedó del 06-dic
+
+| Corrida | Resultado |
+|---|---|
+| `lidar.py --prueba-gazebo` | 30/30 poses, ICP mediana 0.1 cm / 0.01°, máx 20.1 cm (la misma pose de tránsito suelta de siempre): **reproduce** |
+| `correr.py --lidar --sin-gui --modo odo --hasta 90` (nube de `gpu_lidar`) | 122 s simulados en 203 s reales · cree vs real 0.2 cm · uñas 0.1 cm, punta 1.2 cm, 0.1° · margen mínimo 1.9 cm · ICP 2014, **rechazados 159 (8 %)** (con el geométrico: 0) · postes 0/0 · supervisor OK |
+
+Los 159 rechazos no hacen daño, pero el L2 geométrico no da ninguno: la nube 3D tiene algo que el corte 2D no tiene.
+Queda por mirar. No se corrió el turno entero, ni el control `--sin-lidar-en-ekf` con la nube (con el geométrico paraba
+en PERDIDO a los 265 s).
 
 
 ## G · Paso 7 · La cámara en la columna fija, no en la batería (06-dic-2026, noche)
