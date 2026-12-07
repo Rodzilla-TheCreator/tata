@@ -11,6 +11,64 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## H · Pasos 3–5 · La franja renderizada, la cinta negra y el detector en vivo (07-dic-2026)
+
+`franja_mundo.py` (los mundos) y `camara_franja.py` (los detectores y las pruebas). Es un mundo aparte y chico: 6 bahías
+de RETHINK y el equipo con las dos cámaras oblicuas (C920, x −0.45, ±0.68, h 0.40, 46°), con los intrínsecos calibrados.
+Mundo `franja`, partición `GZ_PARTITION=tata_franja`: no choca con un Gazebo abierto (el de maje con `lanzar.sh` estaba
+abierto hoy; las primeras pruebas, antes de separar la partición, pueden haber movido el equipo en esa ventana).
+
+**El instrumento, primero (`--puntos`).** 25 cuadraditos rojos en puntos conocidos del piso: caen a **1.5 px** de la
+proyección de la calibración (mediana; máx 2.0), y al piso a **1.6 mm** (máx 4.3). Gazebo aplica bien los intrínsecos.
+**Pero ignora el `<distortion>`:** con y sin, la imagen es idéntica píxel a píxel. El render es un pinhole ideal; el
+detector de la sim va con dist = 0, y el de verdad con la distorsión calibrada.
+
+**`--prueba`** (50 poses por variante, las dos cámaras en cada una: en su carril ±6 cm, rumbo 0/180 ± 3°). La verdad
+clasifica cada vista en: se ve (≥ 30 % de la vista pintada y sin IBC encima, dentro del piso que ve la cámara) · no hay
+(< 5 %) · ambigua (no se puntúa).
+
+| Variante | Detecta (se ve) | Falsas (no hay) | Borde interior: sesgo / σ / máx | Rumbo: σ / máx | Ancho |
+|---|---|---|---|---|---|
+| **rethink** (mal pintada, gastada, 1 m borrado, IBC encima, manchas, juntas, rejilla, parche verde) | **42/42** | **0/56** | +0.5 / 1.7 / 6.9 mm | 0.47° / 2.25° | 10.0 cm |
+| CONTROL sin franja | — | **0/100** | | | |
+| CONTROL gastada al 50 % | 41/41 | 0/56 | +2.2 / 1.1 / 4.6 mm (*) | 0.48° / 1.05° | 9.8 |
+| taller, cinta amarilla de 5 cm | 50/50 | 0/50 | −0.2 / 0.0 / 0.3 mm | 0.02° / 0.11° | 5.1 |
+| **taller, cinta NEGRA** (junta oscura de 1 cm a 3 cm, manchas de 10–30 cm, polvo) | **50/50** | **0/50** | +1.6 / 0.2 / 2.1 mm (*) | 0.03° / 0.11° | 5.1 |
+| CONTROL taller sin cinta, detector negro | — | **0/100** | | | |
+| CONTROL cinta amarilla, detector negro | 0/50 | 0/50 | | | |
+
+(*) corrida antes de corregir la z de la pintura (abajo): lleva +1.7 mm de más.
+
+**Protectores** (naranja; en el taller, cajas de cartón): rethink **7 vistos, 0 falsos, x ±4.6 mm**; taller **5 vistos,
+0 falsos, ±6.3 mm**; CONTROL sin protectores **0**.
+
+Lo que encontré en el camino, todo mío:
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| el detector pierde 47 de 88 y da 8 falsas | la **verdad** estaba mal: no sabía de los IBC que tapan, y contaba la franja de enfrente (a 1.7–1.8 m, fuera de la imagen) | mirar cada perdida |
+| rumbo σ 2.2°, máx 5.4° | el **signo** del rumbo de la verdad, al revés en la cámara derecha | σ 0.47° con atan(tan(−θ)) |
+| sesgo del borde +2.2 mm | la franja del mundo es una caja de 1 mm con la cara a z 1.7 mm, y se proyectaba a z 0 | proyectando a z 1.7 mm: +0.5 mm. La pintura real va al ras; la cinta Wadfow tiene 0.15 mm |
+| protectores a ±15 cm, 5 de 7 falsos | (a) dibujé el **poste delante del protector**, encima de la franja, y partía el naranja en dos; (b) en la vista oblicua las aristas **verticales salen inclinadas**, y el «pie» de las columnas de los costados era la arista en el aire | (a) el poste detrás; (b) el pie es la línea del piso más cercana a la cámara (2 cm) → ±5 mm |
+| las cajas del taller, 0 vistas | la cara que mira a la cámara sale en sombra, **marrón**: H 16.5, fuera del tope de 16 | tope en 21 (el amarillo de la cinta, ~24) |
+| una mancha blanca en bloques de 40 px | los **focos puntuales** en ogre2 headless (la iluminación por tiles) | solo luces direccionales |
+
+Los límites de esta prueba: sin sombras (Gazebo headless no las hace, G paso 4), sin desenfoque por movimiento, sin
+brillo especular. **La cinta negra brillante bajo una luz se ve blanca: no se puede modelar acá** (el material no lo
+reproduce). Comprar mate, o probarla en el banco con la lámpara encima.
+
+**5 · `--vivo` / `--video`:** la webcam (DirectShow en Windows, MJPG, 640×480), **autofoco apagado** y `--foco` fijo; el
+borde, el desvío contra `--y-esperado`, el rumbo, el ancho y los protectores, dibujados y en un CSV. Con `--video` sobre
+40 cuadros de Gazebo recorriendo el carril L: **34/40** con franja (los 6 que faltan son el metro borrado y el IBC
+encima) y el CONTROL sin franja **0/40**. `--vivo` en superspeed con la webcam de la laptop: abre, 20 cuadros, 0 franjas
+(no había ninguna). Esa cámara no expone el foco; **la C920 sí, y eso hay que verlo en la i3**.
+Capturas: `captura_franja_rethink.png`, `captura_franja_taller_negra.png`, `captura_franja_puntos.png`.
+
+Para la i3: `py sim-gazebo\camara_franja.py --vivo --foco 30 --h 0.40 --alfa 46 --y-esperado <borde> [--cinta negra]
+[--cinta-taller]`. La primera comprobación en el banco: **el ancho medido tiene que dar el de la cinta** (5.0 cm). Si no,
+la altura o el ángulo que se le pasaron están mal.
+
+
 ## H · Pasos 1 y 2 · La franja amarilla que ya está en RETHINK (07-dic-2026)
 
 `sim-gazebo/franja.py --ruedas | --camara | --turno | --perdido`. El layout nuevo `F` está en `turno_carril.py`.
@@ -120,7 +178,7 @@ filtro cree (ventana 0.5 m) y es un update no lineal con el brazo. El soporte de
   a los 59 s, porque el supervisor esperaba una punta que el sensor no reportaba.
 - **La franja sola no ve un patinazo.** Lo longitudinal (protectores, o el L2 contando postes) no es opcional.
 
-**Lo que falta del H:** el paso 3 (render con piso sucio), el 4 (cinta negra) y el 5 (`--vivo`). El J absorbe del 3 al 5.
+**Lo que falta del H:** ~~pasos 3–5~~ hechos (arriba).
 
 **Para maje (no lo inventé, falta medirlo):** en RETHINK, de la cara del poste al borde interior de la franja; el ancho
 de la franja; si es continua en el pasillo B (y qué pasa en el hueco); dónde la tapan los IBC; el tamaño de los

@@ -1,0 +1,92 @@
+{
+ "sitio": "rethink",
+ "generado": "07-dic-2026, encargo J paso 1 (sim-gazebo/ENCARGO_CAMPO_LINEA.md)",
+ "marco": "el de franja.py: centro del pasillo y = 0 (las caras en ±1.50), primer poste en x = 0, +x hacia el fondo",
+ "pasillo_m": 3.0,
+ "postes": {
+  "x0": 0.0,
+  "paso": 2.47,
+  "ancho": 0.12,
+  "tramos": [
+   [
+    0,
+    7
+   ],
+   [
+    9.83,
+    6
+   ]
+  ],
+  "nota": "pasillo B del DXF: 7 bahías + hueco de 2.66 + 6 bahías (linea.py)"
+ },
+ "lineas": [
+  {
+   "lado": "L",
+   "y_interior": 1.42,
+   "ancho": 0.1,
+   "color": "amarilla",
+   "tipo": "franja pintada",
+   "medido": false
+  },
+  {
+   "lado": "R",
+   "y_interior": -1.42,
+   "ancho": 0.1,
+   "color": "amarilla",
+   "tipo": "franja pintada",
+   "medido": false
+  }
+ ],
+ "sin_linea": {
+  "nota": "donde no hay rack (el hueco, las zonas): SUPUESTO, falta ver en RETHINK",
+  "tramos_x": []
+ },
+ "longitudinales": {
+  "tipo": "protector",
+  "color": "naranja",
+  "uno_por_poste": true,
+  "largo": 0.2,
+  "alto": 0.45,
+  "cara_y": 1.55,
+  "medido": false
+ },
+ "bahia_prueba": {
+  "lado": "L",
+  "n": 2,
+  "slot": "a",
+  "nota": "se elige en el sitio"
+ },
+ "camaras": {
+  "izq": {
+   "x": -0.45,
+   "y": 0.68,
+   "h": 0.4,
+   "alfa_grados": 46.0,
+   "calib": "percepcion/calib_c920_640x480.npz",
+   "medido": false,
+   "nota": "la columna fija (G paso 7); h y alfa del paso 1b de H. calibrar_sitio.py los mide"
+  },
+  "der": {
+   "x": -0.45,
+   "y": -0.68,
+   "h": 0.4,
+   "alfa_grados": 46.0,
+   "calib": "percepcion/calib_c920_640x480.npz",
+   "medido": false
+  }
+ },
+ "odometria": {
+  "escala_0x188_m_s": 0.000661,
+  "recta_0x184_grados": -1.3,
+  "e_motriz_m": 0.325,
+  "entre_ejes_m": 1.688,
+  "origen": "MT 122, 01-dic (tiza): campo/2026-12-01/resultados.md. e: ficha + maje, sin medir en giro (G11)"
+ },
+ "falta_medir": [
+  "de la cara del poste al borde interior de la franja",
+  "ancho de la franja",
+  "si es continua en el pasillo B y qué pasa en el hueco",
+  "dónde la tapan los IBC",
+  "el protector: alto, largo, cuánto sale de la cara"
+ ]
+}
