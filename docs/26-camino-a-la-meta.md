@@ -1,0 +1,103 @@
+# El camino a la meta: el TaTa de línea (07-dic-2026)
+
+**La meta (maje, 07-dic):** «drag and drop en el pasillo, el TaTa de línea». El equipo **sigue la línea** por el pasillo,
+**gira** a una bahía, **toma** un IBC, lo **lleva** a otra bahía y lo **deja**. Solo, con maje en el pedal real y el paro
+a mano. Primero en el taller (Pasillo 0), después en RETHINK.
+
+Cada fase cierra con una **prueba de aceptación**, y no se pasa a la siguiente sin cerrarla. Lo que corre en superspeed
+está marcado **[SS]**, lo de maje en el equipo **[EQ]**, lo de maje en el banco o comprando **[BC]**. Se marca con ✔ y una
+línea de resultado, como en el `CLAUDE.md`.
+
+**Máquinas:** para las pruebas en el taller, **la i3** (sola, con el ESP y las dos cámaras). Para RETHINK, **maquinon y
+superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
+
+---
+
+## Fase 0 · Mañana, 08-dic (taller + superspeed en paralelo)
+
+- [ ] **[EQ]** El giro de 90° con odometría sola en el MT 122: G11 de `campo/giros_odometria/LEEME.md`, con tiza.
+  **Acepta:** el eje de carga termina en la cruz a ±4.5 cm de lado, con el rumbo a ±1°. Si no, anotar cuánto y seguir:
+  la línea y la marca lo corrigen.
+- [ ] **[EQ]** Distancia de frenado (`campo/frenado/LEEME.md`), al menos en tortuga.
+- [ ] **[EQ]** El control por dongle: `py mando.py --ver`, después el teleop con el control.
+- [ ] **[EQ]** Medir para la cámara de línea:
+  - foto del costado izquierdo (la columna fija);
+  - distancia del borde delantero de la ventana de la batería a la cara del mástil;
+  - altura de la columna al piso.
+- [ ] **[EQ]** El pedal doble: voltajes de los pines 1, 3, 5 y 7 del conector del 122 (`PEDAL_DOBLE.md`).
+- [ ] **[SS]** Encargo **H** (`sim-gazebo/ENCARGO_LINEA_EXISTENTE.md`) y, después, el **J**
+  (`ENCARGO_CAMPO_LINEA.md`). superspeed queda prendido.
+
+## Fase 1 · Banco, esta semana: ver la línea de verdad
+
+- [ ] **[BC]** **Comprar:**
+  - cinta amarilla de demarcación de piso, de vinil, 48–50 mm, 2 rollos de ~33 m;
+  - una caja de cartón o un cono naranja por poste (4);
+  - la capturadora USB de video compuesto (para la cámara de las uñas).
+- [ ] **[SS]** `camara_linea.py --vivo` listo para la i3 (J, paso 6).
+- [ ] **[BC]** La webcam en un soporte, a la altura que enfoca, mirando la cinta pegada en el piso del taller.
+  **Acepta:** desvío medido contra la regla a ±5 mm en 0, ±2, ±4 y ±6 cm; **cero líneas falsas** sobre una junta, una
+  mancha y la sombra del equipo sin cinta. Con la cinta negra **y** con la amarilla.
+- [ ] **[BC]** La i3 con las dos webcams a la vez, en MJPG, más el ESP. **Acepta:** 15 fps sostenidos por cámara y la
+  línea de mando al ESP cada 50 ms sin huecos, durante 10 min.
+- [ ] **[BC]** Dos soportes para las cámaras, en la columna fija, a la altura que dé el paso anterior. Atornillados o con
+  abrazadera, **sin perforar el equipo**.
+
+## Fase 2 · Equipo: recorrido y giro con la línea (Pasillo 0)
+
+- [ ] **[EQ]** El Pasillo 0 en el piso, con la geometría de RETHINK:
+  - cinta amarilla donde va la franja;
+  - las cajas naranja donde van los postes, cada 2.47 m;
+  - la bahía con su cruz de tiza;
+  - el plano lo da `campo/aula/aula.py` (J, paso 1).
+- [ ] **[EQ]** Cámaras montadas. Programa con el equipo **quieto**: ve la línea con las dos y la pose no se mueve.
+- [ ] **[EQ]** `calibrar_sitio.py`: escala, recta, `e` y los extrínsecos de las dos cámaras. Commit del
+  `sitios/taller.json`.
+- [ ] **[EQ]** Seguir 7–10 m de cinta en tortuga, maje en el pedal. **Acepta:** a ±3 cm de la línea todo el trayecto, en
+  los dos sentidos.
+- [ ] **[EQ]** **La prueba de aceptación del recorrido:** seguir la línea → contar las cajas → parar frente a la bahía →
+  girar 90° → el eje de carga en la cruz. **Acepta:** 10 de 10 a ±4.5 cm de lado y ±1° de rumbo, cada corrida grabada
+  (`--grabar`) y repetida en superspeed.
+
+## Fase 3 · Las uñas: ver y tomar
+
+- [ ] **[BC]** La cámara de las uñas (analógica) + la capturadora en la i3. Calibrarla
+  (`calibrar_camara.py --nombre unas`), con ojo de pez si hace falta.
+- [ ] **[BC]** **Conseguir un IBC vacío** (o dos). Sin eso no hay toma.
+- [ ] **[SS]** Encargo **I** (`ENCARGO_CAMARA_UNAS.md`): el detector de huecos y `camara_unas.py --vivo`.
+- [ ] **[BC]** El detector frente al IBC vacío, a 1.2 / 0.6 / 0.2 m, moviendo el IBC con regla. **Acepta:** lateral y
+  altura a ±1 cm; cero detecciones sin IBC.
+- [ ] **[EQ]** **Lo que falta saber del equipo:** ¿cuánto subió el carro y cuánto se extendió el pantógrafo? Buscarlo en
+  el bus (grabar con `grabar_can.py` subiendo, bajando, extendiendo y retrayendo). Si no está, la cámara de las uñas y
+  los tiempos lo suplen. **Es el hueco más grande que queda** y hay que cerrarlo antes de automatizar la toma.
+- [ ] **[EQ]** Montar la cámara en el carro y pasar el cable por el mástil.
+- [ ] **[EQ]** **Toma por teleop con la cámara de guía** (maje manejando, la pantalla diciendo cuánto corregir), con el
+  IBC al piso (N1-A). Después, la toma automática: `APROXIMA` → `TOMA` (extender, subir 6 cm, inclinar 4°) → `RETRAE`.
+  **Acepta:** 10 de 10 tomas y 10 de 10 dejadas sin tocar el IBC con la punta de las uñas.
+
+## Fase 4 · La meta en el taller: drag and drop
+
+- [ ] **[SS]** La FSM completa, con falla y reanudación (`percepcion/fsm_falla.py`), en el programa del J: seguir → girar
+  → tomar → salir → seguir → girar → dejar → volver. Probada en Gazebo con las dos bahías del Pasillo 0.
+- [ ] **[EQ]** **El ciclo completo en el Pasillo 0:** tomar el IBC de la bahía A y dejarlo en la B. **Acepta:** 5 ciclos
+  seguidos sin que maje tenga que intervenir. Cada corrida grabada.
+- [ ] Un video de eso. **Es lo que se le muestra a Omar.**
+
+## Fase 5 · RETHINK
+
+- [ ] La aprobación de Omar y el permiso del cliente.
+- [ ] **[EQ]** Medir la franja amarilla:
+  - distancia de la cara del poste a la franja y su ancho;
+  - si es continua en el pasillo B;
+  - dónde la tapan los IBC;
+  - foto de cada tramo raro.
+- [ ] **[SS]** `sitios/rethink.json` con lo medido, y el turno en Gazebo con la franja sucia.
+- [ ] **[EQ]** En RETHINK con maquinon/superspeed: `calibrar_sitio.py`, el programa quieto, seguir la franja en tortuga,
+  una bahía vacía, después una con IBC. Las mismas pruebas de aceptación que en el Pasillo 0.
+
+## Fuera de la meta, anotado para después
+
+- Emular el pedal (D/E) y el paro remoto con el control, para que nadie vaya en el equipo. **La meta es con maje en el
+  pedal.**
+- La cámara de las uñas a más altura (N2–N5); la meta es N1, al piso.
+- El L2 y el ArUco: quedan como respaldo si la franja o la cinta no alcanzan.

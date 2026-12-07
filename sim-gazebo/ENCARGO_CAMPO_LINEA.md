@@ -84,7 +84,10 @@ Escribí el procedimiento de campo, paso a paso como `campo/giros_odometria/LEEM
 Medir con tiza: lateral, a lo largo y rumbo. En Gazebo: 30 corridas con ruido, y las tolerancias que hay que pedirle al
 fierro. **La toma queda para la cámara de las uñas (encargo I).**
 
-## 5 · ¿Le alcanza a la i3?
+## 5 · ¿Le alcanza a la i3? (y maquinon/superspeed para RETHINK)
+
+maje (07-dic): las pruebas del taller se corren con **la i3**; a RETHINK van **maquinon y superspeed**. Medí las dos cosas.
+
 
 i3 de 13.ª generación (4 núcleos, 8 hilos), 16 GB. En superspeed, limitá el proceso a 4 núcleos (`taskset -c 0-3`) y medí
 con las dos cámaras a 640×480 en MJPG a 15 y a 30 fps:
