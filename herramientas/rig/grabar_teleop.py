@@ -33,6 +33,27 @@ GUIONES = {
         ("referencia final", "No toques nada: Enter, contá 5, Enter"),
     ],
 }
+# 09-dic: ¿el bus dice dónde están las uñas? Pasos con ACCIÓN: el script manda el mando (marcha siempre 0) durante
+# SEG segundos después de tu Enter, suelta, espera 2.5 s quieto y marca solo el FIN. Cada movimiento dos veces, ida y
+# vuelta, para que un sensor de posición se vea ir y volver. y: + = uñas ABAJO, − = ARRIBA · p: + = pantógrafo ADELANTE
+# · b: 8 N desplazador · 4 S desplazador (el otro lado) · 1 W puntas arriba · 2 E puntas abajo.
+SEG = 1.5
+_H = [("referencia", "No toques nada: Enter, contá 5, Enter", None)]
+for n in (1, 2):
+    _H += [
+        ("subir %d" % n, "Enter: SUBE las uñas %.1f s" % SEG, dict(y=-80)),
+        ("bajar %d" % n, "Enter: BAJA las uñas %.1f s (mirá que debajo no haya nada)" % SEG, dict(y=80)),
+        ("pantografo adelante %d" % n, "Enter: el PANTÓGRAFO ADELANTE %.1f s (mirá el lugar enfrente de las uñas)" % SEG,
+         dict(p=80)),
+        ("pantografo atras %d" % n, "Enter: el PANTÓGRAFO ATRÁS %.1f s" % SEG, dict(p=-80)),
+        ("desplazador N %d" % n, "Enter: el DESPLAZADOR para un lado (N) %.1f s. Anotá para qué lado fue" % SEG, dict(b=8)),
+        ("desplazador S %d" % n, "Enter: el DESPLAZADOR para el otro lado (S) %.1f s" % SEG, dict(b=4)),
+        ("puntas arriba %d" % n, "Enter: las PUNTAS ARRIBA (inclinación) %.1f s" % SEG, dict(b=1)),
+        ("puntas abajo %d" % n, "Enter: las PUNTAS ABAJO %.1f s" % SEG, dict(b=2)),
+    ]
+_H += [("referencia final", "No toques nada: Enter, contá 5, Enter", None)]
+GUIONES["hidraulica"] = _H
+
 # los botones que se buscan: (nombre, paso de referencia, los 4 pasos que alternan)
 BUSCAR = {"pantalla": [("TORTUGA", "referencia", ["tortuga 1", "tortuga 2", "tortuga 3", "tortuga 4"]),
                        ("PARKING", "quieto medio", ["parking 1", "parking 2", "parking 3", "parking 4"])]}
@@ -164,12 +185,26 @@ latir(0.5)
 pasos = GUIONES[nombre]
 ventanas = {}
 print("\n  ==== guion %s: %d pasos (Enter = empiezo, acción, Enter = terminé) ====" % (nombre, len(pasos)))
-for k, (clave, txt) in enumerate(pasos, 1):
+for k, paso in enumerate(pasos, 1):
+    clave, txt = paso[0], paso[1]
+    accion = paso[2] if len(paso) > 2 else None
     print("\n  [%d/%d] %s" % (k, len(pasos), txt))
     esperar_enter()
     ti = time.time(); log.write(">>> %s INICIO %d %s\n" % (hora(), k, clave))
-    print("      ... (Enter al terminar)")
-    esperar_enter()
+    if accion:
+        if T.get("pie") != "PISADO":
+            print("      el pedal no está PISADO (%s): lo rearmo" % T.get("pie"))
+            rearmar_y_pisar()
+        lin = "L m=0 y=%d p=%d b=%d h=0 r=- e=%%d" % (accion.get("y", 0), accion.get("p", 0), accion.get("b", 0))
+        t0 = time.time()
+        while time.time() - t0 < SEG:
+            ser.write((lin % PIE[0] + "\n").encode())
+            time.sleep(0.05)
+        log.write(">>> %s SUELTA %d %s\n" % (hora(), k, clave))
+        latir(2.5)
+    else:
+        print("      ... (Enter al terminar)")
+        esperar_enter()
     tf = time.time(); log.write(">>> %s FIN %d %s\n" % (hora(), k, clave))
     ventanas[clave] = (ti, tf)
     latir(1.0)
@@ -197,6 +232,29 @@ def byte(st, i, b):
     d = st.get(i, "")
     return d[2 * b:2 * b + 2] if len(d) >= 2 * b + 2 else None
 
+
+if nombre == "hidraulica":
+    # por cada movimiento: los bytes que quedan DISTINTOS después (posición) y que repiten el cambio las dos veces.
+    # Lo que solo cambia mientras se manda (eco del mando) no queda: se compara antes de empezar con 2.5 s después.
+    def cambio(clave):
+        ti, tf = ventanas[clave]
+        a, b = estado_en(ti - 0.2), estado_en(tf)
+        r = {}
+        for i in set(a) | set(b):
+            for k in range(8):
+                x, y = byte(a, i, k), byte(b, i, k)
+                if x is not None and y is not None and x != y:
+                    r[(i, k)] = (x, y)
+        return r
+    ruido = cambio("referencia") if "referencia" in ventanas else {}
+    for mov in ("subir", "bajar", "pantografo adelante", "pantografo atras", "desplazador N", "desplazador S",
+                "puntas arriba", "puntas abajo"):
+        c1, c2 = cambio(mov + " 1"), cambio(mov + " 2")
+        comunes = [(k, c1[k], c2[k]) for k in c1 if k in c2 and k not in ruido]
+        print("\n  %s: %s" % (mov.upper(), "%d bytes cambian las dos veces" % len(comunes) if comunes else "NADA queda cambiado en el bus"))
+        for (i, k), v1, v2 in sorted(comunes)[:10]:
+            print("     id %s byte %d:  1ª %s→%s   2ª %s→%s" % (i, k, v1[0], v1[1], v2[0], v2[1]))
+    print("\n  Lo que haya, lo reviso a mano en el log (los ids que mandan varios mensajes por turno engañan a este resumen).")
 
 for boton, ref, alt in BUSCAR.get(nombre, []):
     if ref not in ventanas or any(a not in ventanas for a in alt):

@@ -299,9 +299,10 @@ class Ventana:
         self.lPie.pack(side="left", padx=12)
         fg = tk.Frame(r, bg="#1e2228"); fg.pack(fill="x", padx=10, pady=(4, 0))
         tk.Label(fg, text="prueba:", fg="#9aa4b1", bg="#1e2228").pack(side="left")
-        self.opciones = ["%s · rueda %s · %s · gira %s · %s" % (
-            g[0], ("δ%+d" % g[1]) if isinstance(g[1], int) else g[1], ("%d s" % g[2]) if g[2] else "S 7 cm + 90°",
-            g[3], g[4]) for g in GIROS]
+        # 09-dic: el giro previsto se calcula con el modelo y los datos del 122 (recta, topes); la tabla de la guía era del 118
+        self.opciones = ["%s · rueda %s · %s · gira %+.1f° · %s" % (
+            g[0], ("δ%+d" % g[1]) if isinstance(g[1], int) else g[1], ("%.2f m" % (0.12 * g[2])) if g[2] else "S 7 cm + 90°",
+            math.degrees((lambda pz: pz[0][pz[1]][2])(trayectoria_giro(g))), g[4]) for g in GIROS]
         self.vPrueba = tk.StringVar(value=self.opciones[0])
         self.vGiro = None
         self.vPrueba.trace_add("write", lambda *a: self.mostrar_giro())
