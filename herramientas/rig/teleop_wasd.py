@@ -54,6 +54,23 @@ GIROS = [
     ("G9", "largo", 10, "+41.0°", "e: tope largo"), ("G10", "corto", 20, "−81.6°", "casi 90°"),
     ("G11", "receta", None, "−90.0°", "la vuelta del pasillo"),
 ]
+# 09-dic: la grabación de la hidráulica, guiada en la ventana. maje mueve con el CONTROL (mando ACTIVO con X, LB
+# sostenido, equipo quieto); la ventana dice qué hacer y con qué; A = empiezo / terminé (como el Enter de grabar_can).
+# El ESP vuelca las tramas que cambian ('D1') y todo queda en el log; después: analizar_hidraulica.py <log>.
+HIDR_PASOS = [("referencia", "NO TOQUES NADA", "—")]
+for _n in (1, 2):
+    HIDR_PASOS += [
+        ("subir %d" % _n, "SUBÍ las uñas un poco (~20 cm) y soltá", "stick DERECHO hacia ARRIBA"),
+        ("bajar %d" % _n, "BAJÁ las uñas lo mismo y soltá", "stick DERECHO hacia ABAJO"),
+        ("pantografo adelante %d" % _n, "PANTÓGRAFO ADELANTE un tramo y soltá (tiene retraso: esperá que pare)",
+         "CRUCETA ↑"),
+        ("pantografo atras %d" % _n, "PANTÓGRAFO ATRÁS hasta donde estaba y soltá (esperá que pare)", "CRUCETA ↓"),
+        ("desplazador a %d" % _n, "DESPLAZADOR para un lado y soltá (anotá para qué lado fue)", "stick DERECHO a un LADO"),
+        ("desplazador b %d" % _n, "DESPLAZADOR de vuelta al centro y soltá", "stick DERECHO al OTRO lado"),
+        ("puntas arriba %d" % _n, "PUNTAS ARRIBA (inclinación) un poco y soltá", "CRUCETA ←"),
+        ("puntas abajo %d" % _n, "PUNTAS ABAJO hasta donde estaban y soltá", "CRUCETA →"),
+    ]
+HIDR_PASOS += [("referencia final", "NO TOQUES NADA", "—")]
 TOPE_CORTO_ANG, TOPE_LARGO_ANG = 79.5, -101.0   # 07-dic, MT 122: topes +80.0 / −101.5 (un poco adentro para que llegue)
 V_PRUEBA = 0.12                                  # m/s supuestos por la tabla: los segundos se pasan a metros de rueda
 FRENO_M = 0.046                                  # 01-dic: a 0.12 m/s sigue ~4.6 cm de rueda al soltar: se suelta antes        # 07-dic: «buscar tope» (C3): pasa del recorte, el equipo traba y el ESP da SIN_RESP
@@ -303,6 +320,7 @@ class Ventana:
         self.opciones = ["%s · rueda %s · %s · gira %+.1f° · %s" % (
             g[0], ("δ%+d" % g[1]) if isinstance(g[1], int) else g[1], ("%.2f m" % (0.12 * g[2])) if g[2] else "S 7 cm + 90°",
             math.degrees((lambda pz: pz[0][pz[1]][2])(trayectoria_giro(g))), g[4]) for g in GIROS]
+        self.opciones.append("HIDRÁULICA · grabar si el bus dice dónde están las uñas (vos movés con el control)")
         self.vPrueba = tk.StringVar(value=self.opciones[0])
         self.vGiro = None
         self.vPrueba.trace_add("write", lambda *a: self.mostrar_giro())
@@ -392,13 +410,25 @@ class Ventana:
 
     # ---- las pruebas (09-dic): G1–G11 con A = RUN / siguiente paso ----
     def mostrar_giro(self):
-        g = GIROS[self.opciones.index(self.vPrueba.get())]
+        i = self.opciones.index(self.vPrueba.get())
+        if i >= len(GIROS):
+            return
+        g = GIROS[i]
         if self.vGiro is None or not self.vGiro.viva:
             self.vGiro = VentanaGiro(self.r)
         self.vGiro.poner(g)
         self.r.focus_force()
 
     def run_a(self):
+        if self.pr is not None and self.pr.get("tipo") == "hidr":
+            self.a_hidr()
+            return
+        if self.pr is None and self.opciones.index(self.vPrueba.get()) >= len(GIROS):
+            self.pr = dict(tipo="hidr", k=0, fase="ESPERA_INI")
+            mandar("D1")
+            log.write(">>> %s HIDRAULICA EMPIEZA\n" % dt.datetime.now().strftime("%H:%M:%S.%f")[:-3])
+            self.escribir("HIDRÁULICA: el ESP vuelca las tramas que cambian; A = empiezo / terminé en cada paso")
+            return
         if self.pr is None:
             self.mostrar_giro()
             i = self.opciones.index(self.vPrueba.get())
@@ -428,7 +458,52 @@ class Ventana:
         0.38; 09-dic: G1 a 0.34 m/s se pasó 25 cm con el 4.6 fijo. ~2·v², nunca menos de 4.6 cm."""
         return max(FRENO_M, 2.0 * self.vel_T * self.vel_T)
 
+    def a_hidr(self):
+        pr = self.pr
+        h = dt.datetime.now().strftime("%H:%M:%S.%f")[:-3]
+        if pr["fase"] == "ESPERA_INI":
+            clave = HIDR_PASOS[pr["k"]][0]
+            log.write(">>> %s INICIO %d %s\n" % (h, pr["k"] + 1, clave))
+            pr["fase"] = "EN_CURSO"
+        elif pr["fase"] == "EN_CURSO":
+            clave = HIDR_PASOS[pr["k"]][0]
+            log.write(">>> %s FIN %d %s\n" % (h, pr["k"] + 1, clave))
+            pr["k"] += 1
+            if pr["k"] >= len(HIDR_PASOS):
+                pr["fase"] = "FIN"
+                mandar("D0")
+                self.escribir("HIDRÁULICA terminada. Log: %s" % log.name)
+            else:
+                pr["fase"] = "ESPERA_INI"
+        elif pr["fase"] in ("FIN", "ABORTADA"):
+            self.pr = None
+            self.lPrueba.configure(text="prueba: elegí una y A (o RUN)", fg="#80deea")
+
+    def paso_hidr(self):
+        pr = self.pr
+        n = len(HIDR_PASOS)
+        if pr["fase"] in ("FIN", "ABORTADA"):
+            txt = ("HIDRÁULICA %s. Pasame el log: %s · A = salir" % (
+                "TERMINADA" if pr["fase"] == "FIN" else "ABORTADA (%s)" % pr.get("msg", ""), os.path.basename(log.name)))
+            self.lPrueba.configure(text=txt, fg="#4caf50" if pr["fase"] == "FIN" else "#ef5350")
+            return
+        clave, que, con = HIDR_PASOS[pr["k"]]
+        activo = self.reglas.activo if (self.ctl and self.reglas) else False
+        aviso = "" if (self.ctl and activo) else "   (conectá el control y activá el mando con X; LB sostenido)"
+        if pr["fase"] == "ESPERA_INI":
+            txt = "HIDRÁULICA %d/%d · %s · con: %s · equipo quieto.   A = EMPIEZO%s" % (pr["k"] + 1, n, que, con, aviso)
+        else:
+            txt = "HIDRÁULICA %d/%d · GRABANDO: %s · con: %s.   Cuando haya PARADO del todo: A = TERMINÉ" % (
+                pr["k"] + 1, n, que, con)
+        self.lPrueba.configure(text=txt, fg="#ffd54f" if pr["fase"] == "EN_CURSO" else "#80deea")
+
     def abortar(self, porque):
+        if self.pr is not None and self.pr.get("tipo") == "hidr" and self.pr["fase"] not in ("FIN", "ABORTADA"):
+            self.pr["fase"] = "ABORTADA"
+            self.pr["msg"] = porque
+            mandar("D0")
+            self.escribir("HIDRÁULICA ABORTADA: %s" % porque)
+            return
         if self.pr is not None and self.pr["fase"] not in ("FIN", "ABORTADA"):
             self.pr["fase"] = "ABORTADA"
             self.pr["msg"] = porque
@@ -782,7 +857,9 @@ class Ventana:
             self.obj = max(ANG_MIN, min(ANG_MAX, self.obj + GIRO_GPS * 0.05 * (-1 if "a" in t else 1)))
         if self.ctl and self.reglas and self.reglas.a_flanco:
             self.run_a()
-        if self.pr is not None:                        # 09-dic: la prueba manda la marcha y la rueda; nada más se mueve
+        if self.pr is not None and self.pr.get("tipo") == "hidr":
+            self.paso_hidr()                           # maje maneja la hidráulica con el control; la ventana solo guía
+        elif self.pr is not None:                      # 09-dic: la prueba manda la marcha y la rueda; nada más se mueve
             m, y, p, b, h = self.paso_prueba(sm), 0, 0, 0, 0
         if self.ctl:                                   # con el control: LB sostenido y sin bloqueo
             e_pie = 1 if (self.e_ctl and self.e_ctl.get("lb") and self.reglas and not self.reglas.bloqueado) else 0
@@ -809,6 +886,8 @@ class Ventana:
 
         while not entrada.empty():
             l = entrada.get()
+            if l.startswith("C "):                     # volcado de tramas: solo al log
+                continue
             if not l.startswith("T "):
                 self.escribir(l)
                 continue
