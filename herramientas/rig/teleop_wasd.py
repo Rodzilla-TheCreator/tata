@@ -107,9 +107,9 @@ def mandar(t):
 
 
 # 09-dic: la silueta del equipo en su marco (x hacia las uñas, y a la izquierda), APROXIMADA: culo a 1.93 del eje de carga
-# (medido 07-dic), capó 1.065, patas 1.315 en sus últimos 0.48 m; la punta de las patas a +0.25 (sin medir).
-SILUETA = [(-1.93, -0.5325), (-0.23, -0.5325), (-0.23, -0.6575), (0.25, -0.6575), (0.25, 0.6575), (-0.23, 0.6575),
-           (-0.23, 0.5325), (-1.93, 0.5325)]
+# (medido 07-dic), capó 1.065, patas 1.315 en sus últimos 0.48 m; la punta de las patas a +0.18 (medido 09-dic).
+SILUETA = [(-1.93, -0.5325), (-0.30, -0.5325), (-0.30, -0.6575), (0.18, -0.6575), (0.18, 0.6575), (-0.30, 0.6575),
+           (-0.30, 0.5325), (-1.93, 0.5325)]
 
 
 def trayectoria_giro(g):

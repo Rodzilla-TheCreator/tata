@@ -199,3 +199,6 @@ supuestos 120): I1-I2 108.6 · D1-D2 69.1 · I1-D2 151 · D1-I2 142, cierre 0.7 
 Con el doble de recorrido que G1/G2, la diferencia de giro **bajó** a 0.4° (era ~1.5°): no crece con los metros, así que
 lo de G1/G2 apunta a la marca, no al modelo. El eje: 5.6 cm de diferencia si las marcas están en el eje, 1.9 cm si
 están 15 cm adelante. Falta saber dónde se marcó y el ancho real I1-D1.
+- **Las marcas del G3 eran la punta de las patas: 120 de ancho, 18 cm por delante del centro de las ruedas de carga**
+  (maje). Con `--adelante 18`: eje tiza (+87.1, −14.4) contra log (+88.8, −15.4) → **2.0 cm**. G3 queda: giro a 0.44°,
+  eje a 2.0 cm. La silueta de la ventana usa ahora la punta a +0.18 (era +0.25 sin medir).

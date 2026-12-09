@@ -42,3 +42,5 @@ al **nodo 3 (tracción)** por SDO (`0x603`, objeto **`0x5651.01`**, 4 bytes), re
 candidatos falsos (el `0x303` multiplexa y el `0x604/0x584` es la pantalla leyendo valores del nodo 4).
 `teleop_wasd` ya lo lee (`tortuga=` y `parking=` en la línea T, y en la ventana). **Solo se lee**: cambiarlo sería
 escribir ese SDO haciéndonos pasar por la pantalla, que lo vuelve a escribir sola.
+
+| punta de las patas → centro de las ruedas de carga (hacia las uñas) | **18 cm** (09-dic) | +25 supuesto en la silueta de la ventana |
