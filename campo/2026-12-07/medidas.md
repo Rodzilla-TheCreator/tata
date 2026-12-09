@@ -25,3 +25,20 @@ por pocos segundos pero se regresa»). Sin explicar: ¿node 4 la devuelve a su l
 dirección? Antes de este cambio el software recortaba a −100 / +78 (C3 daba −99.6 / 77.7, era el recorte).
 Lo que usa el resto: la receta del pasillo pide δ −96.6 (`ang` −97.9) → 3.6° antes del tope largo; los botones y A/D
 no pasan de −100 / +78. `percepcion/odometria.py` (`TOPES_184`) y la sim siguen con los del 118.
+
+## 09-dic · tortuga y parking de la pantalla, en el bus (`herramientas/rig/logs/grabar_pantalla_20261209-121957.log`)
+
+Con el pedal emulado pisado y el equipo quieto (`grabar_teleop.py pantalla`), 4 veces cada botón. La pantalla le escribe
+al **nodo 3 (tracción)** por SDO (`0x603`, objeto **`0x5651.01`**, 4 bytes), repetido cada tanto:
+
+| Estado (maje) | bytes 4–5 |
+|---|---|
+| parking, sin tortuga | `82 03` |
+| parking, con tortuga | `82 83` |
+| sin parking, sin tortuga | `02 03` |
+
+**Byte 4 bit 7 = PARKING, byte 5 bit 7 = TORTUGA**, 10 de 10 pasos. Lo confirma el `0x303`: byte 4 `43` con tortuga
+(`00` sin), y su trama `D0…` lleva `C1` en el byte 2 con parking (`00` sin). El análisis automático del script dio 5
+candidatos falsos (el `0x303` multiplexa y el `0x604/0x584` es la pantalla leyendo valores del nodo 4).
+`teleop_wasd` ya lo lee (`tortuga=` y `parking=` en la línea T, y en la ventana). **Solo se lee**: cambiarlo sería
+escribir ese SDO haciéndonos pasar por la pantalla, que lo vuelve a escribir sola.

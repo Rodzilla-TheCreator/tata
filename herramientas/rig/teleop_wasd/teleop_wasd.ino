@@ -88,6 +88,7 @@ void volcarTrama(const twai_message_t& m) {
   }
 }
 
+int parking = -1, tortuga = -1;   // 09-dic: -1 = todavía no se vio el SDO de la pantalla
 // ================= timón (timon_lazo) =================
 const float Vo = 2.47, Va = 1.98;
 const float kV = 1.380, oV = 0.093, kC = 1.374, oC = 0.123;  // placa soldada, banco 27-nov (protoboard: 1.381/0.131, 1.386/0.115)
@@ -243,6 +244,14 @@ void loop() {
 
   twai_message_t m;
   while (twai_receive(&m, 0) == ESP_OK) {
+    // 09-dic: la pantalla le escribe al nodo 3 (SDO 0x603, objeto 0x5651.01, 4 bytes) el estado de sus botones:
+    // byte 4 bit 7 = PARKING, byte 5 bit 7 = TORTUGA (grabar_pantalla_20261209-121957, 10 de 10 pasos). Solo se lee.
+    if (m.identifier == 0x603 && m.data_length_code >= 6 && m.data[0] == 0x23 && m.data[1] == 0x51 &&
+        m.data[2] == 0x56 && m.data[3] == 0x01) {
+      int p = (m.data[4] & 0x80) ? 1 : 0, t = (m.data[5] & 0x80) ? 1 : 0;
+      if (p != parking || t != tortuga) Serial.printf("EV PANTALLA: parking %s, tortuga %s\n", p ? "SI" : "NO", t ? "SI" : "NO");
+      parking = p; tortuga = t;
+    }
     if (m.identifier == ID_ANG && m.data_length_code >= 4) {
       ang = (int16_t)(m.data[2] | (m.data[3] << 8)) / 100.0f; tAng = millis(); n184++;
     }
@@ -346,12 +355,12 @@ void loop() {
     char o[12]; if (hayObj) snprintf(o, sizeof o, "%.1f", obj); else strcpy(o, "-");
     const char* ne[] = {"SIN_BOOT", "PREOP", "OPERACIONAL", "PARADO"};
     uint8_t d[8]; armar182(d);
-    Serial.printf("T can=%s arm=%d m=%d x182=%02X%02X%02X%02X%02X%02X%02X%02X ang=%.2f obj=%s gps=%.0f tim=%s vel=%.3f dist=%.3f camino=%.3f hz184=%lu tec=%lu rec=%lu bus=%s pie=%s paro=%d\n",
+    Serial.printf("T can=%s arm=%d m=%d x182=%02X%02X%02X%02X%02X%02X%02X%02X ang=%.2f obj=%s gps=%.0f tim=%s vel=%.3f dist=%.3f camino=%.3f hz184=%lu tec=%lu rec=%lu bus=%s pie=%s paro=%d tortuga=%s parking=%s\n",
                   ne[estado], armado ? 1 : 0, mando, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7],
                   isnan(ang) ? 0.0f : ang, o, gps, estTim, vel, dist, recorrido, (unsigned long)hz184,
                   (unsigned long)st.tx_error_counter, (unsigned long)st.rx_error_counter,
                   st.state == TWAI_STATE_RUNNING ? "ok" : (st.state == TWAI_STATE_BUS_OFF ? "OFF" : "?"),
-                  nombrePie(pie), mvParo);
+                  nombrePie(pie), mvParo, tortuga < 0 ? "?" : (tortuga ? "SI" : "NO"), parking < 0 ? "?" : (parking ? "SI" : "NO"));
   }
   delayMicroseconds(500);
 }

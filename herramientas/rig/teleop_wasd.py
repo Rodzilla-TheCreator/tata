@@ -821,8 +821,9 @@ class Ventana:
             pie = kv.get("pie")
             if pie:
                 col = {"PISADO": "#4caf50", "SUELTO": "#f0b429", "DISPARADO": "#e53935"}.get(pie, "white")
-                self.lPie.configure(text="PEDAL: %s%s   paro %s mV" % (
-                    pie, "  (R para rearmar)" if pie == "DISPARADO" else "", kv.get("paro", "?")), fg=col)
+                self.lPie.configure(text="PEDAL: %s%s   paro %s mV     TORTUGA: %s   PARKING: %s" % (
+                    pie, "  (R para rearmar)" if pie == "DISPARADO" else "", kv.get("paro", "?"),
+                    kv.get("tortuga", "?"), kv.get("parking", "?")), fg=col)
                 if pie == "DISPARADO":
                     self.pie_pedido = False
             if tim in ("SIGNO_MAL", "SIN_RESP", "SIN_184"):
