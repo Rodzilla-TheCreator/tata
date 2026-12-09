@@ -126,3 +126,23 @@ hay, lo dice; si hay, cambia el teclado por el panel del control. **VOLVER AL TE
   y al desconectar queda bloqueado aunque vuelva con RT apretado. **Falta el control real en la mano.**
 - Las reglas corren solo en la compu. En el ESP sigue el watchdog de 200 ms (si la ventana se cae, todo a 0). Que el
   ESP repita las reglas (como pide `docs/19`) queda pendiente.
+
+## 09-dic · Alimentar el ESP desde el DB9 (propuesta, sin armar)
+
+**maje midió el pin 6 del DB9 contra el pin 2: 37.5 V** (MT 122, llave ON). El pin 6 es el positivo de batería que pasa
+por el fusible `4F15` (2 A, «autorización de acceso»; `herramientas/serie/tabla_fusibles_de9.md`). **El pin 2 es la
+tierra del CAN, aislada del negativo de batería.** El retorno de una fuente no va al pin 2: va al **negativo de batería**
+(la ficha del multipiloto, pin 7).
+
+**El armado recomendado:**
+- **Convertidor DC-DC aislado** de 36–72 V a 5 V, 1–2 W (tipo módulo de 48 V a 5 V). La entrada va al pin 6 y al negativo
+  de batería; la salida queda flotando y se une a la tierra del rig (el amarillo). Así no se mezclan las tierras del
+  timón, del CAN aislado y de la batería.
+- **Un fusible propio de 0.5 A** en serie con el pin 6, y un **TVS de ~48 V** (tipo SMBJ48A) en la entrada: la tensión de
+  batería sube cargando y al frenar.
+- Que el convertidor aguante **≥ 60 V** de entrada. Uno de 40 V de máximo (el LM2596 común) no sirve.
+- Antes de usarlo, confirmar en el portafusibles que el `4F15` es de **2 A**: la tabla del 30-sep encontró tres
+  posiciones de 2 A con fusibles de 10 A.
+
+**Antes de armarlo, medir:** pin 6 contra negativo de batería, y pin 2 contra negativo de batería. Si el pin 2 da ~0 V
+contra el negativo, la «aislación» es alta impedancia y el 37.5 V de hoy salió de ahí. No cambia el armado.
