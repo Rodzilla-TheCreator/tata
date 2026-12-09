@@ -74,6 +74,9 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
 - [ ] **[SS]** Encargo **I** (`ENCARGO_CAMARA_UNAS.md`): el detector de huecos y `camara_unas.py --vivo`.
 - [ ] **[BC]** El detector frente al IBC vacío, a 1.2 / 0.6 / 0.2 m, moviendo el IBC con regla. **Acepta:** lateral y
   altura a ±1 cm; cero detecciones sin IBC.
+- [x] **[EQ]** ✔ 09-dic: **el bus no lo tiene** (grabación guiada, 8 movimientos × 2: ningún byte queda cambiado; solo
+  válvulas `0x30A` y bomba `0x187`/`0x387` mientras se mueve). Queda la cámara de las uñas y los tiempos.
+  `campo/2026-12-09/resultados.md`. Lo que se pidió:
 - [ ] **[EQ]** **Lo que falta saber del equipo:** ¿cuánto subió el carro y cuánto se extendió el pantógrafo? Buscarlo en
   el bus (grabar con `grabar_can.py` subiendo, bajando, extendiendo y retrayendo). Si no está, la cámara de las uñas y
   los tiempos lo suplen. **Es el hueco más grande que queda** y hay que cerrarlo antes de automatizar la toma.

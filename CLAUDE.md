@@ -70,6 +70,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   eso 3 m terminan con < 1° de giro. Faltan T2–T6 (los giros). Detalle en `campo/giros_odometria/resultados.md`.
   **02-dic, mismo MT 122: T2 primero** (tope corto +78, W hasta −90° en la ventana del teleop, M antes y después,
   tiza I/D y seis distancias), después T3. Resumen del 01-dic: `campo/2026-12-01/resultados.md`.
+  **◐ 07/09-dic, MT 122:** C3 (topes +80.0 / −101.5). Giros desde la ventana del teleop (`teleop_wasd.py`, selector
+  G1–G11 con gráfica, A = RUN): G1 0.8 cm, G2 1.7 cm, G3 2.0 cm de eje contra la tiza; G3 repetible, giro a 0.4°.
+  Marcas en la punta de las patas (`--adelante 18`). **Faltan G8, G9 y G11.** `campo/2026-12-09/resultados.md`.
 
 - **D · El pedal doble (02-dic, en el equipo funcional, sin tocar nada).** El 122 no se mueve sin **los dos** pedales
   pisados; el emulador solo hace el cilindro (`XS160` 1–4). Seguí **`herramientas/emulador_pedal/PEDAL_DOBLE.md`**:
@@ -253,6 +256,12 @@ de la ficha; vacío gira sin retranqueo, cargado con ≥ 1 cm, margen 7 / 5 cm.
 > Placa del timón soldada en el equipo (signo +1); el equipo centra la rueda solo 5 s después de arrancar; escala del
 > `0x188` **6.61e-4** y recta del `0x184` **−1.3°** en el 122 (tiza); `herramientas/rig/recta_auto.py` hace 3 m con
 > < 1° de giro. **02-dic: giros (T2–T6) en el mismo 122.** `campo/2026-12-01/resultados.md`.
+
+> **09-dic-2026 · MT 122: GIROS CON LA VENTANA Y LO QUE EL BUS NO TIENE.** Los 11 giros se corren desde el teleop
+> con el control (A = RUN, X = mando activo/inactivo); G1–G3 con tiza: **el eje a 1–2 cm**, G3 repetible y a 0.4°.
+> **Tortuga y parking** se leen del SDO `0x5651.01` que la pantalla le escribe al nodo 3 (no se pueden poner: la
+> pantalla lo reescribe). **No hay sensor de posición de las uñas en el bus** (solo válvulas y bomba mientras se
+> mueve). Faltan G8, G9, G11. `campo/2026-12-09/resultados.md`.
 
 > **Aviso a quien lea `docs/01` a `docs/07`:** se escribieron antes de la medición de campo
 > del 24-ago-2026 y varios números quedaron desmentidos. La sección «Corregido en campo» de
