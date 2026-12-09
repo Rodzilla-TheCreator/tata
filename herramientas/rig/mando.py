@@ -10,7 +10,7 @@ Lo usa teleop_wasd.py con el botón «CONECTAR CONTROL». Las reglas son las de 
   stick izq. ←→  rueda: la MUEVE (no la pone), y se queda donde se deja, como A/D (zona muerta 12 %)
   Y              pito
   START          arrastre (marcha a la mitad del deslizador; arranca siempre acá) ↔ trabajo. Solo detenido
-  stick der. ↑↓  uñas · stick der. ←→ desplazador · cruceta ↑↓ pantógrafo · cruceta ←→ puntas ↑/↓
+  stick der. ↑↓  uñas · stick der. ←→ desplazador · cruceta ↑↓ pantógrafo · cruceta ← puntas ↓ / → puntas ↑ (09-dic: el bit 2 las sube)
                  (la hidráulica solo con el equipo detenido y sin marcha)
   A, X, RB, BACK libres a propósito
   (07-dic) el stick derecho cuenta solo por su eje DOMINANTE (de lado con algo de diagonal no mueve las uñas) y la
@@ -149,8 +149,8 @@ class Reglas:
                 # 07-dic: invertido a pedido de maje (stick → movía el desplazador a la izquierda en el 122)
                 if rx < 0: b |= 4                            # stick ← = bit 4 (L del teclado)
                 if rx > 0: b |= 8                            # stick → = bit 8 (J del teclado)
-                if cdx < 0: b |= 1                           # puntas ↑ (I)
-                if cdx > 0: b |= 2                           # puntas ↓ (K)
+                if cdx < 0: b |= 1                           # bit 1 (W): puntas ABAJO (09-dic, en el 122)
+                if cdx > 0: b |= 2                           # bit 2 (E): puntas ARRIBA
             else:
                 self.aviso = "HIDRÁULICA: solo con el equipo detenido y sin marcha"
         return dict(m=m, y=y, p=p, b=b, h=h, giro=giro, estado="LISTO · %s · %s" % (sent, modo))
@@ -309,7 +309,7 @@ def _prueba():
     s = r.paso(e(lb=True, dy=1, rx=1.0), True, V, EL, PA)
     chk("cruceta ↑ = pantógrafo +, stick → = bit 8 (invertido 07-dic)", s["p"] == PA and s["b"] == 8)
     s = r.paso(e(lb=True, dx=-1), True, V, EL, PA)
-    chk("cruceta ← = puntas ↑ (b1)", s["b"] == 1 and s["p"] == 0)
+    chk("cruceta ← = bit 1 (puntas abajo)", s["b"] == 1 and s["p"] == 0)
     # 07-dic: el stick derecho de lado con algo de diagonal movía las uñas
     s = r.paso(e(lb=True, rx=1.0, ry=-0.35), True, V, EL, PA)
     chk("stick der. de lado con 35 % de diagonal: desplazador, las uñas NO (y = 0)", s["y"] == 0 and s["b"] == 8)

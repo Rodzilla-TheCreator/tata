@@ -67,8 +67,8 @@ for _n in (1, 2):
         ("pantografo atras %d" % _n, "PANTÓGRAFO ATRÁS hasta donde estaba y soltá (esperá que pare)", "CRUCETA ↓"),
         ("desplazador a %d" % _n, "DESPLAZADOR para un lado y soltá (anotá para qué lado fue)", "stick DERECHO a un LADO"),
         ("desplazador b %d" % _n, "DESPLAZADOR de vuelta al centro y soltá", "stick DERECHO al OTRO lado"),
-        ("puntas arriba %d" % _n, "PUNTAS ARRIBA (inclinación) un poco y soltá", "CRUCETA ←"),
-        ("puntas abajo %d" % _n, "PUNTAS ABAJO hasta donde estaban y soltá", "CRUCETA →"),
+        ("puntas arriba %d" % _n, "PUNTAS ARRIBA (inclinación) un poco y soltá", "CRUCETA →"),
+        ("puntas abajo %d" % _n, "PUNTAS ABAJO hasta donde estaban y soltá", "CRUCETA ←"),
     ]
 HIDR_PASOS += [("referencia final", "NO TOQUES NADA", "—")]
 TOPE_CORTO_ANG, TOPE_LARGO_ANG = 79.5, -101.0   # 07-dic, MT 122: topes +80.0 / −101.5 (un poco adentro para que llegue)
@@ -84,7 +84,7 @@ TECLAS = {
     "j": ("J\ndesplaz. ←", 1, 4), "k": ("K\npuntas ↓", 1, 5), "l": ("L\ndesplaz. →", 1, 6),
     "h": ("H\npito", 1, 3),
 }
-BOTON_B5 = {"j": 8, "l": 4, "k": 2, "i": 1}   # N, S, E, W (herramientas/can/multipiloto.md)
+BOTON_B5 = {"j": 8, "l": 4, "k": 1, "i": 2}   # N, S, y las puntas: 09-dic, el bit 2 (E) las sube y el 1 (W) las baja
 
 aqui = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(os.path.join(aqui, "logs"), exist_ok=True)
@@ -787,8 +787,8 @@ class Ventana:
         cx, cy, k = 228, 150, 30
         boton(cx - 26, cy - k - 22, 52, 30, "↑\npantóg. adel.", e["dy"] > 0, pp > 0)
         boton(cx - 26, cy + k - 8, 52, 30, "↓\npantóg. atrás", e["dy"] < 0, pp < 0)
-        boton(cx - 26 - 56, cy - 15, 52, 30, "←\npuntas ↑", e["dx"] < 0, bool(b & 1))
-        boton(cx + 30, cy - 15, 52, 30, "→\npuntas ↓", e["dx"] > 0, bool(b & 2))
+        boton(cx - 26 - 56, cy - 15, 52, 30, "←\npuntas ↓", e["dx"] < 0, bool(b & 1))
+        boton(cx + 30, cy - 15, 52, 30, "→\npuntas ↑", e["dx"] > 0, bool(b & 2))
         c.create_text(cx, cy, text="cruceta", fill=TXT, font=("Segoe UI", 7))
         # botones de la derecha
         bx, by = 322, 112
@@ -879,7 +879,7 @@ class Ventana:
         if m: partes.append("MARCHA %s %d" % ("hacia las uñas" if m > 0 else "opuesto a las uñas", abs(m)))
         if y: partes.append("UÑAS %s %d" % ("ABAJO" if y > 0 else "ARRIBA", abs(y)))
         if p: partes.append("PANTÓGRAFO %s %d" % ("ADELANTE" if p > 0 else "ATRÁS", abs(p)))
-        for bit, nom in ((8, "DESPLAZ ←"), (4, "DESPLAZ →"), (1, "PUNTAS ↑"), (2, "PUNTAS ↓")):
+        for bit, nom in ((8, "DESPLAZ ←"), (4, "DESPLAZ →"), (1, "PUNTAS ↓"), (2, "PUNTAS ↑")):
             if b & bit: partes.append(nom)
         if h: partes.append("PITO")
         if ("a" in t) != ("d" in t): partes.append("RUEDA %s" % ("←" if "a" in t else "→"))

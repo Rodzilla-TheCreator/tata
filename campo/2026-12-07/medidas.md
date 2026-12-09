@@ -44,3 +44,17 @@ candidatos falsos (el `0x303` multiplexa y el `0x604/0x584` es la pantalla leyen
 escribir ese SDO haciéndonos pasar por la pantalla, que lo vuelve a escribir sola.
 
 | punta de las patas → centro de las ruedas de carga (hacia las uñas) | **18 cm** (09-dic) | +25 supuesto en la silueta de la ventana |
+
+## 09-dic · hidráulica: ¿el bus dice dónde están las uñas? (`herramientas/rig/logs/teleop_wasd_20261209-132454.log`)
+
+Grabación guiada en el teleop (maje con el control, pedal emulado, equipo quieto), 8 movimientos dos veces cada uno,
+`analizar_hidraulica.py`. **Ningún byte queda cambiado después de moverse: no hay sensor de posición de altura,
+pantógrafo, desplazador ni inclinación en el bus.** Solo hay actividad mientras se mueve: `0x30A` (las válvulas: un par
+de bytes por función), `0x187`/`0x387` (la bomba; en todo menos BAJAR, que baja por peso), `0x305` b0 (01 subir, 03
+bajar). La posición de las uñas tiene que salir de la cámara de las uñas o de tiempos (`docs/26` fase 3).
+
+- **Corrección de los botones de la inclinación** (maje): el **bit 2 (E) sube las puntas** y el **bit 1 (W) las baja**.
+  Decía (23-nov, `multipiloto.md`): «E 02 puntas abajo, W 01 puntas arriba». Las etiquetas del teleop estaban al revés;
+  corregidas (cruceta → = arriba; teclas I = arriba, K = abajo).
+- **El desplazador en su tope mueve un poco las uñas** arriba/abajo (maje). El log muestra que la ventana mandaba solo el
+  desplazador (y = 0): no es nuestro mando. Sin explicar; comparar con el multipiloto real.
