@@ -66,6 +66,28 @@ void dispararPie(const char* porque) {
   pie = PIE_DISPARADO; vioPieSuelto = false;
 }
 
+// ================= volcado de tramas que cambian (09-dic: buscar los botones de la pantalla con el pedal pisado) =====
+// 'D1' / 'D0'. Por cada id: imprime «C <ms> <id> <datos>» cuando los datos cambian, como mucho 1 vez cada 100 ms por id
+// (a 115200 no entra el bus entero, ~1000 tramas/s). Lo usa herramientas/rig/grabar_teleop.py.
+bool volcar = false;
+const int MAX_IDS = 96;
+uint32_t vId[MAX_IDS], vT[MAX_IDS]; uint8_t vDat[MAX_IDS][8], vLen[MAX_IDS]; bool vPend[MAX_IDS];
+int nIds = 0;
+void volcarTrama(const twai_message_t& m) {
+  int k = 0;
+  while (k < nIds && vId[k] != m.identifier) k++;
+  if (k == nIds) { if (nIds >= MAX_IDS) return; vId[k] = m.identifier; vT[k] = 0; vLen[k] = 0xFF; vPend[k] = false; nIds++; }
+  bool cambio = m.data_length_code != vLen[k] || memcmp(vDat[k], m.data, m.data_length_code) != 0;
+  if (cambio) { memcpy(vDat[k], m.data, 8); vLen[k] = m.data_length_code; vPend[k] = true; }
+  uint32_t ahora = millis();
+  if (vPend[k] && ahora - vT[k] >= 100) {
+    char h[17] = {0};
+    for (int i = 0; i < vLen[k] && i < 8; i++) sprintf(h + 2 * i, "%02X", vDat[k][i]);
+    Serial.printf("C %lu %03lX %s\n", (unsigned long)ahora, (unsigned long)vId[k], h);
+    vT[k] = ahora; vPend[k] = false;
+  }
+}
+
 // ================= timón (timon_lazo) =================
 const float Vo = 2.47, Va = 1.98;
 const float kV = 1.380, oV = 0.093, kC = 1.374, oC = 0.123;  // placa soldada, banco 27-nov (protoboard: 1.381/0.131, 1.386/0.115)
@@ -175,6 +197,9 @@ void linea(String s) {
     return;
   }
   if (s == "Z") { dist = 0; recorrido = 0; Serial.println("EV odometria en cero"); return; }
+  if (s == "D1" || s == "D0") { volcar = (s == "D1"); nIds = 0;
+    Serial.printf("EV VOLCADO %s (C <ms> <id> <datos> cada trama que cambia, max 1 cada 100 ms por id)\n", volcar ? "ON" : "OFF");
+    return; }
   if (s == "S") { signo = -signo; pararTimon(NULL, "QUIETO"); Serial.printf("EV timon: sentido %+d\n", signo); return; }
   if (c != 'L') return;
   tLinea = millis(); latidoVivo = true;
@@ -228,6 +253,7 @@ void loop() {
     }
     if (armado && tPrimeraTrama == 0) tPrimeraTrama = millis();
     if (armado) atender(m);
+    if (volcar) volcarTrama(m);
   }
   uint32_t ahora = millis();
   if (ahora - tHz >= 1000) { hz184 = n184; n184 = 0; tHz = ahora; }
