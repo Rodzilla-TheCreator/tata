@@ -27,6 +27,7 @@ import os
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 from tkinter import messagebox
 
@@ -42,7 +43,20 @@ RECTA = -1.30
 
 PUERTO = sys.argv[1] if len(sys.argv) > 1 else "COM6"
 ANG_MIN, ANG_MAX = -100.0, 78.0          # A/D y los botones normales (manejar lejos de los topes)
-TOPE_MIN, TOPE_MAX = -115.0, 95.0        # 07-dic: «buscar tope» (C3): pasa del recorte, el equipo traba y el ESP da SIN_RESP
+TOPE_MIN, TOPE_MAX = -115.0, 95.0
+# 09-dic: los 11 giros de campo/giros_odometria/LEEME.md (G1–G11), para correrlos desde la ventana con el control (A = RUN).
+# (nombre, rueda: δ desde la recta | "corto" | "largo" | "receta", segundos a 0.12 m/s, giro predicho, para qué)
+GIROS = [
+    ("G1", 30, 5, "−11.0°", "arco suave"), ("G2", -30, 5, "+11.0°", "arco suave, el otro lado"),
+    ("G3", 30, 10, "−21.1°", "¿escala con el tiempo?"), ("G4", 15, 10, "−10.9°", "poco ángulo"),
+    ("G5", -15, 10, "+11°", "poco ángulo, el otro lado"), ("G6", 60, 10, "−36.6°", "cerca del giro en el lugar"),
+    ("G7", -60, 10, "+37°", "ídem, el otro lado"), ("G8", "corto", 10, "−41.6°", "e: tope corto"),
+    ("G9", "largo", 10, "+41.0°", "e: tope largo"), ("G10", "corto", 20, "−81.6°", "casi 90°"),
+    ("G11", "receta", None, "−90.0°", "la vuelta del pasillo"),
+]
+TOPE_CORTO_ANG, TOPE_LARGO_ANG = 79.5, -101.0   # 07-dic, MT 122: topes +80.0 / −101.5 (un poco adentro para que llegue)
+V_PRUEBA = 0.12                                  # m/s supuestos por la tabla: los segundos se pasan a metros de rueda
+FRENO_M = 0.046                                  # 01-dic: a 0.12 m/s sigue ~4.6 cm de rueda al soltar: se suelta antes        # 07-dic: «buscar tope» (C3): pasa del recorte, el equipo traba y el ESP da SIN_RESP
 GIRO_GPS = 20.0                     # grados de RUEDA por segundo mientras se mantiene A o D
 
 # tecla: (texto en pantalla, fila, columna)
@@ -90,6 +104,123 @@ def mandar(t):
         pass
     if not t.startswith("L "):
         log.write(">>> %s %s\n" % (dt.datetime.now().strftime("%H:%M:%S.%f")[:-3], t))
+
+
+# 09-dic: la silueta del equipo en su marco (x hacia las uñas, y a la izquierda), APROXIMADA: culo a 1.93 del eje de carga
+# (medido 07-dic), capó 1.065, patas 1.315 en sus últimos 0.48 m; la punta de las patas a +0.25 (sin medir).
+SILUETA = [(-1.93, -0.5325), (-0.23, -0.5325), (-0.23, -0.6575), (0.25, -0.6575), (0.25, 0.6575), (-0.23, 0.6575),
+           (-0.23, 0.5325), (-1.93, 0.5325)]
+
+
+def trayectoria_giro(g):
+    """Poses (x, y, θ) del medio del eje de carga previstas para la prueba g, con el modelo de odometria.py."""
+    poses = [(0.0, 0.0, 0.0)]
+
+    def andar(delta_deg, ds, hasta):
+        d = LADO_MOTRIZ * math.radians(delta_deg)
+        for _ in range(3000):
+            if hasta(poses[-1]):
+                return
+            poses.append(avanzar_rueda(poses[-1], ds, d, 1.0))
+
+    if g[1] == "receta":
+        andar(0.0, -0.005, lambda q: q[0] <= -0.07)
+        andar(-96.6, -0.005, lambda q: math.degrees(q[2]) <= -90.0)
+        return poses, len(poses) - 1
+    dg = (TOPE_CORTO_ANG - RECTA) if g[1] == "corto" else (TOPE_LARGO_ANG - RECTA) if g[1] == "largo" else g[1]
+    n = int(round(0.12 * g[2] / 0.005))
+    for _ in range(n):
+        poses.append(avanzar_rueda(poses[-1], 0.005, LADO_MOTRIZ * math.radians(dg), 1.0))
+    return poses, len(poses) - 1
+
+
+class VentanaGiro:
+    """La gráfica del giro elegido: grilla en metros, la trayectoria prevista del medio del eje de carga, la silueta al
+    empezar (gris) y al terminar la ida (verde), y la pose en vivo durante la prueba (roja)."""
+
+    def __init__(self, padre):
+        self.w = tk.Toplevel(padre)
+        self.w.title("giro")
+        self.w.configure(bg="#1e2228")
+        self.c = tk.Canvas(self.w, width=640, height=640, bg="#11151a", highlightthickness=0)
+        self.c.pack(padx=6, pady=6)
+        self.g = None
+        self.w.protocol("WM_DELETE_WINDOW", self.cerrar)
+        self.viva = True
+
+    def cerrar(self):
+        self.viva = False
+        self.w.destroy()
+
+    def poner(self, g):
+        self.g = g
+        self.poses, self.i_fin = trayectoria_giro(g)
+        pts = []
+        for q in (self.poses[0], self.poses[self.i_fin]):
+            pts += self.silueta(q)
+        pts += [(q[0], q[1]) for q in self.poses]
+        xs, ys = [p_[0] for p_ in pts], [p_[1] for p_ in pts]
+        cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+        lado = max(max(xs) - min(xs), max(ys) - min(ys)) + 1.0
+        self.esc = 600 / lado
+        self.cx, self.cy = cx, cy
+        self.w.title("giro %s · rueda %s · predicho %s" % (g[0], g[1], g[3]))
+        self.dibujar(None)
+
+    @staticmethod
+    def silueta(q):
+        x, y, th = q
+        c, s_ = math.cos(th), math.sin(th)
+        return [(x + px * c - py * s_, y + px * s_ + py * c) for px, py in SILUETA]
+
+    def a_px(self, x, y):
+        # la pantalla con x hacia ARRIBA (hacia las uñas al empezar) e y a la IZQUIERDA, como mirando desde arriba
+        return 320 - (y - self.cy) * self.esc, 320 - (x - self.cx) * self.esc
+
+    def dibujar(self, viva):
+        if not self.viva or self.g is None:
+            return
+        c = self.c
+        c.delete("all")
+        paso = 0.5 if 600 / self.esc < 8 else 1.0
+        x0, x1 = self.cx - 320 / self.esc, self.cx + 320 / self.esc
+        y0, y1 = self.cy - 320 / self.esc, self.cy + 320 / self.esc
+        k = math.floor(x0 / paso)
+        while k * paso <= x1:
+            v = k * paso
+            _, py = self.a_px(v, 0)
+            c.create_line(0, py, 640, py, fill="#2f3742" if abs(v - round(v)) > 1e-6 else "#46505e")
+            c.create_text(4, py - 7, text="%+.1f" % v, fill="#7d8896", anchor="w", font=("Consolas", 8))
+            k += 1
+        k = math.floor(y0 / paso)
+        while k * paso <= y1:
+            v = k * paso
+            px, _ = self.a_px(0, v)
+            c.create_line(px, 0, px, 640, fill="#2f3742" if abs(v - round(v)) > 1e-6 else "#46505e")
+            c.create_text(px + 2, 632, text="%+.1f" % v, fill="#7d8896", anchor="w", font=("Consolas", 8))
+            k += 1
+        c.create_text(320, 10, text="metros · arriba = hacia las uñas al empezar · cuadro de %.1f m" % paso,
+                      fill="#9aa4b1", font=("Segoe UI", 9))
+
+        def sil(q, col, ancho=2, guion=None):
+            pts = [v for p_ in self.silueta(q) for v in self.a_px(*p_)]
+            c.create_polygon(pts, outline=col, fill="", width=ancho, dash=guion)
+            ax, ay = self.a_px(q[0], q[1])
+            fx, fy = self.a_px(q[0] + 0.5 * math.cos(q[2]), q[1] + 0.5 * math.sin(q[2]))
+            c.create_line(ax, ay, fx, fy, fill=col, arrow="last", width=2)
+
+        sil(self.poses[0], "#7d8896", 2, (4, 3))
+        sil(self.poses[self.i_fin], "#4caf50")
+        tr = [v for q in self.poses for v in self.a_px(q[0], q[1])]
+        if len(tr) >= 4:
+            c.create_line(tr, fill="#4fc3f7", width=2)
+        if viva is not None:
+            sil(viva, "#ef5350", 3)
+            vx, vy = self.a_px(viva[0], viva[1])
+            c.create_oval(vx - 4, vy - 4, vx + 4, vy + 4, fill="#ef5350", outline="")
+        fin = self.poses[self.i_fin]
+        c.create_text(320, 26, text="previsto: giro %+.1f° · eje (%+.3f, %+.3f) m   |   gris = inicio · verde = fin · "
+                      "rojo = en vivo" % (math.degrees(fin[2]), fin[0], fin[1]), fill="#d6dde6", font=("Segoe UI", 9))
 
 
 class Ventana:
@@ -166,6 +297,25 @@ class Ventana:
                   takefocus=0).pack(side="left", padx=8)
         self.lPie = tk.Label(fp, text="PEDAL: —", fg="#f0b429", bg="#1e2228", font=("Segoe UI", 13, "bold"))
         self.lPie.pack(side="left", padx=12)
+        fg = tk.Frame(r, bg="#1e2228"); fg.pack(fill="x", padx=10, pady=(4, 0))
+        tk.Label(fg, text="prueba:", fg="#9aa4b1", bg="#1e2228").pack(side="left")
+        self.opciones = ["%s · rueda %s · %s · gira %s · %s" % (
+            g[0], ("δ%+d" % g[1]) if isinstance(g[1], int) else g[1], ("%d s" % g[2]) if g[2] else "S 7 cm + 90°",
+            g[3], g[4]) for g in GIROS]
+        self.vPrueba = tk.StringVar(value=self.opciones[0])
+        self.vGiro = None
+        self.vPrueba.trace_add("write", lambda *a: self.mostrar_giro())
+        om = tk.OptionMenu(fg, self.vPrueba, *self.opciones); om.configure(takefocus=0, width=58); om.pack(side="left")
+        tk.Button(fg, text="RUN / SIGUIENTE (A)", bg="#1565c0", fg="white", font=("Segoe UI", 10, "bold"),
+                  command=self.run_a, takefocus=0).pack(side="left", padx=8)
+        tk.Button(fg, text="CANCELAR", bg="#555", fg="white", command=lambda: self.abortar("cancelada"),
+                  takefocus=0).pack(side="left")
+        self.lPrueba = tk.Label(r, text="prueba: elegí una y A (o RUN)", fg="#80deea", bg="#1e2228",
+                                font=("Segoe UI", 12, "bold"), wraplength=1100, justify="left")
+        self.lPrueba.pack(fill="x", padx=10)
+        self.pr = None
+        self.camino_T = self.vel_T = 0.0
+        self.tim_T, self.pie_T, self.paro_T = "?", "?", 0
         self.lMando = tk.Label(r, text="", fg="#f0b429", bg="#1e2228", font=("Consolas", 12, "bold"))
         self.lMando.pack()
         self.lNum = tk.Label(r, text="", fg="white", bg="#1e2228", font=("Consolas", 10))
@@ -232,11 +382,185 @@ class Ventana:
         if a in (TOPE_MIN, TOPE_MAX):
             self.escribir("buscando el tope: la rueda va hasta trabarse; anotá el ángulo donde queda (SIN RESPUESTA es normal)")
 
-    def marca(self):
+    def marca(self, cero=True):
         self.n_marca += 1
         log.write(">>> %s MARCA %d\n" % (dt.datetime.now().strftime("%H:%M:%S.%f")[:-3], self.n_marca))
-        self.pose = (0.0, 0.0, 0.0)
-        self.escribir("MARCA %d: odometría de la marca en cero" % self.n_marca)
+        if cero:
+            self.pose = (0.0, 0.0, 0.0)
+        self.escribir("MARCA %d%s" % (self.n_marca, ": odometría de la marca en cero" if cero else ""))
+
+    # ---- las pruebas (09-dic): G1–G11 con A = RUN / siguiente paso ----
+    def mostrar_giro(self):
+        g = GIROS[self.opciones.index(self.vPrueba.get())]
+        if self.vGiro is None or not self.vGiro.viva:
+            self.vGiro = VentanaGiro(self.r)
+        self.vGiro.poner(g)
+        self.r.focus_force()
+
+    def run_a(self):
+        if self.pr is None:
+            self.mostrar_giro()
+            i = self.opciones.index(self.vPrueba.get())
+            g = GIROS[i]
+            if g[1] == "receta":
+                ang = RECTA
+            else:
+                ang = TOPE_CORTO_ANG if g[1] == "corto" else TOPE_LARGO_ANG if g[1] == "largo" else RECTA + g[1]
+            self.pr = dict(g=g, fase="RUEDA", ang=ang, t=0.0, quieto_t=None)
+            self.obj = ang
+            self.escribir("PRUEBA %s: rueda a %+.1f con el equipo quieto" % (g[0], ang))
+            return
+        f = self.pr["fase"]
+        if f.startswith("ESPERA_"):
+            self.pr["fase"] = f[len("ESPERA_"):]
+            self.pr["c0"] = self.camino_T
+            if self.pr["fase"] in ("IDA", "RETRO"):
+                self.marca(cero=True)                 # I1/D1: la pose desde acá
+            elif self.pr["fase"] == "VUELTA":
+                self.marca(cero=self.pr["g"][1] != "receta")
+        elif f in ("FIN", "ABORTADA"):
+            self.pr = None
+            self.lPrueba.configure(text="prueba: elegí una y A (o RUN)", fg="#80deea")
+
+    def abortar(self, porque):
+        if self.pr is not None and self.pr["fase"] not in ("FIN", "ABORTADA"):
+            self.pr["fase"] = "ABORTADA"
+            self.pr["msg"] = porque
+            self.escribir("PRUEBA ABORTADA: %s" % porque)
+        elif self.pr is not None:
+            self.pr = None
+
+    def paso_prueba(self, sm):
+        """Un tick de la prueba: devuelve la marcha a mandar (con su signo) y deja el texto en pantalla."""
+        pr, g = self.pr, self.pr["g"]
+        f, V = pr["fase"], int(self.vel.get())
+        d = 0.12 * g[2] if g[2] else 0.0
+        x, y, th = self.pose
+        thd = math.degrees(th)
+        anda = f in ("IDA", "VUELTA", "RETRO", "GIRO", "VGIRO", "AVANCE")
+        if anda:
+            emu = self.paro_T > 2000
+            if emu and self.pie_T != "PISADO":
+                self.abortar("el pedal no está PISADO (%s): sostené LB" % self.pie_T)
+            elif self.ctl and self.e_ctl and self.e_ctl.get("lt", 0) > 0.05:
+                self.abortar("LT (frenar)")
+            elif self.tim_T in ("SIGNO_MAL", "SIN_184"):
+                self.abortar("timón: %s" % self.tim_T)
+        f = pr["fase"]
+        m, txt, col = 0, "", "#80deea"
+        llego = self.ang is not None and abs(self.ang - pr["ang"]) < 0.8
+
+        def parar_y(sig, msg):
+            q = abs(self.vel_T) < 0.005
+            pr["quieto_t"] = (pr["quieto_t"] or time.time()) if q else None
+            if q and time.time() - pr["quieto_t"] > 0.6:
+                pr["fase"] = sig
+                if msg:
+                    self.escribir(msg)
+
+        if f == "RUEDA":
+            self.obj = pr["ang"]
+            txt = "%s · poniendo la rueda en %+.1f (equipo quieto)…" % (g[0], pr["ang"])
+            if llego:
+                pr["fase"] = "ESPERA_" + ("RETRO" if g[1] == "receta" else "IDA")
+        elif f == "ESPERA_IDA":
+            txt = ("%s · rueda en %+.1f. Marcá I1/D1 con tiza. LB sostenido (pedal) y A = AVANZAR %.2f m de rueda "
+                   "(predicho: gira %s)" % (g[0], self.ang or 0, d, g[3]))
+        elif f == "IDA":
+            m = V * sm
+            hecho = self.camino_T - pr["c0"]
+            txt = "%s · AVANZANDO %.2f / %.2f m · giro %+.1f° · LT o soltar LB = parar" % (g[0], hecho, d, thd)
+            if hecho >= d - FRENO_M:
+                pr["fase"] = "PARA_IDA"
+        elif f == "PARA_IDA":
+            txt = "%s · frenando…" % g[0]
+            parar_y("ESPERA_VUELTA", "%s ida: giro %+.2f°, eje (%+.3f, %+.3f) m" % (g[0], thd, x, y))
+        elif f == "ESPERA_VUELTA":
+            txt = ("%s · IDA: giro %+.2f° (predicho %s), eje %+.3f / %+.3f m. Marcá I2/D2. A = VOLVER los mismos %.2f m "
+                   "sin tocar la rueda" % (g[0], thd, g[3], x, y, d))
+        elif f == "VUELTA" and g[1] != "receta":
+            m = -V * sm
+            hecho = self.camino_T - pr["c0"]
+            txt = "%s · VOLVIENDO %.2f / %.2f m · LT o soltar LB = parar" % (g[0], hecho, d)
+            if hecho >= d - FRENO_M:
+                pr["fase"] = "PARA_VUELTA"
+        elif f == "PARA_VUELTA":
+            txt = "%s · frenando…" % g[0]
+            parar_y("FIN", None)
+            if pr["fase"] == "FIN":
+                self.marca(cero=False)
+        # ---- G11: la receta del pasillo ----
+        elif f == "ESPERA_RETRO":
+            txt = ("G11 · rueda recta. Uñas en la bahía, punta 3 cm pasada la cara del poste. Marcá I1/D1. LB y A = "
+                   "RETROCEDER 7 cm")
+        elif f == "RETRO":
+            m = -V * sm
+            txt = "G11 · retrocediendo: avance %+.3f m (suelta en −0.025)" % x
+            if x <= -0.025:
+                pr["fase"] = "PARA_RETRO"
+        elif f == "PARA_RETRO":
+            txt = "G11 · frenando…"
+            parar_y("RUEDA2", "G11 retroceso: avance %+.3f m" % x)
+        elif f == "RUEDA2":
+            pr["ang"] = RECTA - 96.6
+            self.obj = pr["ang"]
+            txt = "G11 · rueda a la receta %+.1f (δ −96.6), equipo quieto…" % pr["ang"]
+            if self.ang is not None and abs(self.ang - pr["ang"]) < 0.8:
+                pr["fase"] = "ESPERA_GIRO"
+        elif f == "ESPERA_GIRO":
+            txt = "G11 · rueda en %+.1f. LB y A = GIRAR retrocediendo hasta −90° (suelta en −88.4)" % (self.ang or 0)
+        elif f == "GIRO":
+            m = -V * sm
+            txt = "G11 · GIRANDO: %+.1f° (suelta en −88.4) · eje (%+.3f, %+.3f)" % (thd, x, y)
+            if thd > 5:
+                self.abortar("gira al revés (%+.1f°): ¿LADO_MOTRIZ / el signo?" % thd)
+            elif thd <= -88.4:
+                pr["fase"] = "PARA_GIRO"
+        elif f == "PARA_GIRO":
+            txt = "G11 · frenando…"
+            parar_y("ESPERA_VUELTA", "G11 giro: %+.2f°, eje (%+.3f, %+.3f) m" % (thd, x, y))
+        elif f == "VUELTA":                       # G11: la vuelta, avanzando hasta el giro 0
+            m = V * sm
+            txt = "G11 · VOLVIENDO: %+.1f° (suelta en −1.6)" % thd
+            if thd >= -1.6:
+                pr["fase"] = "PARA_VGIRO"
+        elif f == "PARA_VGIRO":
+            txt = "G11 · frenando…"
+            parar_y("RUEDA3", None)
+        elif f == "RUEDA3":
+            pr["ang"] = RECTA
+            self.obj = RECTA
+            txt = "G11 · rueda recta, equipo quieto…"
+            if self.ang is not None and abs(self.ang - RECTA) < 0.8:
+                pr["fase"] = "ESPERA_AVANCE"
+        elif f == "ESPERA_AVANCE":
+            txt = "G11 · rueda recta. LB y A = AVANZAR los 7 cm (suelta en −0.045)"
+        elif f == "AVANCE":
+            m = V * sm
+            txt = "G11 · avanzando: avance %+.3f m" % x
+            if x >= -0.045:
+                pr["fase"] = "PARA_AVANCE"
+        elif f == "PARA_AVANCE":
+            txt = "G11 · frenando…"
+            parar_y("FIN", None)
+            if pr["fase"] == "FIN":
+                self.marca(cero=False)
+        elif f == "FIN":
+            txt = ("%s · TERMINADA: giro %+.2f°, eje (%+.3f, %+.3f) m. Marcá I3/D3 (tienen que caer sobre I1/D1) y "
+                   "medí las seis distancias. A = otra prueba" % (g[0], thd, x, y))
+            col = "#4caf50"
+        elif f == "ABORTADA":
+            txt = "%s · ABORTADA: %s. A = salir" % (g[0], pr.get("msg", ""))
+            col = "#ef5350"
+        if f in ("ESPERA_VUELTA",) and g[1] != "receta":
+            pass
+        if self.pr is not None and pr["fase"] not in ("RUEDA", "RUEDA2", "RUEDA3"):
+            self.obj = pr["ang"]                     # la rueda quieta en su ángulo durante toda la prueba
+        self.lPrueba.configure(text=txt, fg=col)
+        if self.vGiro is not None and self.vGiro.viva:
+            en_vivo = pr["fase"] not in ("RUEDA", "ESPERA_IDA", "ESPERA_RETRO", "ABORTADA") or pr.get("c0") is not None
+            self.vGiro.dibujar(self.pose if en_vivo and pr.get("c0") is not None else None)
+        return m
 
     def integrar(self, kv):
         """La pose desde la última marca, con lo que manda el ESP: dist (m de rueda, integrado a 50 Hz en el ESP) y
@@ -277,6 +601,7 @@ class Ventana:
         self.pie_pedido = False
 
     def parar(self):
+        self.abortar("PARAR (espacio)")
         self.pie_pedido = False
         self.teclas.clear()
         self.obj = None
@@ -449,6 +774,10 @@ class Ventana:
             if self.obj is None:
                 self.obj = self.ang
             self.obj = max(ANG_MIN, min(ANG_MAX, self.obj + GIRO_GPS * 0.05 * (-1 if "a" in t else 1)))
+        if self.ctl and self.reglas and self.reglas.a_flanco:
+            self.run_a()
+        if self.pr is not None:                        # 09-dic: la prueba manda la marcha y la rueda; nada más se mueve
+            m, y, p, b, h = self.paso_prueba(sm), 0, 0, 0, 0
         if self.ctl:                                   # con el control: LB sostenido y sin bloqueo
             e_pie = 1 if (self.e_ctl and self.e_ctl.get("lb") and self.reglas and not self.reglas.bloqueado) else 0
         else:
@@ -502,6 +831,9 @@ class Ventana:
                 self.bArmar.configure(text="ARMAR (llave en OFF)", bg="#2e7d32", state="normal")
             try:
                 self.quieto = abs(float(kv["vel"])) < QUIETO_MS and kv.get("can") == "OPERACIONAL"
+                self.vel_T, self.camino_T = float(kv["vel"]), float(kv["camino"])
+                self.tim_T, self.pie_T = kv.get("tim", "?"), kv.get("pie", "?")
+                self.paro_T = int(kv.get("paro", "0") or 0)
             except (KeyError, ValueError):
                 self.quieto = False
             try:

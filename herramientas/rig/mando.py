@@ -42,7 +42,8 @@ def _zm(v, z):
     return (abs(v) - z) / (1 - z) * (1 if v > 0 else -1)
 
 
-NEUTRO = dict(lx=0.0, ly=0.0, rx=0.0, ry=0.0, lt=0.0, rt=0.0, lb=False, b=False, y=False, start=False, dx=0, dy=0)
+NEUTRO = dict(lx=0.0, ly=0.0, rx=0.0, ry=0.0, lt=0.0, rt=0.0, lb=False, b=False, y=False, start=False, dx=0, dy=0,
+              a=False, x=False)
 
 
 class Reglas:
@@ -54,6 +55,11 @@ class Reglas:
         self.bloquear("conectado")
         self.b_ant = self.start_ant = False
         self.aviso = ""
+        # 09-dic: X = interruptor MANDO ACTIVO / INACTIVO (arranca inactivo). Inactivo: ni marcha, ni hidráulica, ni
+        # pito, ni sentido (B); LB sigue siendo el pedal. A = RUN de la prueba elegida (lo usa la ventana: a_flanco).
+        self.activo = False
+        self.x_ant = self.a_ant = False
+        self.a_flanco = False
 
     def bloquear(self, por):
         self.bloqueado, self.vio_lb_suelto, self.por = True, False, por
@@ -70,6 +76,17 @@ class Reglas:
         self.aviso = ""
         b_flanco, start_flanco = e["b"] and not self.b_ant, e["start"] and not self.start_ant
         self.b_ant, self.start_ant = e["b"], e["start"]
+        x_flanco = e.get("x", False) and not self.x_ant
+        self.a_flanco = e.get("a", False) and not self.a_ant
+        self.x_ant, self.a_ant = e.get("x", False), e.get("a", False)
+        if x_flanco:
+            if self.activo:
+                self.activo = False
+            elif e["lt"] < ZM_GATILLO and e["rt"] < ZM_GATILLO and abs(e["lx"]) < ZM_STICK and abs(e["rx"]) < ZM_STICK \
+                    and abs(e["ry"]) < ZM_STICK and not e["dx"] and not e["dy"]:
+                self.activo = True
+            else:
+                self.aviso = "MANDO: para activarlo, gatillos, sticks y cruceta sueltos"
 
         if self.bloqueado:                                   # regla 1: arranque en cero
             n = self.neutro(e)
@@ -83,6 +100,9 @@ class Reglas:
                 falta = ("soltá los gatillos, los sticks y la cruceta" if not n else
                          "soltá LB y volvé a apretarlo" if not self.vio_lb_suelto else "apretá LB")
                 return dict(cero, estado="BLOQUEADO (%s): %s" % (self.por, falta))
+
+        if not self.activo:                                  # 09-dic: X apagó el mando (LB sigue siendo el pedal)
+            return dict(cero, estado="MANDO INACTIVO (X lo activa) · LB = pedal")
 
         gat_cero = e["lt"] < ZM_GATILLO and e["rt"] < ZM_GATILLO
         if b_flanco:                                         # regla 3: el sentido solo cambia detenido
@@ -209,6 +229,7 @@ class Control:
                             rt=max(0.0, ax(pg.CONTROLLER_AXIS_TRIGGERRIGHT)),
                             lb=bool(bt(pg.CONTROLLER_BUTTON_LEFTSHOULDER)), b=bool(bt(pg.CONTROLLER_BUTTON_B)),
                             y=bool(bt(pg.CONTROLLER_BUTTON_Y)), start=bool(bt(pg.CONTROLLER_BUTTON_START)),
+                            a=bool(bt(pg.CONTROLLER_BUTTON_A)), x=bool(bt(pg.CONTROLLER_BUTTON_X)),
                             dx=int(bt(pg.CONTROLLER_BUTTON_DPAD_RIGHT)) - int(bt(pg.CONTROLLER_BUTTON_DPAD_LEFT)),
                             dy=int(bt(pg.CONTROLLER_BUTTON_DPAD_UP)) - int(bt(pg.CONTROLLER_BUTTON_DPAD_DOWN)))
             # crudo, orden de Xbox en SDL: ejes 0 LX, 1 LY, 2 RX, 3 RY, 4 LT, 5 RT (gatillos de -1 a 1);
@@ -219,7 +240,7 @@ class Control:
             gat = lambda i, k: (ax(i) + 1) / 2 if na > 5 else (1.0 if bt(k) else 0.0)
             hx, hy = d.get_hat(0) if d.get_numhats() else (0, 0)
             return dict(lx=ax(0), ly=ax(1), rx=ax(2), ry=ax(3), lt=gat(4, 6), rt=gat(5, 7), lb=bt(4), b=bt(1),
-                        y=bt(3), start=bt(7), dx=hx, dy=hy)
+                        y=bt(3), start=bt(7), dx=hx, dy=hy, a=bt(0), x=bt(2))
         except Exception:
             return None
 
@@ -249,6 +270,7 @@ def _prueba():
 
     V, EL, PA = 120, 80, 80
     r = Reglas()
+    r.activo = True                    # las pruebas de manejo, con el mando ya activo (X)
     s = r.paso(e(rt=1.0, lb=True), True, V, EL, PA)
     chk("conectar con RT apretado y LB: bloqueado, m=0", s["m"] == 0 and r.bloqueado)
     s = r.paso(e(lb=True), True, V, EL, PA)
@@ -312,6 +334,25 @@ def _prueba():
     s = r.paso(e(y=True), False, V, EL, PA)
     chk("bloqueado: ni el pito", s["h"] == 0)
 
+    # 09-dic: el interruptor X
+    r = Reglas()
+    r.paso(e(), True, V, EL, PA); r.paso(e(lb=True), True, V, EL, PA)          # arranque en cero cumplido
+    s = r.paso(e(lb=True, rt=1.0, ry=-1.0, y=True), True, V, EL, PA)
+    chk("arranca INACTIVO: RT, stick y pito no hacen nada", s["m"] == 0 and s["y"] == 0 and s["h"] == 0 and not r.activo)
+    r.paso(e(lb=True, rt=1.0, x=True), True, V, EL, PA)
+    chk("X con RT apretado: no activa", not r.activo)
+    r.paso(e(lb=True), True, V, EL, PA); r.paso(e(lb=True, x=True), True, V, EL, PA)
+    s = r.paso(e(lb=True, rt=1.0), False, V, EL, PA)
+    chk("X con todo suelto: activa, y RT marcha", r.activo and s["m"] != 0)
+    r.paso(e(lb=True, rt=1.0, x=True), False, V, EL, PA)
+    s = r.paso(e(lb=True, rt=1.0, b=True), True, V, EL, PA)
+    chk("X otra vez: inactivo, RT y B no hacen nada", not r.activo and s["m"] == 0 and r.sentido == 1)
+    r.paso(e(lb=True), True, V, EL, PA)
+    r.paso(e(lb=True, a=True), True, V, EL, PA)
+    a1 = r.a_flanco
+    r.paso(e(lb=True, a=True), True, V, EL, PA)
+    chk("A: un flanco por apretada (para RUN)", a1 and not r.a_flanco)
+
     print("\n%d pasan, %d fallan" % tuple(ok))
     return ok[1] == 0
 
@@ -324,6 +365,7 @@ def _ver():
     if not bien:
         return
     r = Reglas()
+    r.activo = True                    # las pruebas de manejo, con el mando ya activo (X)
     while True:
         e = c.leer()
         if e is None:
