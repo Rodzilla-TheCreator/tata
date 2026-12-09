@@ -150,3 +150,18 @@ ajuste propio cierra mejor: revisar.
 Con las medidas del 01-dic: **14:14 → cierre 0.3 cm** (giro −4.55°, eje −12.3 cm de lado, igual que el ajuste a mano);
 **15:10 → cierre 0.2 cm** (giro −0.7°, −1.9 cm). La pose casi no cambia; lo que cambia es que el cierre ya no da falsas
 alarmas. Sigue delatando una medida con 5 cm de error (`--prueba`, que ahora incluye la tiza real de las 14:14).
+
+### 09-dic · G1 desde la ventana (MT 122, `teleop_wasd_20261209-112326.log`)
+
+Marcha 102 **sin tortuga: 0.34 m/s** (la tabla supone 0.12). Rueda +28.4 (δ +29.7). La ida soltó con el frenado fijo de
+4.6 cm y se pasó: **0.800 m de rueda en vez de 0.60**. Tiza (cm): I1-D1 120 · I2-D2 120 · I1-I2 72.8 · D1-D2 48.5 ·
+I1-D2 133 · D1-I2 133, cierre 0.4 cm.
+
+| | log | tiza |
+|---|---|---|
+| giro | −13.12° | **−11.70°** (diferencia +1.42°, escala del giro 0.89) |
+| medio del eje | (+59.8, −6.9) cm | **(+60.1, −6.2) cm** — separados 0.8 cm |
+
+La vuelta (S los mismos metros) quedó a unos cm del inicio (maje). Arreglos en la ventana: el frenado se anticipa con la
+velocidad (~2·v², mínimo 4.6 cm) y la pose ya no se pone en cero en I2. Repetir a 0.12 m/s (tortuga) antes de leer la
+escala del giro: a 0.40 m/s la marcha ya daba ~7 % alta.

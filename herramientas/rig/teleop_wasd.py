@@ -417,10 +417,15 @@ class Ventana:
             if self.pr["fase"] in ("IDA", "RETRO"):
                 self.marca(cero=True)                 # I1/D1: la pose desde acá
             elif self.pr["fase"] == "VUELTA":
-                self.marca(cero=self.pr["g"][1] != "receta")
+                self.marca(cero=False)          # 09-dic: la pose sigue desde I1 (la gráfica y el final quedan en el marco del inicio)
         elif f in ("FIN", "ABORTADA"):
             self.pr = None
             self.lPrueba.configure(text="prueba: elegí una y A (o RUN)", fg="#80deea")
+
+    def freno(self):
+        """Metros de rueda que sigue el equipo al soltar, según la velocidad de ahora. 01-dic: 4.6 cm a 0.12 m/s, 29 cm a
+        0.38; 09-dic: G1 a 0.34 m/s se pasó 25 cm con el 4.6 fijo. ~2·v², nunca menos de 4.6 cm."""
+        return max(FRENO_M, 2.0 * self.vel_T * self.vel_T)
 
     def abortar(self, porque):
         if self.pr is not None and self.pr["fase"] not in ("FIN", "ABORTADA"):
@@ -470,7 +475,7 @@ class Ventana:
             m = V * sm
             hecho = self.camino_T - pr["c0"]
             txt = "%s · AVANZANDO %.2f / %.2f m · giro %+.1f° · LT o soltar LB = parar" % (g[0], hecho, d, thd)
-            if hecho >= d - FRENO_M:
+            if hecho >= d - self.freno():
                 pr["fase"] = "PARA_IDA"
         elif f == "PARA_IDA":
             txt = "%s · frenando…" % g[0]
@@ -482,7 +487,7 @@ class Ventana:
             m = -V * sm
             hecho = self.camino_T - pr["c0"]
             txt = "%s · VOLVIENDO %.2f / %.2f m · LT o soltar LB = parar" % (g[0], hecho, d)
-            if hecho >= d - FRENO_M:
+            if hecho >= d - self.freno():
                 pr["fase"] = "PARA_VUELTA"
         elif f == "PARA_VUELTA":
             txt = "%s · frenando…" % g[0]
