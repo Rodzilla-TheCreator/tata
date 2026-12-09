@@ -324,23 +324,24 @@ class Ventana:
         self.vPrueba = tk.StringVar(value=self.opciones[0])
         self.vGiro = None
         self.vPrueba.trace_add("write", lambda *a: self.mostrar_giro())
-        om = tk.OptionMenu(fg, self.vPrueba, *self.opciones); om.configure(takefocus=0, width=58); om.pack(side="left")
+        om = tk.OptionMenu(fg, self.vPrueba, *self.opciones); om.configure(takefocus=0, width=40); om.pack(side="left")
         tk.Button(fg, text="RUN / SIGUIENTE (A)", bg="#1565c0", fg="white", font=("Segoe UI", 10, "bold"),
                   command=self.run_a, takefocus=0).pack(side="left", padx=8)
         tk.Button(fg, text="CANCELAR", bg="#555", fg="white", command=lambda: self.abortar("cancelada"),
                   takefocus=0).pack(side="left")
-        self.lPrueba = tk.Label(r, text="prueba: elegí una y A (o RUN)", fg="#80deea", bg="#1e2228",
-                                font=("Segoe UI", 12, "bold"), wraplength=1100, justify="left")
-        self.lPrueba.pack(fill="x", padx=10)
+        self.lPrueba = tk.Label(fg, text="prueba: elegí una y A (o RUN)", fg="#80deea", bg="#1e2228",
+                                font=("Segoe UI", 11, "bold"), wraplength=760, justify="left", anchor="w")
+        self.lPrueba.pack(side="left", padx=10, fill="x", expand=True)   # 09-dic: a la derecha de CANCELAR
         self.pr = None
         self.camino_T = self.vel_T = 0.0
         self.tim_T, self.pie_T, self.paro_T = "?", "?", 0
-        self.lMando = tk.Label(r, text="", fg="#f0b429", bg="#1e2228", font=("Consolas", 12, "bold"))
-        self.lMando.pack()
-        self.lNum = tk.Label(r, text="", fg="white", bg="#1e2228", font=("Consolas", 10))
-        self.lNum.pack(pady=2)
-        self.t = tk.Text(r, width=110, height=7, bg="#11151a", fg="#d6dde6", font=("Consolas", 9))
-        self.t.pack(padx=10, pady=(0, 10))
+        fm = tk.Frame(r, bg="#1e2228"); fm.pack(fill="x", padx=10)          # 09-dic: «quieto» y los números en un renglón
+        self.lMando = tk.Label(fm, text="", fg="#f0b429", bg="#1e2228", font=("Consolas", 12, "bold"))
+        self.lMando.pack(side="left")
+        self.lNum = tk.Label(fm, text="", fg="white", bg="#1e2228", font=("Consolas", 10))
+        self.lNum.pack(side="right")
+        self.t = tk.Text(r, width=150, height=6, bg="#11151a", fg="#d6dde6", font=("Consolas", 9))
+        self.t.pack(padx=10, pady=(2, 8), fill="x")
 
         r.bind("<KeyPress>", self.abajo)
         r.bind("<KeyRelease>", self.arriba)
