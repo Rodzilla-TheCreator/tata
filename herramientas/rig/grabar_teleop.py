@@ -33,26 +33,7 @@ GUIONES = {
         ("referencia final", "No toques nada: Enter, contá 5, Enter"),
     ],
 }
-# 09-dic: ¿el bus dice dónde están las uñas? Pasos con ACCIÓN: el script manda el mando (marcha siempre 0) durante
-# SEG segundos después de tu Enter, suelta, espera 2.5 s quieto y marca solo el FIN. Cada movimiento dos veces, ida y
-# vuelta, para que un sensor de posición se vea ir y volver. y: + = uñas ABAJO, − = ARRIBA · p: + = pantógrafo ADELANTE
-# · b: 8 N desplazador · 4 S desplazador (el otro lado) · 1 W puntas arriba · 2 E puntas abajo.
-SEG = 1.5
-_H = [("referencia", "No toques nada: Enter, contá 5, Enter", None)]
-for n in (1, 2):
-    _H += [
-        ("subir %d" % n, "Enter: SUBE las uñas %.1f s" % SEG, dict(y=-80)),
-        ("bajar %d" % n, "Enter: BAJA las uñas %.1f s (mirá que debajo no haya nada)" % SEG, dict(y=80)),
-        ("pantografo adelante %d" % n, "Enter: el PANTÓGRAFO ADELANTE %.1f s (mirá el lugar enfrente de las uñas)" % SEG,
-         dict(p=80)),
-        ("pantografo atras %d" % n, "Enter: el PANTÓGRAFO ATRÁS %.1f s" % SEG, dict(p=-80)),
-        ("desplazador N %d" % n, "Enter: el DESPLAZADOR para un lado (N) %.1f s. Anotá para qué lado fue" % SEG, dict(b=8)),
-        ("desplazador S %d" % n, "Enter: el DESPLAZADOR para el otro lado (S) %.1f s" % SEG, dict(b=4)),
-        ("puntas arriba %d" % n, "Enter: las PUNTAS ARRIBA (inclinación) %.1f s" % SEG, dict(b=1)),
-        ("puntas abajo %d" % n, "Enter: las PUNTAS ABAJO %.1f s" % SEG, dict(b=2)),
-    ]
-_H += [("referencia final", "No toques nada: Enter, contá 5, Enter", None)]
-GUIONES["hidraulica"] = _H
+SEG = 1.5   # (el guion de hidráulica con mando por python se sacó: maje mueve con el control desde la ventana)
 
 # los botones que se buscan: (nombre, paso de referencia, los 4 pasos que alternan)
 BUSCAR = {"pantalla": [("TORTUGA", "referencia", ["tortuga 1", "tortuga 2", "tortuga 3", "tortuga 4"]),
