@@ -184,3 +184,18 @@ corrimiento parejo. Sospechosos, sin decidir:
 3. algo del arco que la recta no ve (cómo lee el `0x184` en curva).
 Qué lo separa: G4/G5 (±15°, 1.2 m de rueda): si el corrimiento sigue en ~1.5° con el doble de recorrido, es la marca;
 si crece con los metros, es del modelo.
+
+### 09-dic · G3 dos veces (`teleop_wasd_20261209-122906.log`, MARCA 1–2 y 3–4)
+
+Rueda +28.3 (δ +29.6), 1.17 m de rueda las dos veces. **Las dos corridas dan lo mismo en el log** (giro −19.58 / −19.62°,
+eje (+88.7, −15.3) / (+88.8, −15.4)): es repetible. Volvió a ~1 cm del inicio (maje). Tiza (cm, una de las dos; anchos
+supuestos 120): I1-I2 108.6 · D1-D2 69.1 · I1-D2 151 · D1-I2 142, cierre 0.7 cm.
+
+| | log | tiza |
+|---|---|---|
+| giro | −19.62° | **−19.17°** (diferencia +0.44°) |
+| medio del eje | (+88.8, −15.4) cm | (+86.1, −20.3) con las marcas en el eje; **(+86.9, −15.3) si las marcas quedaron ~15 cm por delante del eje** (punta de las patas) |
+
+Con el doble de recorrido que G1/G2, la diferencia de giro **bajó** a 0.4° (era ~1.5°): no crece con los metros, así que
+lo de G1/G2 apunta a la marca, no al modelo. El eje: 5.6 cm de diferencia si las marcas están en el eje, 1.9 cm si
+están 15 cm adelante. Falta saber dónde se marcó y el ancho real I1-D1.
