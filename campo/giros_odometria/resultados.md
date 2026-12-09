@@ -165,3 +165,22 @@ I1-D2 133 · D1-I2 133, cierre 0.4 cm.
 La vuelta (S los mismos metros) quedó a unos cm del inicio (maje). Arreglos en la ventana: el frenado se anticipa con la
 velocidad (~2·v², mínimo 4.6 cm) y la pose ya no se pone en cero en I2. Repetir a 0.12 m/s (tortuga) antes de leer la
 escala del giro: a 0.40 m/s la marcha ya daba ~7 % alta.
+
+### 09-dic · G2 (mismo log, MARCA 4–5), tortuga, marcha 60
+
+Rueda −30.9 (δ −29.6), 0.569 m de rueda (frenado de 4.6 cm bien a esta velocidad). Volvió sobre I1/D1 «pareciendo
+perfecto» (maje). Tiza (cm): I1-D1 120 · I2-D2 120 · I1-I2 42 · D1-D2 64.9 · I1-D2 129 · D1-I2 129, cierre 0.9 cm.
+
+| | log | tiza |
+|---|---|---|
+| giro | +9.51° | **+11.11°** (diferencia +1.60°) |
+| medio del eje | (+54.4, +4.5) cm | **(+52.8, +5.1) cm** — separados 1.7 cm |
+
+**G1 y G2 juntos:** el eje cae a 0.8 y 1.7 cm de la tiza. El giro del log queda **~1.5° más a la derecha que la tiza
+en los dos** (G1 −13.1 contra −11.7; G2 +9.5 contra +11.1): no es una escala (sería al revés en un lado), es un
+corrimiento parejo. Sospechosos, sin decidir:
+1. **la marca**: 1.5° son 3 cm de error entre I y D a lo largo de 1.2 m;
+2. **un corrimiento de la recta en giro**: pediría 3–5° de δ, y la recta de 3 m del 01-dic da < 1° → poco probable;
+3. algo del arco que la recta no ve (cómo lee el `0x184` en curva).
+Qué lo separa: G4/G5 (±15°, 1.2 m de rueda): si el corrimiento sigue en ~1.5° con el doble de recorrido, es la marca;
+si crece con los metros, es del modelo.
