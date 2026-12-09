@@ -132,6 +132,21 @@ PARES["pedal_doble"] = [
     ("ELEVACION solo B", "Solo B pisado: subí las uñas 1 s. ¿Subieron?"),
     ("referencia final", "NADA pisado: Enter, contá 5, Enter"),
 ]
+# 09-dic: los botones de la PANTALLA (tortuga y parking), para leer su estado desde el teleop. Llave en ON, equipo
+# QUIETO, pie FUERA del pedal, nadie toca el multipiloto. Cada botón varias veces, para que el cambio se repita.
+PARES["pantalla"] = [
+    ("referencia", "No toques nada: Enter, contá 5, Enter. Escribí cómo están la TORTUGA y el PARKING en la pantalla"),
+    ("tortuga 1", "Enter, apretá el botón de la TORTUGA una vez, contá 5, Enter. ¿Quedó prendida o apagada?"),
+    ("tortuga 2", "Enter, apretá la TORTUGA otra vez, contá 5, Enter"),
+    ("tortuga 3", "Enter, apretá la TORTUGA otra vez, contá 5, Enter"),
+    ("tortuga 4", "Enter, apretá la TORTUGA otra vez (vuelve a como empezó), contá 5, Enter"),
+    ("quieto medio", "No toques nada: Enter, contá 5, Enter"),
+    ("parking 1", "Enter, apretá el botón del PARKING una vez, contá 5, Enter. ¿Quedó puesto o quitado?"),
+    ("parking 2", "Enter, apretá el PARKING otra vez, contá 5, Enter"),
+    ("parking 3", "Enter, apretá el PARKING otra vez, contá 5, Enter"),
+    ("parking 4", "Enter, apretá el PARKING otra vez (vuelve a como empezó), contá 5, Enter"),
+    ("referencia final", "No toques nada: Enter, contá 5, Enter"),
+]
 if guion_nombre in PARES:
     GUIONES[guion_nombre] = [k for k, _ in PARES[guion_nombre]]
 
