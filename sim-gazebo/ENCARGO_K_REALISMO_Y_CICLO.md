@@ -124,3 +124,33 @@ Qué hacer:
 **Para maje:** con flexómetro, de cada tipo de base, el ancho y alto de cada entrada, la separación entre centros, la
 altura del piso al borde de arriba de la entrada, y dónde está la válvula. Una foto de frente de cada tipo, a la altura
 de las uñas.
+
+## 7 · Agregado (10-dic): el giro real se corre más de lo que la planta supone
+
+El 10-dic se corrió G11 dos veces en el MT 122 (`campo/2026-12-10/resultados.md`, `campo/giros_odometria/resultados.md`).
+**El log se repite y la tiza no.** Es la vuelta del pasillo: retroceder 7 cm, la rueda a −97.9 (a 3.6° del tope) y
+girar 90°.
+
+| G11 | rumbo (tiza − log) | eje, tiza − log (x a lo largo del pasillo, y hacia la bahía) |
+|---|---|---|
+| 1.ª (las uñas rasparon el piso) | +0.2° | (+6.2, −3.0) cm |
+| 2.ª | +0.8° | (+9.4, −10.0) cm |
+
+La planta de `nucleo.py` solo tiene errores **fijos** (0.6° de rueda, 1.5 % de marcha). El de verdad es **aleatorio y
+grande en el pivote**, y la odometría no lo ve; lo más probable es que la motriz patine al pivotar. Hay que corregir
+`nucleo.py`:
+
+1. **La planta.** Agregá un error de pivote que el sensor no vea: por giro, un desplazamiento del eje de σ ~6 cm en x y
+   ~5 cm en y, y σ ~0.5° de rumbo, calibrado contra las dos corridas de la tabla. Poné `ESCALA_VEL` a lo del 122 (la
+   escala cargada es 6.48e-4). Control: con σ = 0 tiene que dar lo de antes, bit a bit.
+2. **El turno con franja + protectores + cámara de las uñas**, 24 llegadas × 10 semillas. Para cada llegada a la bahía:
+   - cuánto error queda después del giro y antes de `APROXIMA`;
+   - quién lo corrige: la franja o el protector vistos al terminar el giro, la marca frente a la bahía, o la cámara de
+     las uñas;
+   - **si el desplazador (±12 cm) alcanza**. Con x = 9.4 cm sobran 2.6;
+   - cuántas llegadas piden otra maniobra porque el desplazador no alcanza, o porque el rumbo pasa de 1°.
+3. **La marca tras el giro** (encargo G, paso 2) era opcional con los errores viejos. Decí si con estos deja de serlo.
+4. **La salida de la bahía:** el giro de vuelta al pasillo con este error, y en cuántos metros lo absorbe la franja
+   (el criterio de maje: al salir, la línea corrige).
+
+Resultados en `resultados_superspeed.md`; commit + push a `main`.
