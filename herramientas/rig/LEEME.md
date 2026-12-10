@@ -126,3 +126,40 @@ hay, lo dice; si hay, cambia el teclado por el panel del control. **VOLVER AL TE
   y al desconectar queda bloqueado aunque vuelva con RT apretado. **Falta el control real en la mano.**
 - Las reglas corren solo en la compu. En el ESP sigue el watchdog de 200 ms (si la ventana se cae, todo a 0). Que el
   ESP repita las reglas (como pide `docs/19`) queda pendiente.
+
+## 09-dic · Alimentar el ESP desde el DB9 (propuesta, sin armar)
+
+**maje midió el pin 6 del DB9 contra el pin 2: 37.5 V** (MT 122, llave ON). El pin 6 es el positivo de batería que pasa
+por el fusible `4F15` (2 A, «autorización de acceso»; `herramientas/serie/tabla_fusibles_de9.md`). **El pin 2 es la
+tierra del CAN, aislada del negativo de batería.** El retorno de una fuente no va al pin 2: va al **negativo de batería**
+(la ficha del multipiloto, pin 7).
+
+**El armado recomendado:**
+- ~~**Convertidor DC-DC aislado** de 36–72 V a 5 V~~ **Corregido 10-dic: de entrada ancha, 18–75 V (o 18–60 V)
+  a 5 V, 1–2 W.** La batería es de plomo de 18 celdas (39.2 V medido en reposo). Cargando sube a ~43–45 V, y **bajo carga
+  fuerte cae a ~31 V**: un convertidor que empieza en 36 V se apaga justo cuando el equipo acelera o levanta. La entrada va al pin 6 y al negativo
+  de batería; la salida queda flotando y se une a la tierra del rig (el amarillo). Así no se mezclan las tierras del
+  timón, del CAN aislado y de la batería.
+- **Un fusible propio de 0.5 A** en serie con el pin 6, y un **TVS de ~48 V** (tipo SMBJ48A) en la entrada: la tensión de
+  batería sube cargando y al frenar.
+- Que el convertidor aguante **≥ 60 V** de entrada. Uno de 40 V de máximo (el LM2596 común) no sirve.
+- Antes de usarlo, confirmar en el portafusibles que el `4F15` es de **2 A**: la tabla del 30-sep encontró tres
+  posiciones de 2 A con fusibles de 10 A.
+
+**Antes de armarlo, medir:** pin 6 contra negativo de batería, y pin 2 contra negativo de batería. Si el pin 2 da ~0 V
+contra el negativo, la «aislación» es alta impedancia y el 37.5 V de hoy salió de ahí. No cambia el armado.
+
+### La Jetson del producto final (10-dic): el pin 6 no alcanza
+
+Orin NX + carrier ~15–25 W, el L2 ~10 W y las cámaras: **~40–50 W, ~1.3 A a 38 V**. El `4F15` es de 2 A y es el
+circuito de «autorización de acceso», no una salida de accesorios. Para el producto:
+- **una alimentación propia desde la batería**: un cable al conector de batería o a la barra de distribución, con **su
+  fusible** junto a la batería;
+- **conmutada por la llave**, con un relé que cierra con la llave (si no, la Jetson descarga la batería con el equipo
+  apagado);
+- **un DC-DC aislado de entrada ancha** (18–75 V) **a 12 V, ≥ 100 W**, de los que se venden para montacargas y
+  vehículos eléctricos;
+- **apagado ordenado**: la Jetson tiene que enterarse de que la llave se bajó y apagarse sola, con unos segundos de
+  reserva (supercapacitor o un UPS chico), para no corromper el disco.
+
+El pin 6 queda para lo chico: el ESP del rig.
