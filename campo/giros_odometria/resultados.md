@@ -236,3 +236,13 @@ entre ejes del 122 (1.688 es del 118; 0.98 lo llevaría a ~1.72) o la escala de 
   01-dic). Lo tumbó: la recta con tiza del 01-dic (0.98–0.99), el avance del eje en G3 (0.981) y el giro en G3/G8/G9
   (0.977/0.987/0.975) piden lo mismo; el entre ejes se deja en 1.688 (maje). **G11 lo prueba**: si se pasa, se vuelve a
   6.61e-4. Logs de antes de esta hora llevan 6.61e-4.
+
+### 10-dic · G11, primera (`teleop_wasd_20261210-134350.log`, MARCA 1), tortuga, marcas en la punta de las patas
+
+El log: retrocedió y giró **−88.9°** (soltó en −88.4 por el frenado anticipado; a 0.05 m/s se anticipó de más), eje
+(−20.3, +13.9) cm. Pasillo de tiza a ~2.965 m (3.5 cm angosto; línea chueca, a ojo): **el culo pasó sobre la línea de
+enfrente, dentro de su grosor, sin cruzarla** (margen esperado ~4 cm con ese pasillo; 7.5 con 3.00).
+Tiza (cm): I1-I2 70 · D1-D2 104 · I1-D2 103.3 · D1-I2 59.5 (anchos 120 supuestos): **no cierra (3.7 cm)**. Sacando una
+medida, D1-I2 tendría que dar 69.4 (giro tiza −90.5°, a 1.6° del log) o I1-I2 79.8 (−95.9°); las otras dos dan
+imposibles. Correr I1/D1 juntos 2 cm no cambia nada (es una traslación). **Sin resultado: falta volver a medir** (sobre
+todo D1-I2, I1-I2 e I2-D2) o repetir.
