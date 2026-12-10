@@ -64,3 +64,6 @@ bajar). La posición de las uñas tiene que salir de la cámara de las uñas o d
 El G11 del taller se ubica **por las patas**, no por la punta de la uña: cara de la bahía a 0.95 m delante del eje de
 carga (0.77 desde la punta de las patas), cara de enfrente a 2.05 m detrás. La uña del modelo (`giros.html`, punta a
 0.98 del eje) está sin verificar en el 122: falta punta de uña → eje de carga con el pantógrafo recogido.
+- 10-dic (maje): con uñas de 1.06 el largo total es ~2.77 (no 2.91), y con el eje donde lo pone la receta **la punta de
+  la uña queda 11 cm ANTES de la cara de la bahía** (no 3 cm pasada). El giro no cambia: el margen lo pone el chasis
+  (7.5 cm). La ventana dibuja las uñas del 122 (punta a 0.84 del eje) y el G11 se ubica por las patas.

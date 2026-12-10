@@ -139,7 +139,7 @@ P_POSTE0, P_XMUNDO = 10.41, 11.147
 # las uñas (retraídas): punta a 3 cm pasada la cara del poste al empezar (como arranca la receta), 1.20 de largo,
 # dos de 0.10 con 0.73 por fuera
 UNA_PUNTA = P_XC + P_MEDIA + 0.03
-UNAS = [[(0.261, 0.365), (0.981, 0.365), (0.981, 0.235), (0.261, 0.235)], [(0.261, -0.365), (0.981, -0.365), (0.981, -0.235), (0.261, -0.235)]]   # de giros.html: punta 3 cm pasada la cara del poste al empezar el G11
+UNAS = [[(0.261, 0.365), (0.841, 0.365), (0.841, 0.235), (0.261, 0.235)], [(0.261, -0.365), (0.841, -0.365), (0.841, -0.235), (0.261, -0.235)]]   # 10-dic: uñas del 122 (1.06, no 1.20): la punta 14 cm más atrás, a 11 cm ANTES de la cara de la bahía
 
 
 def postes_y():
@@ -647,7 +647,7 @@ class Ventana:
                 self.marca(cero=False)
         # ---- G11: la receta del pasillo ----
         elif f == "ESPERA_RETRO":
-            txt = ("G11 · rueda recta. Uñas en la bahía, punta 3 cm pasada la cara del poste. Marcá I1/D1. LB y A = "
+            txt = ("G11 · rueda recta. Cara de la bahía a 0.77 m de la punta de las PATAS (uñas del 122: la punta 11 cm antes de la línea). Marcá I1/D1. LB y A = "
                    "RETROCEDER 7 cm")
         elif f == "RETRO":
             m = -V * sm
