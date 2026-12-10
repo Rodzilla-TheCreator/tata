@@ -32,3 +32,29 @@ Foto `consola_puntos_bateria.jpg`, con los puntos marcados por maje:
 
 - **verde ↔ rojo**: ¿hay un contactor o un fusible entre los dos? Si da abierto, el verde está después del contactor.
 - **¿Qué son las piezas del rojo?** Una foto de cerca: el fusible principal, el contactor y sus pernos.
+
+## La toma (10-dic, tarde · `fusibles_principales.jpg`)
+
+**verde ↔ rojo: ABIERTO** (maje). Entre los dos hay un contactor o un fusible: el verde queda **después** del contactor y
+se apaga con el hongo.
+
+En la foto, el cable que viene de la batería (línea roja, desde el conector gris) llega al **perno de arriba del fusible
+de tira de la derecha**. Abajo, el fusible baja por una barra a los bloques grandes, que parecen los contactores. **El de
+fábrica ya hace una toma igual:** en el perno de abajo del fusible de la izquierda hay un cable fino con terminal de ojo
+rojo, que alimenta el circuito de control.
+
+**Dónde va la nuestra:** en el **perno de abajo del fusible de la derecha**, después del fusible principal y antes del
+contactor. No la corta el hongo, y queda protegida por el fusible principal (además de por el nuestro).
+
+**Cómo:**
+- batería desenchufada;
+- el terminal de ojo **arriba de todo, debajo de la arandela y la tuerca**. No entre el fusible y la barra, para que la
+  corriente grande del equipo no pase por nuestro terminal;
+- apretar de nuevo como estaba;
+- **nuestro fusible a menos de 20 cm del perno**: 2 A para el ESP; para la Jetson, 5 A con cable 16 AWG;
+- después, un interruptor (o el relé de llave), el DC-DC de 18–75 V, y lo nuestro.
+
+**Antes, confirmar con la batería desenchufada:**
+- perno de arriba del fusible derecho ↔ punto rojo de la foto anterior: ~0 Ω;
+- arriba ↔ abajo del mismo fusible: ~0 Ω (fusible sano);
+- abajo ↔ verde: abierto (el contactor está entre los dos).
