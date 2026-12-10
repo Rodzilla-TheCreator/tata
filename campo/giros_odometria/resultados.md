@@ -202,3 +202,18 @@ están 15 cm adelante. Falta saber dónde se marcó y el ancho real I1-D1.
 - **Las marcas del G3 eran la punta de las patas: 120 de ancho, 18 cm por delante del centro de las ruedas de carga**
   (maje). Con `--adelante 18`: eje tiza (+87.1, −14.4) contra log (+88.8, −15.4) → **2.0 cm**. G3 queda: giro a 0.44°,
   eje a 2.0 cm. La silueta de la ventana usa ahora la punta a +0.18 (era +0.25 sin medir).
+
+### 10-dic · G8 dos veces (`teleop_wasd_20261210-112127.log`, MARCA 1–2 y 4–5), tortuga, marcas en la punta de las patas
+
+Rueda +79.1 (tope corto), 1.17 m de rueda. **El log repite**: −38.73 / −38.67°, eje (+2.3, −0.8) cm las dos veces.
+Tiza de la 2.ª (cm): I1-D1 120 · I2-D2 120 · I1-I2 38.5 · D1-D2 43.1 · I1-D2 124 · D1-I2 98.4 (cierre 1.2 cm), `--adelante 18`:
+
+| | log | tiza |
+|---|---|---|
+| giro | −38.99° | **−38.49°** (+0.50°) |
+| medio del eje | (−2.5, +0.9) cm | **(−2.5, +0.0) cm** — separados 0.9 cm |
+
+**El pivote sobre el eje de carga sale como dice el modelo: el eje se corre 2.5 cm en 39° de giro.** Con `e` mal se
+correría decenas de cm: **`e` = 0.325 (del 118) sirve en el 122.** Vuelta (S los mismos metros): según el log vuelve a
+(0.0, 0.0) y +0.16°; la tiza la deja a 2.5 cm (I3-I1) y 3.2 cm (D3-D1). La 1.ª corrida: I3 a ~1.5 cm atrás y 1.5 a la
+derecha de I1 (maje). Medidas de la vuelta en la 2.ª: I3-I2 40.1 · D3-D2 39.6.
