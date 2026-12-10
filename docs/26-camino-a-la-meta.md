@@ -18,6 +18,10 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
 - [ ] **[EQ]** El giro de 90° con odometría sola en el MT 122: G11 de `campo/giros_odometria/LEEME.md`, con tiza.
   **Acepta:** el eje de carga termina en la cruz a ±4.5 cm de lado, con el rumbo a ±1°. Si no, anotar cuánto y seguir:
   la línea y la marca lo corrigen.
+  **◐ 10-dic, una corrida:** rumbo a **0.2°** ✔; eje a **6.9 cm** ✘ (de lado frente a la bahía). El culo no cruzó la
+  línea. Según este criterio, se anota y se sigue: el rumbo sale con odometría sola, y lo de lado lo corrigen la línea,
+  la marca y la cámara de las uñas. Una repetición diría si los 6.9 cm son sistemáticos (`e`, o el cero de la rueda a
+  ~1.5°) o ruido; sin repetirla, `e` no se toca. `campo/giros_odometria/resultados.md`.
 - [ ] **[EQ]** Distancia de frenado (`campo/frenado/LEEME.md`), al menos en tortuga.
 - [x] **[EQ]** ✔ 07-dic: **el emulador del pedal y el mando funcionaron perfecto** en el 122 (`campo/2026-12-07/LEEME.md`).
 - [x] **[BC]** ✔ 07-dic: 3 rollos de cinta amarilla Wadfow de 50 mm.

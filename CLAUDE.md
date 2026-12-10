@@ -72,7 +72,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   tiza I/D y seis distancias), después T3. Resumen del 01-dic: `campo/2026-12-01/resultados.md`.
   **◐ 07/09-dic, MT 122:** C3 (topes +80.0 / −101.5). Giros desde la ventana del teleop (`teleop_wasd.py`, selector
   G1–G11 con gráfica, A = RUN): G1 0.8 cm, G2 1.7 cm, G3 2.0 cm de eje contra la tiza; G3 repetible, giro a 0.4°.
-  Marcas en la punta de las patas (`--adelante 18`). **Faltan G8, G9 y G11.** `campo/2026-12-09/resultados.md`.
+  Marcas en la punta de las patas (`--adelante 18`). **✔ 10-dic: G8 0.9 cm / 0.5°, G9 1.9 cm / 1.0° (`e` 0.325 confirmado
+  por los dos topes; escala de la marcha 6.48e-4); G11, la vuelta del pasillo: rumbo a 0.2° ✔, eje a 6.9 cm ✘ (casi
+  todo a lo largo del rumbo inicial, o sea de lado frente a la bahía); el culo no cruzó la línea.** `campo/giros_odometria/resultados.md`.
 
 - **D · El pedal doble (02-dic, en el equipo funcional, sin tocar nada).** El 122 no se mueve sin **los dos** pedales
   pisados; el emulador solo hace el cilindro (`XS160` 1–4). Seguí **`herramientas/emulador_pedal/PEDAL_DOBLE.md`**:
