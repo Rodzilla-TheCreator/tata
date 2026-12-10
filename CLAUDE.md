@@ -267,6 +267,11 @@ de la ficha; vacío gira sin retranqueo, cargado con ≥ 1 cm, margen 7 / 5 cm.
 > pantalla lo reescribe). **No hay sensor de posición de las uñas en el bus** (solo válvulas y bomba mientras se
 > mueve). Faltan G8, G9, G11. `campo/2026-12-09/resultados.md`.
 
+> **10-dic-2026 · MT 122: LA VUELTA DEL PASILLO SALE.** G8/G9 (pivotes) a 0.9/1.9 cm de la tiza: `e` = 0.325
+> confirmado. Escala de la marcha **6.48e-4** (×0.98). **G11 dos veces: rumbo a 0.2/0.8° y el culo pasó pegado a
+> la cara de enfrente sin cruzarla**; la posición se corre 7–14 cm (patina al pivotar), y al salir de la bahía eso
+> lo corrige la línea (criterio de maje). Uñas del 122: **1.06** (RETHINK 1.20). `campo/2026-12-10/resultados.md`.
+
 > **Aviso a quien lea `docs/01` a `docs/07`:** se escribieron antes de la medición de campo
 > del 24-ago-2026 y varios números quedaron desmentidos. La sección «Corregido en campo» de
 > abajo manda sobre ellos. Todavía no se reescribieron uno por uno.

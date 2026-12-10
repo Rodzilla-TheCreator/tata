@@ -15,7 +15,9 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
 
 ## Fase 0 · Mañana, 08-dic (taller + superspeed en paralelo)
 
-- [ ] **[EQ]** El giro de 90° con odometría sola en el MT 122: G11 de `campo/giros_odometria/LEEME.md`, con tiza.
+- [x] **[EQ]** ✔ 10-dic: **rumbo a 0.2 y 0.8°, el culo sin cruzar la cara de enfrente**; la posición se corre
+  7–14 cm (no se repite) y la corrige la línea al salir (criterio de maje). `campo/2026-12-10/resultados.md`.
+  Lo que se pidió: **[EQ]** El giro de 90° con odometría sola en el MT 122: G11 de `campo/giros_odometria/LEEME.md`, con tiza.
   **Acepta:** el eje de carga termina en la cruz a ±4.5 cm de lado, con el rumbo a ±1°. Si no, anotar cuánto y seguir:
   la línea y la marca lo corrigen.
   **◐ 10-dic, una corrida:** rumbo a **0.2°** ✔; eje a **6.9 cm** ✘ (de lado frente a la bahía). El culo no cruzó la
