@@ -217,3 +217,18 @@ Tiza de la 2.ª (cm): I1-D1 120 · I2-D2 120 · I1-I2 38.5 · D1-D2 43.1 · I1-D
 correría decenas de cm: **`e` = 0.325 (del 118) sirve en el 122.** Vuelta (S los mismos metros): según el log vuelve a
 (0.0, 0.0) y +0.16°; la tiza la deja a 2.5 cm (I3-I1) y 3.2 cm (D3-D1). La 1.ª corrida: I3 a ~1.5 cm atrás y 1.5 a la
 derecha de I1 (maje). Medidas de la vuelta en la 2.ª: I3-I2 40.1 · D3-D2 39.6.
+
+### 10-dic · G9 (mismo log, MARCA 7–8), marcha 100 con tortuga (0.12 m/s), marcas en la punta de las patas
+
+Rueda −100.6 (tope largo), 1.21 m de rueda. Tiza (cm): I1-D1 120 · I2-D2 120 · I1-I2 40.1 · D1-D2 42.9 · I1-D2 99 ·
+D1-I2 124.2 (cierre 0.8 cm), `--adelante 18`. Vuelta: I3-I1 1.2, D3-D1 1.7.
+
+| | log | tiza |
+|---|---|---|
+| giro | +40.06° | **+39.07°** (−0.99°) |
+| medio del eje | (+3.1, +1.1) cm | **(+1.2, +0.9) cm** — separados 1.9 cm |
+
+**Los dos pivotes calzan:** el eje se mueve 1–3 cm en ~39° de los dos lados → **`e` = 0.325 confirmado en el 122, por
+los dos topes.** Y la escala del giro (tiza / log) sale pareja en todo lo bien marcado: **G3 0.977 · G8 0.987 · G9
+0.975 → ~0.98**: la odometría cuenta ~2 % de giro de más (en 90° serían ~1.8°, y G11 acepta ±1°). Sospechosos: el
+entre ejes del 122 (1.688 es del 118; 0.98 lo llevaría a ~1.72) o la escala de la marcha en giro. No se toca hasta G11.
