@@ -58,3 +58,10 @@ contactor. No la corta el hongo, y queda protegida por el fusible principal (ade
 - perno de arriba del fusible derecho ↔ punto rojo de la foto anterior: ~0 Ω;
 - arriba ↔ abajo del mismo fusible: ~0 Ω (fusible sano);
 - abajo ↔ verde: abierto (el contactor está entre los dos).
+
+**✔ Confirmado (10-dic, maje, batería desenchufada; puntos en `donde_medir.jpg`):**
+- A ↔ B (arriba ↔ abajo del fusible derecho): **~0 Ω**, el fusible está sano;
+- B ↔ C (abajo ↔ verde): **abierto**, B está antes del contactor.
+
+**La toma va en B.** La tercera medición (A ↔ punto rojo) no hizo falta: la línea roja va directo a la batería.
+Falta: comprar el ojal, el portafusible y el DC-DC de 18–75 V, y ponerla. No se ha conectado nada.
