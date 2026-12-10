@@ -256,3 +256,22 @@ está a 3.6° del tope largo (−101.5).
 
 **Nota de maje sobre la primera G11 (10-dic):** las uñas iban **raspando el piso** durante la corrida. Eso arrastra el
 frente y puede explicar parte de los 6.9 cm (la odometría no ve un patinazo). Se repite con las uñas arriba.
+
+### 10-dic · G11, segunda (`teleop_wasd_20261210-153524.log`, MARCA 1), tortuga, marcha 102 (0.12 m/s)
+
+Mismo pasillo (11 cm a la punta de las uñas, 12 cm al culo, de casualidad). En la primera las uñas **rasparon el piso**
+(maje). Vuelta: I3 y D3 a 2 cm de I1 y D1. Tiza (cm): I1-I2 77.5 · D1-D2 98.4 · I1-D2 115.5 · D1-I2 54.3, cierre 1.2 cm.
+
+| | log | tiza |
+|---|---|---|
+| giro | −89.71° | **−88.89°** (+0.82°) ✔ |
+| medio del eje | (−21.0, +13.8) cm | **(−11.6, +3.8) cm** — separados **13.7 cm** ✘ |
+
+**Las dos G11 juntas:** el log se repite (eje (−20.3, +13.9) y (−21.0, +13.8)), **la tiza no**: (−14.1, +10.9) y
+(−11.6, +3.8), 7 cm entre sí. El `e` que «explicaría» cada una tampoco se repite (0.279 y 0.229). Lectura: con la rueda
+a −97.9 (a 3.6° del tope) **el equipo no hace dos veces lo mismo y la odometría no lo ve** (patinaje de la motriz al
+pivotar; en la 1.ª, además, las uñas rozando el piso). No se toca `e` (G8/G9 lo apoyan).
+
+**Respuesta a la pregunta de la tarea B: la vuelta del pasillo con odometría sola da el RUMBO (0.2 y 0.8°, acepta 1°)
+pero NO la POSICIÓN (7–14 cm, acepta 3).** Hace falta una corrección después del giro (la línea, la marca frente a la
+bahía, ArUco o la cámara de las uñas), como ya suponía la sim (`sim-gazebo/`: la marca tras el giro, uñas 1.6 → 1.1 cm).
