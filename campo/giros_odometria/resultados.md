@@ -253,3 +253,6 @@ pasillo; 7.5 con 3.00). Tiza (cm, anchos 120): I1-I2 70 · D1-D2 104 · I1-D2 11
 largo del rumbo inicial). `odometria_log.py` dice que un `e` de 0.279 (no 0.325) lo explicaría dejando 2.2 cm; pero G8 y
 G9 (eje a 0.9 y 1.9 cm) apoyan 0.325. Sin decidir: repetir G11 (¿es repetible?) antes de tocar `e`. La rueda en −97.9
 está a 3.6° del tope largo (−101.5).
+
+**Nota de maje sobre la primera G11 (10-dic):** las uñas iban **raspando el piso** durante la corrida. Eso arrastra el
+frente y puede explicar parte de los 6.9 cm (la odometría no ve un patinazo). Se repite con las uñas arriba.
