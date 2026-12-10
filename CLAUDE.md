@@ -74,7 +74,9 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   G1–G11 con gráfica, A = RUN): G1 0.8 cm, G2 1.7 cm, G3 2.0 cm de eje contra la tiza; G3 repetible, giro a 0.4°.
   Marcas en la punta de las patas (`--adelante 18`). **✔ 10-dic: G8 0.9 cm / 0.5°, G9 1.9 cm / 1.0° (`e` 0.325 confirmado
   por los dos topes; escala de la marcha 6.48e-4); G11, la vuelta del pasillo: rumbo a 0.2° ✔, eje a 6.9 cm ✘ (casi
-  todo a lo largo del rumbo inicial, o sea de lado frente a la bahía); el culo no cruzó la línea.** `campo/giros_odometria/resultados.md`.
+  todo a lo largo del rumbo inicial, o sea de lado frente a la bahía); el culo no cruzó la línea. G11 segunda: rumbo a
+  0.8° ✔, eje a 13.7 cm ✘; el log se repite y la tiza no → la vuelta del pasillo da el RUMBO con odometría sola, la
+  POSICIÓN no (7–14 cm): pide corrección después del giro.** `campo/giros_odometria/resultados.md`.
 
 - **D · El pedal doble (02-dic, en el equipo funcional, sin tocar nada).** El 122 no se mueve sin **los dos** pedales
   pisados; el emulador solo hace el cilindro (`XS160` 1–4). Seguí **`herramientas/emulador_pedal/PEDAL_DOBLE.md`**:
