@@ -334,7 +334,7 @@ class Ventana:
         self.lPrueba.pack(side="left", padx=10, fill="x", expand=True)   # 09-dic: a la derecha de CANCELAR
         self.pr = None
         self.camino_T = self.vel_T = 0.0
-        self.tim_T, self.pie_T, self.paro_T = "?", "?", 0
+        self.tim_T, self.pie_T, self.paro_T, self.park_T = "?", "?", 0, "?"
         fm = tk.Frame(r, bg="#1e2228"); fm.pack(fill="x", padx=10)          # 09-dic: «quieto» y los números en un renglón
         self.lMando = tk.Label(fm, text="", fg="#f0b429", bg="#1e2228", font=("Consolas", 12, "bold"))
         self.lMando.pack(side="left")
@@ -526,6 +526,8 @@ class Ventana:
                 self.abortar("el pedal no está PISADO (%s): sostené LB" % self.pie_T)
             elif self.ctl and self.e_ctl and self.e_ctl.get("lt", 0) > 0.05:
                 self.abortar("LT (frenar)")
+            elif self.park_T == "SI":
+                self.abortar("el PARKING está puesto (quitalo en la pantalla)")
             elif self.tim_T in ("SIGNO_MAL", "SIN_184"):
                 self.abortar("timón: %s" % self.tim_T)
         f = pr["fase"]
@@ -861,7 +863,10 @@ class Ventana:
         if self.pr is not None and self.pr.get("tipo") == "hidr":
             self.paso_hidr()                           # maje maneja la hidráulica con el control; la ventana solo guía
         elif self.pr is not None:                      # 09-dic: la prueba manda la marcha y la rueda; nada más se mueve
-            m, y, p, b, h = self.paso_prueba(sm), 0, 0, 0, 0
+            mp = self.paso_prueba(sm)
+            if self.pr is not None and self.pr["fase"] not in ("FIN", "ABORTADA"):
+                m, y, p, b, h = mp, 0, 0, 0, 0
+            # 10-dic: TERMINADA o ABORTADA: el mando vuelve a maje aunque no haya apretado A (antes quedaba en 0)
         if self.ctl:                                   # con el control: LB sostenido y sin bloqueo
             e_pie = 1 if (self.e_ctl and self.e_ctl.get("lb") and self.reglas and not self.reglas.bloqueado) else 0
         else:
@@ -883,7 +888,10 @@ class Ventana:
             if b & bit: partes.append(nom)
         if h: partes.append("PITO")
         if ("a" in t) != ("d" in t): partes.append("RUEDA %s" % ("←" if "a" in t else "→"))
-        self.lMando.configure(text="  ·  ".join(partes) if partes else "quieto")
+        if m and self.park_T == "SI":               # 10-dic: 282 tics con marcha y pedal pisado, quieto: era el parking
+            partes.insert(0, "¡PARKING PUESTO: NO ANDA! (quitalo en la pantalla)")
+        self.lMando.configure(text="  ·  ".join(partes) if partes else "quieto",
+                              fg="#ef5350" if (m and self.park_T == "SI") else "#f0b429")
 
         while not entrada.empty():
             l = entrada.get()
@@ -920,6 +928,7 @@ class Ventana:
                 self.quieto = abs(float(kv["vel"])) < QUIETO_MS and kv.get("can") == "OPERACIONAL"
                 self.vel_T, self.camino_T = float(kv["vel"]), float(kv["camino"])
                 self.tim_T, self.pie_T = kv.get("tim", "?"), kv.get("pie", "?")
+                self.park_T = kv.get("parking", "?")
                 self.paro_T = int(kv.get("paro", "0") or 0)
             except (KeyError, ValueError):
                 self.quieto = False
