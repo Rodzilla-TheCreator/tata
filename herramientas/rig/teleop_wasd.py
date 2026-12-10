@@ -125,8 +125,30 @@ def mandar(t):
 
 # 09-dic: la silueta del equipo en su marco (x hacia las uñas, y a la izquierda), APROXIMADA: culo a 1.93 del eje de carga
 # (medido 07-dic), capó 1.065, patas 1.315 en sus últimos 0.48 m; la punta de las patas a +0.18 (medido 09-dic).
-SILUETA = [(-1.93, -0.5325), (-0.30, -0.5325), (-0.30, -0.6575), (0.18, -0.6575), (0.18, 0.6575), (-0.30, 0.6575),
-           (-0.30, 0.5325), (-1.93, 0.5325)]
+# 10-dic: la silueta de campo/giros_odometria/giros.html (culo en ARCO, de la ficha, xpiv 1.929), con la punta de
+# las patas en +0.18 (medida 09-dic). La de antes era un rectángulo con el culo en esquina: le daba 15 cm de más al
+# barrido del G11 (−6.6 cm de margen en vez de los +8 de la receta).
+SILUETA = [(-1.738, 0.532), (-0.219, 0.532), (-0.219, 0.657), (0.18, 0.657), (0.18, -0.657), (-0.219, -0.657), (-0.219, -0.532), (-1.738, -0.532), (-1.74, -0.532), (-1.748, -0.532), (-1.756, -0.531), (-1.763, -0.53), (-1.771, -0.529), (-1.779, -0.527), (-1.786, -0.524), (-1.793, -0.521), (-1.8, -0.518), (-1.807, -0.515), (-1.814, -0.511), (-1.82, -0.507), (-1.827, -0.502), (-1.833, -0.497), (-1.838, -0.492), (-1.844, -0.486), (-1.849, -0.481), (-1.854, -0.475), (-1.858, -0.468), (-1.863, -0.462), (-1.867, -0.455), (-1.87, -0.448), (-1.873, -0.44), (-1.876, -0.433), (-1.879, -0.425), (-1.881, -0.415), (-1.889, -0.381), (-1.895, -0.348), (-1.902, -0.315), (-1.907, -0.281), (-1.912, -0.247), (-1.916, -0.214), (-1.92, -0.18), (-1.923, -0.146), (-1.925, -0.112), (-1.927, -0.078), (-1.929, -0.044), (-1.929, -0.011), (-1.929, 0.023), (-1.928, 0.057), (-1.927, 0.091), (-1.925, 0.125), (-1.922, 0.159), (-1.919, 0.193), (-1.915, 0.226), (-1.91, 0.26), (-1.905, 0.294), (-1.899, 0.327), (-1.893, 0.361), (-1.886, 0.394), (-1.88, 0.42), (-1.878, 0.428), (-1.875, 0.435), (-1.872, 0.443), (-1.869, 0.45), (-1.865, 0.457), (-1.861, 0.464), (-1.857, 0.471), (-1.852, 0.477), (-1.847, 0.483), (-1.842, 0.489), (-1.836, 0.494), (-1.83, 0.499), (-1.824, 0.504), (-1.818, 0.508), (-1.812, 0.512), (-1.805, 0.516), (-1.798, 0.52), (-1.791, 0.523), (-1.783, 0.525), (-1.776, 0.527), (-1.768, 0.529), (-1.76, 0.531), (-1.752, 0.532), (-1.744, 0.532)]
+
+
+# 10-dic: el pasillo del G11 en el marco del inicio (x hacia la bahía, y a la izquierda), de giros.html (RECETA):
+# eje del pasillo a 0.549 detrás del eje de carga, caras de poste a ±1.50, postes de 12 cm cada 2.47 (el primero en
+# x_mundo 10.41, con x_mundo = 11.147 − y), la cara del cubo 6 cm detrás de la del poste, en la luz de la bahía.
+P_XC, P_MEDIA, P_POSTE, P_PASO, P_REC = -0.549, 1.50, 0.12, 2.47, 0.06
+P_POSTE0, P_XMUNDO = 10.41, 11.147
+# las uñas (retraídas): punta a 3 cm pasada la cara del poste al empezar (como arranca la receta), 1.20 de largo,
+# dos de 0.10 con 0.73 por fuera
+UNA_PUNTA = P_XC + P_MEDIA + 0.03
+UNAS = [[(0.261, 0.365), (0.981, 0.365), (0.981, 0.235), (0.261, 0.235)], [(0.261, -0.365), (0.981, -0.365), (0.981, -0.235), (0.261, -0.235)]]   # de giros.html: punta 3 cm pasada la cara del poste al empezar el G11
+
+
+def postes_y():
+    """Los tramos en y (marco del inicio) que ocupan los postes, de cada lado."""
+    out = []
+    for j in range(-4, 5):
+        xw = P_POSTE0 + j * P_PASO
+        out.append((P_XMUNDO - xw - P_POSTE, P_XMUNDO - xw))
+    return out
 
 
 def trayectoria_giro(g):
@@ -176,6 +198,10 @@ class VentanaGiro:
         for q in (self.poses[0], self.poses[self.i_fin]):
             pts += self.silueta(q)
         pts += [(q[0], q[1]) for q in self.poses]
+        if g[1] == "receta":                      # que entren las dos caras del pasillo
+            pts += [(P_XC + P_MEDIA + 0.15, 0.0), (P_XC - P_MEDIA - 0.15, 0.0)]
+            y_postes = [y for par in postes_y() for y in par if -2.2 < y < 1.0]   # los dos postes de la bahía
+            pts += [(0.0, y) for y in y_postes]
         xs, ys = [p_[0] for p_ in pts], [p_[1] for p_ in pts]
         cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
         lado = max(max(xs) - min(xs), max(ys) - min(ys)) + 1.0
@@ -183,6 +209,26 @@ class VentanaGiro:
         self.cx, self.cy = cx, cy
         self.w.title("giro %s · rueda %s · predicho %s" % (g[0], g[1], g[3]))
         self.dibujar(None)
+
+    @staticmethod
+    def mover(q, pts):
+        x, y, th = q
+        c, s_ = math.cos(th), math.sin(th)
+        return [(x + px * c - py * s_, y + px * s_ + py * c) for px, py in pts]
+
+    def margen_pasillo(self):
+        """Lo más cerca que pasa el chasis del pasillo en todo el giro (cm), con la regla de giros.html: frente a un poste
+        manda la cara del poste (±1.50); en la luz de la bahía, la cara del cubo (6 cm más allá). Devuelve (cm, y)."""
+        def en_luz(y):
+            o = ((P_XMUNDO - y - P_POSTE0) % P_PASO + P_PASO) % P_PASO
+            return o >= P_POSTE
+        m, donde = 9.0, 0.0
+        for q in self.poses[::2]:
+            for x, y in self.silueta(q):
+                lim = (P_MEDIA + (P_REC if en_luz(y) else 0.0)) - abs(x - P_XC)
+                if lim < m:
+                    m, donde = lim, y
+        return 100 * m, donde
 
     @staticmethod
     def silueta(q):
@@ -219,9 +265,35 @@ class VentanaGiro:
         c.create_text(320, 10, text="metros · arriba = hacia las uñas al empezar · cuadro de %.1f m" % paso,
                       fill="#9aa4b1", font=("Segoe UI", 9))
 
+        if self.g[1] == "receta":
+            col_p = "#d9b97a"
+            for sgn, nombre in ((1, "cara del rack (la bahía)"), (-1, "cara de enfrente · pasillo 3.00 m")):
+                xf = P_XC + sgn * P_MEDIA
+                a = self.a_px(xf, 20); b = self.a_px(xf, -20)
+                c.create_line(a[0], a[1], b[0], b[1], fill=col_p, width=2)
+                for y0, y1 in postes_y():           # los postes, 12 cm de hondo hacia el rack
+                    p1 = self.a_px(xf, y0); p2 = self.a_px(xf + sgn * P_POSTE, y1)
+                    c.create_rectangle(p1[0], p1[1], p2[0], p2[1], fill=col_p, outline="")
+                tx, ty = self.a_px(xf + sgn * 0.22, self.cy)
+                c.create_text(tx, ty, text=nombre, fill=col_p, font=("Segoe UI", 9, "bold"))
+            # la cara del cubo, 6 cm detrás de la del poste, en la luz de la bahía
+            ps = sorted(postes_y())
+            for sgn in (1, -1):
+                for (a0, a1), (b0, b1) in zip(ps, ps[1:]):
+                    xc = P_XC + sgn * (P_MEDIA + P_REC)
+                    p1 = self.a_px(xc, a1); p2 = self.a_px(xc, b0)
+                    c.create_line(p1[0], p1[1], p2[0], p2[1], fill=col_p, dash=(3, 3))
+            m1, _ = self.margen_pasillo()
+            c.create_text(320, 42, text="margen del chasis al pasillo en todo el giro: %.1f cm (la receta da 8; en la luz de "
+                          "la bahía cuenta la cara del cubo)" % m1, fill="#ffd54f" if m1 > 3 else "#ef5350",
+                          font=("Segoe UI", 9, "bold"))
+
         def sil(q, col, ancho=2, guion=None):
             pts = [v for p_ in self.silueta(q) for v in self.a_px(*p_)]
             c.create_polygon(pts, outline=col, fill="", width=ancho, dash=guion)
+            for una in UNAS:                         # las uñas, finitas
+                pu = [v for p_ in self.mover(q, una) for v in self.a_px(*p_)]
+                c.create_polygon(pu, outline=col, fill="", width=1, dash=guion)
             ax, ay = self.a_px(q[0], q[1])
             fx, fy = self.a_px(q[0] + 0.5 * math.cos(q[2]), q[1] + 0.5 * math.sin(q[2]))
             c.create_line(ax, ay, fx, fy, fill=col, arrow="last", width=2)
