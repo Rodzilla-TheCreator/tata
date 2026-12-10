@@ -232,3 +232,7 @@ D1-I2 124.2 (cierre 0.8 cm), `--adelante 18`. Vuelta: I3-I1 1.2, D3-D1 1.7.
 los dos topes.** Y la escala del giro (tiza / log) sale pareja en todo lo bien marcado: **G3 0.977 · G8 0.987 · G9
 0.975 → ~0.98**: la odometría cuenta ~2 % de giro de más (en 90° serían ~1.8°, y G11 acepta ±1°). Sospechosos: el
 entre ejes del 122 (1.688 es del 118; 0.98 lo llevaría a ~1.72) o la escala de la marcha en giro. No se toca hasta G11.
+- **10-dic, cargado al ESP: escala de la marcha 6.48e-4** (6.61e-4 × 0.98). Decía 6.61e-4 (3 m de cinta, culo a ojo,
+  01-dic). Lo tumbó: la recta con tiza del 01-dic (0.98–0.99), el avance del eje en G3 (0.981) y el giro en G3/G8/G9
+  (0.977/0.987/0.975) piden lo mismo; el entre ejes se deja en 1.688 (maje). **G11 lo prueba**: si se pasa, se vuelve a
+  6.61e-4. Logs de antes de esta hora llevan 6.61e-4.

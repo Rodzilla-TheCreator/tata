@@ -96,7 +96,7 @@ const int DAC_V = 25, DAC_C = 26;
 const uint32_t ID_ANG = 0x184;
 // ---- odometría (23-nov): 0x188 b2-b3 int16 x 7.30e-4 = m/s de la rueda motriz (+ = hacia las uñas) ----
 const uint32_t ID_VEL = 0x188;
-const float ESCALA_VEL = 6.61e-4f;   // MT 122 (01-dic): 0.905 x 7.30e-4 (3 m de cinta ida y vuelta). El del 23-nov era 7.30e-4
+const float ESCALA_VEL = 6.48e-4f;   // MT 122, 10-dic: 6.61e-4 x 0.98 (tiza: recta 01-dic 0.98-0.99, G3 avance 0.981, giro G3/G8/G9 0.977/0.987/0.975). Antes 6.61e-4 (3 m de cinta a ojo, 01-dic); el 118 era 7.30e-4
 float vel = 0, dist = 0, recorrido = 0;  // m/s, m con signo, m sin signo
 uint32_t tVel = 0;
 const float ANG_MIN = -120.0f, ANG_MAX = 100.0f,  /* 07-dic: era -100/78, recortaba antes del tope (C3 dio -99.6 / 77.7); el tope lo pone el equipo y SIN_RESP suelta */ BANDA = 0.5f, KP = 30.0f, RATE_MAX = 180.0f, RATE_MIN = 25.0f;
