@@ -239,10 +239,17 @@ entre ejes del 122 (1.688 es del 118; 0.98 lo llevaría a ~1.72) o la escala de 
 
 ### 10-dic · G11, primera (`teleop_wasd_20261210-134350.log`, MARCA 1), tortuga, marcas en la punta de las patas
 
-El log: retrocedió y giró **−88.9°** (soltó en −88.4 por el frenado anticipado; a 0.05 m/s se anticipó de más), eje
-(−20.3, +13.9) cm. Pasillo de tiza a ~2.965 m (3.5 cm angosto; línea chueca, a ojo): **el culo pasó sobre la línea de
-enfrente, dentro de su grosor, sin cruzarla** (margen esperado ~4 cm con ese pasillo; 7.5 con 3.00).
-Tiza (cm): I1-I2 70 · D1-D2 104 · I1-D2 103.3 · D1-I2 59.5 (anchos 120 supuestos): **no cierra (3.7 cm)**. Sacando una
-medida, D1-I2 tendría que dar 69.4 (giro tiza −90.5°, a 1.6° del log) o I1-I2 79.8 (−95.9°); las otras dos dan
-imposibles. Correr I1/D1 juntos 2 cm no cambia nada (es una traslación). **Sin resultado: falta volver a medir** (sobre
-todo D1-I2, I1-I2 e I2-D2) o repetir.
+Retrocedió 7 cm y giró con la rueda en −97.9 (δ −96.6). Pasillo de tiza a ~2.965 m (3.5 cm angosto; línea chueca, a
+ojo): **el culo pasó sobre la línea de enfrente, dentro de su grosor, sin cruzarla** (margen esperado ~4 cm con ese
+pasillo; 7.5 con 3.00). Tiza (cm, anchos 120): I1-I2 70 · D1-D2 104 · I1-D2 113.3 · D1-I2 59.5, cierre 1.1 cm,
+`--adelante 18`.
+
+| | log | tiza |
+|---|---|---|
+| giro | −88.92° | **−88.70°** (+0.22°) ✔ (acepta ±1°) |
+| medio del eje | (−20.3, +13.9) cm | **(−14.1, +10.9) cm** — separados **6.9 cm** ✘ (acepta 3) |
+
+**El rumbo de la vuelta del pasillo sale con odometría sola; la posición del eje, no todavía** (6 cm, casi todo a lo
+largo del rumbo inicial). `odometria_log.py` dice que un `e` de 0.279 (no 0.325) lo explicaría dejando 2.2 cm; pero G8 y
+G9 (eje a 0.9 y 1.9 cm) apoyan 0.325. Sin decidir: repetir G11 (¿es repetible?) antes de tocar `e`. La rueda en −97.9
+está a 3.6° del tope largo (−101.5).
