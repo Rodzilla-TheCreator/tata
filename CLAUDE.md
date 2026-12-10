@@ -349,6 +349,7 @@ Todo esto contradice lo que estaba escrito antes. **Manda esta sección.**
 | Culo → rueda motriz (07-nov) | — | **0.240** (cota del dibujo); de serie culo → eje de carga = 0.240 + 1.562 = 1.802 | hoja VDI, dibujo de costado |
 | Entre ejes (23-nov) | 1.562 (ficha de serie); 1.688 deducido del largo de 2.91 | **1.69, medido** → batería de 539, `XPIV` **1.928** | flexómetro, motriz → línea de las ruedas de carga en perpendicular (EDR18N2 funcional prestado). La motriz va en la esquina bajo el timón, con una rueda de apoyo en la otra esquina |
 | `W_MAX` y `XPIV` (07-dic, MT 122) | 1.315 de tabla, nunca medido; `XPIV` 1.928 derivado | **1.315 y 1.93, medidos** | flexómetro, maje. Chasis a 6 cm del piso, punto más bajo de la torre a 5.5 cm. `campo/2026-12-07/medidas.md` |
+| `FLEN` en el MT 122 (10-dic) | 1.20 (RETHINK, 24-ago) | **1.06** en el 122: otras uñas. RETHINK sigue en 1.20 | flexómetro, maje, punta → cara vertical de la uña. `campo/2026-12-07/medidas.md` |
 
 > **Superado el 06-nov** por las filas de arriba (`analisis/rutas_resultados.md`, v3): δmax es 90° y `XPIV` sale del largo.
 

@@ -58,3 +58,9 @@ bajar). La posición de las uñas tiene que salir de la cámara de las uñas o d
   corregidas (cruceta → = arriba; teclas I = arriba, K = abajo).
 - **El desplazador en su tope mueve un poco las uñas** arriba/abajo (maje). El log muestra que la ventana mandaba solo el
   desplazador (y = 0): no es nuestro mando. Sin explicar; comparar con el multipiloto real.
+
+| uña: punta → cara vertical (talón) | **1.06 m** (10-dic, MT 122) | 1.20 de RETHINK (24-ago, equipo del cliente, «punta a torre»): **son otras uñas** |
+
+El G11 del taller se ubica **por las patas**, no por la punta de la uña: cara de la bahía a 0.95 m delante del eje de
+carga (0.77 desde la punta de las patas), cara de enfrente a 2.05 m detrás. La uña del modelo (`giros.html`, punta a
+0.98 del eje) está sin verificar en el 122: falta punta de uña → eje de carga con el pantógrafo recogido.
