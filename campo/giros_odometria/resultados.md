@@ -275,3 +275,7 @@ pivotar; en la 1.ª, además, las uñas rozando el piso). No se toca `e` (G8/G9 
 **Respuesta a la pregunta de la tarea B: la vuelta del pasillo con odometría sola da el RUMBO (0.2 y 0.8°, acepta 1°)
 pero NO la POSICIÓN (7–14 cm, acepta 3).** Hace falta una corrección después del giro (la línea, la marca frente a la
 bahía, ArUco o la cámara de las uñas), como ya suponía la sim (`sim-gazebo/`: la marca tras el giro, uñas 1.6 → 1.1 cm).
+- **Criterio de maje (10-dic), que manda sobre el «✘» de la posición:** al SALIR de la bahía no importa dónde crea la
+  odometría que quedó el eje, porque la línea lo corrige; lo que importaba era el rumbo y que el culo no cruzara la cara
+  de enfrente, y las dos cosas salieron. Al ENTRAR, la vuelta repite el camino a ~2 cm (I3/D3 contra I1/D1 en las dos
+  corridas). **El giro de la vuelta del pasillo queda resuelto con odometría; la posición fina la da la línea.**
