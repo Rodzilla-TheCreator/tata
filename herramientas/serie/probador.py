@@ -94,7 +94,7 @@ class App:
                         ("LOOPBACK",         self.loopback)):
             self.items.append(self.opcion(menu, txt, fn))
 
-        tk.Label(menu, text="\n  LOOPBACK necesita\n  jumper entre los\n  pines 2 y 3\n",
+        tk.Label(menu, text="\n  LOOPBACK y COMPLETA\n  necesitan jumper\n  entre los pines 2 y 3\n",
                  font=F(9, False), bg=PANEL, fg=LUZ, justify="left").pack(pady=6)
 
         pan = tk.Frame(cuerpo, bg=SOMBRA, highlightbackground=BORDE,
@@ -331,13 +331,19 @@ class App:
         self.p("   2 · PARIDAD", "luz")
         par = self._paridad()
         self.p()
+        # (11-dic) el loopback entra al veredicto: velocidad y paridad no tocan los pines del DB9, y un CH340 aprobó
+        # «ESTE SIRVE» y falló el loopback (CLAUDE.md, deuda). Solo el loopback prueba que el conector pasa datos
+        self.p("   3 · LOOPBACK (con el puente 2-3 puesto)", "luz")
+        lb = self._loopback()
+        self.p()
         self._resumen_velocidad(tope)
 
         vel_ok = tope >= META_NECESITA
         par_ok = sum(par.values()) == 3
+        lb_ok = lb == 4
         self.p()
         self.p()
-        if vel_ok and par_ok:
+        if vel_ok and par_ok and lb_ok:
             self.p("   ╔══════════════════════════════════════╗", "ok")
             self.p("   ║        E S T E   S I R V E           ║", "ok")
             self.p("   ╚══════════════════════════════════════╝", "ok")
@@ -352,6 +358,9 @@ class App:
             if not par_ok:
                 faltan = [k for k, v in par.items() if not v]
                 self.p(f"   · No acepta paridad: {', '.join(faltan)}.", "mal")
+            if not lb_ok:
+                self.p(f"   · El loopback volvió en {lb} de 4 velocidades.", "mal")
+                self.p("     ¿Está el puente 2-3? Sin loopback no se sabe si el conector pasa datos.", "mal")
 
 
 if __name__ == "__main__":

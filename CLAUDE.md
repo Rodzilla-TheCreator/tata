@@ -794,7 +794,7 @@ Los dos controles pasaron. La cadena mide lo que dice medir.
 | `herramientas/serie/lineas_edr.py` | levanta DTR/RTS por fases y escucha. Pone tensión en los pines 4 y 7 |
 | `herramientas/serie/saludo_edr.py` | **transmite** saludos y lecturas CiA 309-3, nunca escrituras. `--seco`, `--banco`, y separa eco deformado de respuesta |
 
-> **Defecto conocido de `probador.py`:** el veredicto «ESTE SIRVE» solo exige velocidad y
+> **(Arreglado el 11-dic: ahora exige loopback.)** **Defecto conocido de `probador.py`:** el veredicto «ESTE SIRVE» solo exige velocidad y
 > paridad, y ninguna de esas dos toca los pines del DB9. Un cable puede aprobar y fallar
 > loopback completo — **pasó exactamente eso** con el CH340 de reemplazo. **Solo el loopback
 > prueba que el conector pasa datos.** Arreglar el veredicto o leerlo con esa advertencia.
@@ -991,8 +991,11 @@ shaders 10–40 min con la ventana aparentemente colgada; **no matarlo**.
 
 ### 6 · Deuda menor, anotada para que no se pierda
 
-- `sim-web/build.py` tiene **el mismo bug de encoding** que se corrigió en `build_sec.py`:
-  abre sin declarar utf-8 y revienta en Windows. No se tocó porque no se pidió.
+- ~~`sim-web/build.py` tiene **el mismo bug de encoding** que se corrigió en `build_sec.py`:
+  abre sin declarar utf-8 y revienta en Windows. No se tocó porque no se pidió.~~ **Arreglado el 11-dic:** además
+  abría `tpl.html` relativo a la carpeta, así que desde la raíz no corría en ninguna máquina. Los cuatro builds toman
+  three.js de `node_modules` o, si no está, del que trae `sim-web/dist/` (`sim-web/_three.py`); los cuatro HTML salen
+  idénticos byte a byte a los versionados.
 - `sim-isaac/tata_sim.py` usa `--nivel scrappy|industrial|produccion|maximo`. El CLI
   **contradice la regla de este archivo** de no usar "scrappy".
 - `docs/01` a `docs/07` no se reescribieron tras la medición de campo.
@@ -1004,7 +1007,8 @@ shaders 10–40 min con la ventana aparentemente colgada; **no matarlo**.
 - `analisis/planificador_giro.py` → `silueta()` **no modela las uñas**. Sus números de 90° y
   180° son solo chasis. Detallado arriba. *(05-nov: `planificador_rutas.py` sí las modela; el
   viejo queda como referencia de lo que se calculó el 18-sep.)*
-- `herramientas/serie/probador.py` da «ESTE SIRVE» sin exigir loopback. Detallado arriba.
+- ~~`herramientas/serie/probador.py` da «ESTE SIRVE» sin exigir loopback. Detallado arriba.~~ **Arreglado el 11-dic:**
+  la PRUEBA COMPLETA corre el loopback (con el puente 2-3) y exige las 4 velocidades.
 - El menú de servicio del display (`Settings → Menu → lift / drive / steer`) se encontró pero
   **no se documentó cómo se entra ni qué hay adentro**. Vale fotos si sobra tiempo; no es la
   prioridad, el conector sí.
@@ -1103,7 +1107,7 @@ hablar como si lo estuvieran infla el proyecto y compromete tiempo ajeno que nad
 ```bash
 python build_sec.py                  # simulación de secuencia
 python build_actual.py               # visor del sector A
-python3 sim-web/build.py             # simulador completo  (ojo: falla en Windows)
+python3 sim-web/build.py             # simulador completo  (11-dic: ya no falla en Windows)
 python3 sim-web/build_operador.py    # vista de operador
 python3 datos/extract3d.py           # re-extraer geometría del DXF (necesita el .dxf)
 python3 sim-isaac/export_usd.py      # regenerar la escena USD
