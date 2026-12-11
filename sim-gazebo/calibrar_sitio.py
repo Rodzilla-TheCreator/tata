@@ -355,22 +355,27 @@ def sim(marca_mal=0.0, semilla=0, sitio='taller'):
     return cal, r1['escala'], ok
 
 
-def aceptacion(n=30, calibrado=True, gz=False):
-    S = CL.cargar_sitio('taller')
+BAHIA = {'taller': 1, 'rethink': 4}     # (11-dic) la bahía de prueba de cada sitio (rethink: entre los postes 4 y 5)
+
+
+def aceptacion(n=30, calibrado=True, gz=False, sitio='taller', bahia=None, verdad_extra=None):
+    S = CL.cargar_sitio(sitio)
     V = CL.verdad_mal(S)
+    V.update(verdad_extra or {})
+    bahia = BAHIA[sitio] if bahia is None else bahia
     cal = None
     if calibrado:
-        cal, escala, ok = sim()
+        cal, escala, ok = sim(sitio=sitio)
         cal = dict(recta_0x184_grados=cal['recta_0x184_grados'], e_motriz_m=cal['e_motriz_m'], camaras=cal['camaras'])
         V = dict(V)
         V['escala'] = V['escala'] / escala                   # la escala corregida va al ESP (como el 6.61e-4 del 01-dic)
-    res = [CL.una('taller', s, verdad=V, calibrado=cal, gz=gz) for s in range(n)]
+    res = [CL.una(sitio, s, verdad=V, calibrado=cal, gz=gz, bahia=bahia) for s in range(n)]
     dx = np.array([r['dx'] for r in res])
     dy = np.array([r['dy'] for r in res])
     dth = np.array([r['dth'] for r in res])
     fin = sum(r['estado'] == 'FIN' for r in res)
     dentro = sum(1 for r in res if r['estado'] == 'FIN' and abs(r['dx']) <= 0.045 and abs(r['dth']) <= 1.0)
-    print(f"{'CALIBRADO' if calibrado else 'SIN CALIBRAR'}{' (Gazebo)' if gz else ''}: {n} corridas · FIN {fin} · "
+    print(f"{sitio} · {'CALIBRADO' if calibrado else 'SIN CALIBRAR'}{' (Gazebo)' if gz else ''}: {n} corridas · FIN {fin} · "
           f"en la cruz (x ±4.5 cm, rumbo ±1°) {dentro}/{n} · x (a lo largo del pasillo, el lateral de las uñas): "
           f"media {100 * dx.mean():+.1f}, máx |{100 * np.abs(dx).max():.1f}| cm · y (hacia el rack) media "
           f"{100 * dy.mean():+.1f}, máx |{100 * np.abs(dy).max():.1f}| cm · rumbo media {dth.mean():+.2f}°, máx "
@@ -405,9 +410,10 @@ if __name__ == '__main__':
         print('RESULTADO:', 'PASA' if ok1 and not ok2 else 'FALLA')
     elif '--sim' in sys.argv:
         mm = float(sys.argv[sys.argv.index('--marca-mal') + 1]) if '--marca-mal' in sys.argv else 0.0
-        sim(mm)
+        sim(mm, sitio=_arg('--sitio', str, 'taller'))
     elif '--aceptacion' in sys.argv:
         n = int(sys.argv[sys.argv.index('--n') + 1]) if '--n' in sys.argv else 30
-        aceptacion(n, calibrado='--sin-calibrar' not in sys.argv, gz='--gz' in sys.argv)
+        aceptacion(n, calibrado='--sin-calibrar' not in sys.argv, gz='--gz' in sys.argv,
+                   sitio=_arg('--sitio', str, 'taller'), bahia=_arg('--bahia', int))
     else:
         print(__doc__)

@@ -180,6 +180,10 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   30 corridas: **calibrado 30/30 (x 0.9 cm, rumbo 0.20°), sin calibrar 0/30**; con Gazebo, x 0.4 cm. i3: 10 % de un
   núcleo; L cada 50 ms (máx 100) contra un ESP falso. **Falta:** el sitio RETHINK por el programa, `--i3` en la i3 de
   verdad, y `--equipo` contra el fierro.
+  **✔ 11-dic, RETHINK:** calibración en el sitio cierra; aceptación **30/30 calibrado, 0/30 sin calibrar**; la franja sin
+  medir pasa entera a la profundidad al terminar el giro (3 cm → 4.3 cm): **se mide primero**. Ciclo A → B → A en
+  RETHINK **29/30 con bus, 30/30 sin bus**. Gazebo ahora renderiza las cámaras en su montaje verdadero (la aceptación
+  calibrada en Gazebo: rumbo 3.4° → 0.1°, limpia y sucia). **Falta solo lo del fierro:** `--i3` y `--equipo`.
 - **✔ K · Distorsión real, imagen sucia y el ciclo completo (07-dic, noche, en SUPERSPEED; cerrado el 11-dic).** Revisión de H/I/J:
   - Gazebo ignora `<distortion>`: la etapa imagen → píxeles nunca vio una imagen deformada. Se aplica con `cv2.remap`
     después del render, con la calibración real, y se controla con `dist = 0`.

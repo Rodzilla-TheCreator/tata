@@ -118,14 +118,21 @@ def franja_pintada(rng, lado, y0, w, gastar, borrados, color, nombre='fr', irreg
     return vis, verdad
 
 
-def main(variante='rethink', semilla=7):
+def main(variante='rethink', semilla=7, cams=None):
+    """cams: {'izq'|'der': dict(x, y, h, alfa_grados)} — el montaje VERDADERO de cada cámara (11-dic). Sin cams, el nominal
+    (CAM_X, ±CAM_Y, CAM_H, CAM_ALFA). Con cams el mundo se escribe aparte (franja_<variante>_mont.sdf), para no pisar el
+    versionado."""
     assert variante in VARIANTES, variante
+    mont = {nom: (CAM_X, CAM_Y, CAM_H, CAM_ALFA) for nom in ('izq', 'der')}
+    if cams:
+        mont = {nom: (c['x'], abs(c['y']), c['h'], c.get('alfa_grados', c.get('alfa'))) for nom, c in cams.items()}
     rng = np.random.default_rng(semilla)
     taller = variante.startswith('taller')
     m = [GM.ENCABEZADO.replace('<world name="pasillo">', '<world name="franja">').replace('{motor}', 'ogre2').replace('{cam}', f"{f(-3)} 0 4 0 0.6 0")
          .replace('<ambient>0.55 0.55 0.55 1</ambient>', '<ambient>0.45 0.45 0.45 1</ambient>')]
     verdad = dict(variante=variante, generado='sim-gazebo/franja_mundo.py (07-dic-2026)', lineas={}, borrados={},
-                  protectores=[], tapados={}, cam=dict(x=CAM_X, y=CAM_Y, h=CAM_H, alfa=CAM_ALFA))
+                  protectores=[], tapados={}, cam=dict(x=CAM_X, y=CAM_Y, h=CAM_H, alfa=CAM_ALFA),
+                  **({'cams': {k: dict(x=v[0], y=v[1], h=v[2], alfa=v[3]) for k, v in mont.items()}} if cams else {}))
     piso = [caja('piso', LARGO + 8, 8, 0.02, LARGO / 2, 0, -0.01, PISO)]
     # ── la suciedad del piso: juntas, manchas, la rejilla, el parche verde ──
     sucio = []
@@ -247,9 +254,10 @@ def main(variante='rethink', semilla=7):
     cuerpo = GM.simplificar(D['equipo']['piezas']['vacio'][0])
     vis = [GM.poligono('base', cuerpo, 0.0, GM.H_BASE, (0.95, 0.72, 0.05))]
     for nom, sy in (('izq', 1), ('der', -1)):
-        yc = sy * CAM_Y
-        vis.append(caja(f'soporte_{nom}', 0.06, 0.06, 0.06, CAM_X, yc - sy * 0.035, CAM_H, (0.1, 0.1, 0.1)))
-        sens.append(f"""<sensor name='cam_franja_{nom}' type='camera'>{pose(CAM_X, yc, CAM_H, 0, math.radians(CAM_ALFA), sy * math.pi / 2)}
+        cx_, cy_, ch_, ca_ = mont[nom]
+        yc = sy * cy_
+        vis.append(caja(f'soporte_{nom}', 0.06, 0.06, 0.06, cx_, yc - sy * 0.035, ch_, (0.1, 0.1, 0.1)))
+        sens.append(f"""<sensor name='cam_franja_{nom}' type='camera'>{pose(cx_, yc, ch_, 0, math.radians(ca_), sy * math.pi / 2)}
       <topic>/tata/cam_franja_{nom}</topic><update_rate>10</update_rate><always_on>true</always_on>
       <camera><horizontal_fov>{f(2 * math.atan(wr / 2 / fx))}</horizontal_fov><image><width>{wr}</width><height>{hr}</height><format>R8G8B8</format></image>
       <clip><near>0.02</near><far>8</far></clip>
@@ -260,10 +268,11 @@ def main(variante='rethink', semilla=7):
     # (sin focos puntuales: en ogre2 headless dibujan mosaicos de 40 px (la iluminación por tiles). Quedan el sol y el
     # relleno direccionales del encabezado de generar_mundo)
     m.append("</world>\n</sdf>\n")
-    ruta = os.path.join(SALIDA, f'franja_{variante}.sdf')
+    suf = '_mont' if cams else ''
+    ruta = os.path.join(SALIDA, f'franja_{variante}{suf}.sdf')
     with open(ruta, 'w', encoding='utf-8') as fh:
         fh.write('\n'.join(m))
-    with open(os.path.join(SALIDA, f'franja_{variante}.json'), 'w', encoding='utf-8') as fh:
+    with open(os.path.join(SALIDA, f'franja_{variante}{suf}.json'), 'w', encoding='utf-8') as fh:
         json.dump(verdad, fh)
     return ruta
 

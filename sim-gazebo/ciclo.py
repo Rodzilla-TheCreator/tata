@@ -884,16 +884,19 @@ if __name__ == '__main__':
     ap.add_argument('--gz', action='store_true')
     ap.add_argument('--semilla', type=int, default=0)
     ap.add_argument('--uno', action='store_true')
+    ap.add_argument('--sitio', default='taller')
+    ap.add_argument('--ks', type=int, nargs=2, default=None, help='las dos bahías (taller 0 2; rethink 4 6)')
     a = ap.parse_args()
+    KS = tuple(a.ks) if a.ks else ((4, 6) if a.sitio == 'rethink' else (0, 2))   # (11-dic)
     if a.uno:
         r = un_ciclo(semilla=a.semilla, bus=not a.sin_bus, k_hid=a.k_hid, gz=a.gz, gz_unas=a.gz)
         for x in r['registro']:
             print('   ', x)
         print({k: v for k, v in r.items() if k != 'registro'})
     elif a.aceptacion:
-        rs = serie([dict(semilla=s, bus=not a.sin_bus, k_hid=a.k_hid, gz=a.gz, gz_unas=a.gz) for s in range(a.n)],
-                   1 if a.gz else None)
-        resumen(rs, f'{"sin bus (b)" if a.sin_bus else "con bus (a)"} k_hid {a.k_hid}')
+        rs = serie([dict(semilla=s, bus=not a.sin_bus, k_hid=a.k_hid, gz=a.gz, gz_unas=a.gz, sitio=a.sitio, ks=KS)
+                    for s in range(a.n)], 1 if a.gz else None)
+        resumen(rs, f'{a.sitio} {KS} · {"sin bus (b)" if a.sin_bus else "con bus (a)"} k_hid {a.k_hid}')
     elif a.barrido:
         for k in (0.5, 0.7, 0.85, 1.0, 1.15, 1.3, 1.5):
             rs = serie([dict(semilla=s, bus=False, k_hid=k) for s in range(a.n)])

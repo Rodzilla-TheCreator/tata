@@ -91,3 +91,7 @@ Lo mismo con `--sitio rethink`, sin el paso 0. Lo que cambia: **la franja no est
 de la foto, 1.35–1.47): se mide con flexómetro desde la cara del rack antes de nada, en tres puntos por lado, y si no es
 recta (± 2 cm en 10 m), se anota. Los protectores naranja hacen de cajas. La franja está gastada y tiene tramos tapados:
 la calibración de cámaras se hace frente a dos protectores con la franja bien pintada.
+
+**Por qué la franja se mide primero (11-dic, sim):** cada cm que el archivo esté corrido de la franja real pasa entero
+a la profundidad con la que el equipo termina el giro (3 cm de error → 4.3 cm; con flexómetro, ±1 cm → 2.3). La prueba
+de la cruz no lo ve (mide x y rumbo); el margen del giro sí.

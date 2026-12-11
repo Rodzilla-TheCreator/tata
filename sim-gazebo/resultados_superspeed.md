@@ -11,6 +11,50 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## J · Lo que faltaba: RETHINK por el programa, y la aceptación en Gazebo arreglada (11-dic-2026)
+
+**La aceptación calibrada en Gazebo, arreglada.** El defecto anotado en el K: Gazebo renderizaba las cámaras en el montaje
+NOMINAL aunque la planta tuviera el de `verdad_mal()` (2 cm, ±3°, ±1 cm). Ahora `franja_mundo.main(cams=)` escribe un
+mundo aparte (`franja_<variante>_mont.sdf`, no versionado) con el montaje verdadero, y `campo_linea` lo usa cuando hay
+verdad. CONTROL: sin `cams` los 9 mundos versionados salen idénticos.
+
+| `calibrar_sitio --aceptacion --gz` (taller, 2 corridas) | En la cruz | x máx | rumbo máx |
+|---|---|---|---|
+| antes (cámaras nominales en Gazebo) | 0/1 | 0.1 cm | **3.41°** |
+| **ahora, imagen limpia** | **2/2** | 0.4 cm | **0.11°** |
+| **ahora, imagen sucia (`todo`)** | **2/2** | 0.4 cm | **0.08°** |
+
+**RETHINK por el mismo programa** (`--sitio rethink`, bahía 4; `calibrar_sitio.py` y `ciclo.py` aceptan `--sitio`):
+
+- **La calibración en el sitio cierra igual que en el taller**, frente a dos protectores: escala ×1.0168 (1.0150), recta
+  −0.73° (−0.70), `e` 0.293 (0.300), cámaras α a 0.03 / 0.7°, x a 2 mm, las dos «CIERRA».
+- **Aceptación, 30 corridas** (sin inserción: sigue la franja, cuenta protectores, gira, termina en la cruz):
+
+| | En la cruz (x ±4.5, rumbo ±1°) | x máx | y máx (hacia el rack) | rumbo máx | Protectores |
+|---|---|---|---|---|---|
+| **calibrado** | **30/30** | 0.9 cm | 1.5 cm | 0.11° | 5.0 |
+| CONTROL sin calibrar | **0/30** (5 PERDIDO: «2 protectores seguidos rechazados») | 779 cm | 18.9 | 89.9° | 4.3 |
+| franja **1 cm** más afuera que el archivo | 30/30 | 0.9 | 2.3 | 0.10° | 5.0 |
+| franja **3 cm** más afuera | 30/30 | 0.9 | **4.3** | 0.08° | 5.0 |
+| franja **5 cm** más adentro | 30/30 | 0.8 | **4.0** (−) | 0.08° | 5.0 |
+
+  **Lo que cuesta no medir la franja:** cada cm de error del archivo pasa **entero** a la profundidad (y) con la que el
+  equipo termina el giro; x y rumbo no se enteran. La cruz de la prueba no lo ve (mide x y rumbo), pero el giro sí: la receta
+  tiene 8 cm de margen al culo y el pivote del G11 ya se come ~10 (§7). Con el flexómetro (±1 cm) queda en 2.3 cm. **La
+  franja se mide antes de nada, como dice `campo/linea/LEEME.md`.** La foto deja 1.35–1.47: hasta 6 cm sin medir.
+
+- **El ciclo A → B → A, 30 en serie** (`ciclo.py --aceptacion --sitio rethink`, bahías 4 y 6, uñas 1.067 de pantógrafo):
+
+| | Completos y limpios | Toques | IBC fuera de ±2 cm | IBC máx | Lo que falló |
+|---|---|---|---|---|---|
+| **con bus** | **29/30** | 0 | 0 | 0.9 / 1.1 cm | 1 HUECO_NO_VISTO (para sin tocar) |
+| **sin bus** | **30/30** | 0 | 0 | 1.0 / 1.1 cm | — |
+
+  Igual que en el taller (29 y 28/30). Vale lo de siempre: sin bus aguanta ±15 % de velocidad hidráulica y **empuja** el IBC
+  si la bahía está ocupada (K paso 4). ~15 min de sim por ciclo, 14 en paralelo.
+
+**Falta del J (necesita el fierro):** `--i3` en la i3 de verdad con las dos C920 y `--equipo` contra el ESP en el MT 122.
+
 ## K · Distorsión real, bases de RETHINK y el ciclo completo (07-dic-2026, noche) — ✔ cerrado el 11-dic
 
 ### K paso 3 · La altura de la cámara de las uñas, con las tres bases (11-dic-2026)
@@ -50,7 +94,7 @@ por estructura (§6). 30 poses por base, de las que cuentan las 15 a la distanci
 La imagen sucia **no cambia la llegada**: se leen ~20 % menos cajas y ninguna se rechaza. Son 3 corridas (~15 min cada una
 en Gazebo).
 
-**Defecto anotado, no corregido:** `calibrar_sitio.py --aceptacion --gz` da **rumbo 3.4° en la limpia y en la sucia**.
+**Defecto anotado (✔ corregido el mismo día, ver J arriba):** `calibrar_sitio.py --aceptacion --gz` da **rumbo 3.4° en la limpia y en la sucia**.
 No es la imagen: corre el programa con la calibración de `verdad_mal()` (las cámaras corridas 2 cm y 3°), pero Gazebo
 renderiza las cámaras en el montaje NOMINAL. El programa cree un montaje que no es el que se ve. Hasta que
 `franja_mundo` ponga las cámaras de la verdad, la aceptación calibrada **solo vale en `--sim`**.

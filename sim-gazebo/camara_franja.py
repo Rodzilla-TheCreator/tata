@@ -314,14 +314,14 @@ PARTICION = 'tata_franja'      # aparte de cualquier Gazebo abierto (maje con la
 
 
 class Gz:
-    def __init__(self, variante):
+    def __init__(self, variante, cams=None):
         os.environ['GZ_PARTITION'] = PARTICION
         from gz.transport13 import Node
         from gz.msgs10.boolean_pb2 import Boolean
         from gz.msgs10.image_pb2 import Image
         from gz.msgs10.pose_v_pb2 import Pose_V
         self.Boolean, self.Pose_V = Boolean, Pose_V
-        ruta = FM.main(variante)
+        ruta = FM.main(variante, cams=cams)     # (11-dic) cams: el montaje verdadero; None: el nominal
         with open(ruta.replace('.sdf', '.json'), encoding='utf-8') as fh:
             self.V = json.load(fh)
         self.proc = subprocess.Popen(['gz', 'sim', '-s', '-r', '--headless-rendering', ruta], cwd=os.path.dirname(ruta),

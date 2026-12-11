@@ -12,3 +12,7 @@ percepcion/corridas/
 
 # Las capturas del bus son evidencia de campo: SÍ se versionan (auditoria/ciclo1.md, hallazgo 2)
 !herramientas/can/logs/*.log
+
+# mundos con el montaje verdadero de las cámaras (campo_linea con verdad + --gz): se regeneran solos
+sim-gazebo/mundo/*_mont.sdf
+sim-gazebo/mundo/*_mont.json

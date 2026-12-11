@@ -107,16 +107,22 @@ class FuenteSim:
         self.K = {k: calib(c) for k, c in v['cams'].items()}
         self.mont = {k: montaje_de(c, k) for k, c in v['cams'].items()}
         self.t_cam = -1.0
-        self.gz = CF.Gz(variante) if gz else None
+        # (11-dic) Gazebo renderiza las cámaras en el montaje VERDADERO, como la etapa sintética. Antes las ponía siempre en
+        # el nominal: con verdad_mal() el programa calibraba contra un montaje que no era el que se veía (rumbo 3.4°)
+        self.gz = CF.Gz(variante, cams=(v['cams'] if verdad and 'cams' in verdad else None)) if gz else None
         self.linea = {} if v.get('sin_linea') else self._lineas()
         # los tramos sin línea DE VERDAD: los del sitio, salvo que la verdad diga otros (un IBC que nadie relevó)
         self.huecos = v.get('huecos') or {l['lado']: l.get('huecos', []) for l in sitio['lineas']}
 
     def _lineas(self):
+        # (11-dic) dy_linea: la línea de VERDAD corrida hacia afuera (+) respecto de lo que dice el sitio, por lado. En
+        # RETHINK la franja no está medida (1.35–1.47 de la foto): esto es cuánto cuesta no medirla
+        dy = self.V.get('dy_linea', {})
         out = {}
         for l in self.S['lineas']:
             s = 1 if l['lado'] == 'L' else -1
-            out[l['lado']] = (s * abs(l['y_interior']), s * (abs(l['y_interior']) + l['ancho']))
+            yi = abs(l['y_interior']) + dy.get(l['lado'], 0.0)
+            out[l['lado']] = (s * yi, s * (yi + l['ancho']))
         return out
 
     def mandar(self, m, r, e=0, y=0, p=0, b=0):
