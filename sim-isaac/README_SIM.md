@@ -19,7 +19,7 @@ Eso invierte la pregunta: en vez de que el BOM limite la simulación, la simulac
 dicta el BOM. Y el cuadro de ablación resultante es la justificación de cada línea
 frente a Omar y frente al cliente.
 
-## Modelar geometría en producción, ruido en scrappy
+## Modelar geometría en producción, ruido en ingenio
 
 El error clásico es simular sensores perfectos y creerse el resultado. La escena se
 modela con la resolución del sensor de producción, pero el **ruido** se ajusta al
@@ -77,5 +77,5 @@ el namespace de la 6.0 — en versiones anteriores el import cambia.
 
 ```bash
 ./python.sh tata_sim.py --nivel produccion --ruido real
-./python.sh tata_sim.py --nivel scrappy    --ruido alto
+./python.sh tata_sim.py --nivel ingenio    --ruido alto
 ```

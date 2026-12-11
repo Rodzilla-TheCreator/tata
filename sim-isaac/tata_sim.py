@@ -7,19 +7,21 @@
 # APAGANDO sensores hasta que algo se rompe. El que rompe es el que hay que comprar.
 #
 # Uso:  ./python.sh tata_sim.py --nivel produccion
-#       ./python.sh tata_sim.py --nivel scrappy --ruido alto
+#       ./python.sh tata_sim.py --nivel ingenio --ruido alto
 # ─────────────────────────────────────────────────────────────────────────────
 import argparse, os, sys
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--nivel', default='produccion',
-                choices=['scrappy', 'industrial', 'produccion', 'maximo'])
+                choices=['ingenio', 'industrial', 'produccion', 'maximo', 'scrappy'],
+                help="'scrappy' es el nombre viejo de 'ingenio' (11-dic: CLAUDE.md no usa esa palabra); se acepta igual")
 ap.add_argument('--ruido', default='real', choices=['ideal', 'real', 'alto'])
 ap.add_argument('--headless', action='store_true')
 ap.add_argument('--sin-sensores', dest='sin_sensores', action='store_true',
                 help='carga solo bodega + montacargas; no importa ni monta sensores')
 ap.add_argument('--usd', default=os.path.join(os.path.dirname(__file__), 'PropuestaIT_RETHINK.usda'))
 A = ap.parse_args()
+A.nivel = {'scrappy': 'ingenio'}.get(A.nivel, A.nivel)
 
 # ── el SimulationApp debe arrancar ANTES de cualquier import de omni/isaacsim ──
 from isaacsim import SimulationApp
@@ -38,18 +40,18 @@ from pxr import Gf, UsdGeom, UsdPhysics
 #     'on' por nivel: qué sensores existen en cada escalón del BOM.
 #     La posición de montaje sale del BOM real (columna "Posición de montaje").
 # ─────────────────────────────────────────────────────────────────────────────
-NIVELES = ['scrappy', 'industrial', 'produccion', 'maximo']
+NIVELES = ['ingenio', 'industrial', 'produccion', 'maximo']
 
 SENSORES = {
     # ── navegación ──────────────────────────────────────────────────────────
     'lidar3d': dict(
-        tipo='lidar', desde='scrappy',                 # existe desde el scrappy
+        tipo='lidar', desde='ingenio',                 # existe desde el ingenio
         montaje=(0.00, 0.00, 2.15),                    # techo de protección
-        config={'scrappy': 'Example_Rotary',           # sustituto barato, 10 Hz
+        config={'ingenio': 'Example_Rotary',           # sustituto barato, 10 Hz
                 'industrial': 'Example_Rotary',        # ≈ Livox Mid-360
                 'produccion': 'Example_Rotary',
                 'maximo': 'OS1_REV7_128ch10hz1024res'},
-        hz={'scrappy': 10, 'industrial': 10, 'produccion': 10, 'maximo': 20},
+        hz={'ingenio': 10, 'industrial': 10, 'produccion': 10, 'maximo': 20},
         nota='Livox Mid-360 real: 360°x59°, 40 m, zona ciega 0.1 m'),
 
     'lidar2d_izq': dict(
@@ -67,24 +69,24 @@ SENSORES = {
 
     # ── visión ──────────────────────────────────────────────────────────────
     'cam_frontal': dict(
-        tipo='camara', desde='scrappy',
+        tipo='camara', desde='ingenio',
         montaje=(0.20, 0.00, 1.52), mira=(1, 0, -0.02),
-        res={'scrappy': (640, 400), 'industrial': (1280, 720),
+        res={'ingenio': (640, 400), 'industrial': (1280, 720),
              'produccion': (1280, 800), 'maximo': (1920, 1200)},
         fov=72, nota='RealSense D455 — alerta y frenado'),
 
     'cam_mastil': dict(
-        tipo='camara', desde='scrappy',
+        tipo='camara', desde='ingenio',
         montaje=(1.05, 0.00, 0.70), mira=(1, 0, 0),    # SUBE con el carro
-        res={'scrappy': (1280, 960), 'industrial': (1920, 1080),
+        res={'ingenio': (1280, 960), 'industrial': (1920, 1080),
              'produccion': (2592, 1944), 'maximo': (2592, 1944)},
         fov=48, sigue_uñas=True,
         nota='la pieza que vuelve el nivel 1 un sistema de inventario'),
 
     'cam_uñas': dict(
-        tipo='camara', desde='scrappy',
+        tipo='camara', desde='ingenio',
         montaje=(1.10, 0.00, 0.28), mira=(1, 0, -0.15),
-        res={'scrappy': (640, 480), 'industrial': (1280, 720),
+        res={'ingenio': (640, 480), 'industrial': (1280, 720),
              'produccion': (1440, 1080), 'maximo': (1440, 1080)},
         fov=120, sigue_uñas=True, nota='verifica que agarró el maxicubo correcto'),
 

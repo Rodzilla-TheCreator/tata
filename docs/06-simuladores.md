@@ -66,7 +66,7 @@ rack, 790 maxicubos como PointInstancer y 293 muros reales. Verificada contra el
 de BOM: simula el conjunto completo y va **apagando sensores hasta que algo se rompe**. El que
 rompe la misión es el que hay que comprar.
 
-Regla operativa: **geometría en producción, ruido en scrappy.** Se modela con la resolución del
+Regla operativa: **geometría en producción, ruido en ingenio.** Se modela con la resolución del
 sensor bueno pero con el ruido del que se va a comprar primero.
 
 ### LiDAR disponibles

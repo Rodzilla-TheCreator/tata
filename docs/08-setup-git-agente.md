@@ -145,7 +145,8 @@ Arreglado y ya en el repo:
 
 Pendiente, por orden:
 
-1. **Renombrar los niveles del CLI.** `tata_sim.py` usa `scrappy|industrial|produccion|maximo`
+1. ~~**Renombrar los niveles del CLI.**~~ **Hecho el 11-dic:** `scrappy` → `ingenio` (el nivel más barato de
+   `docs/05`); `--nivel scrappy` se sigue aceptando y se traduce. Lo que decía: `tata_sim.py` usa `scrappy|industrial|produccion|maximo`
    y el `CLAUDE.md` dice explicitamente que nunca se use "scrappy". El CLI contradice al
    documento. Son ~10 lineas.
 2. **Fase 2: articulacion.** Direccion trasera, mastil prismatico, uñas. La cinematica ya

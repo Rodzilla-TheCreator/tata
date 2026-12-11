@@ -996,8 +996,8 @@ shaders 10–40 min con la ventana aparentemente colgada; **no matarlo**.
   abría `tpl.html` relativo a la carpeta, así que desde la raíz no corría en ninguna máquina. Los cuatro builds toman
   three.js de `node_modules` o, si no está, del que trae `sim-web/dist/` (`sim-web/_three.py`); los cuatro HTML salen
   idénticos byte a byte a los versionados.
-- `sim-isaac/tata_sim.py` usa `--nivel scrappy|industrial|produccion|maximo`. El CLI
-  **contradice la regla de este archivo** de no usar "scrappy".
+- ~~`sim-isaac/tata_sim.py` usa `--nivel scrappy|industrial|produccion|maximo`. El CLI
+  **contradice la regla de este archivo** de no usar "scrappy".~~ **Hecho el 11-dic:** `--nivel ingenio`; el nombre viejo se acepta y se traduce.
 - `docs/01` a `docs/07` no se reescribieron tras la medición de campo.
 - El build `TaTa_Secuencia.html` **se versiona** porque lo sirve Pages: hay que reconstruir
   y commitear tras tocar `sec/sec_tpl.html`, o Pages muestra lo viejo.
