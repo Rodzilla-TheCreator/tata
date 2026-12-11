@@ -18,7 +18,7 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 `sucia.py`. Los cuadros se renderizan **una vez** en Gazebo con la distorsión real (`FRANJA_DIST=1 FRANJA_GUARDAR=…
 camara_franja.py --prueba`: 7 mundos × 50 poses × 2 cámaras) y cada uno pasa por `ensuciar.py` (cada variante sola y
 `todo`, semilla por cuadro) y por los detectores con la `dist` calibrada. **Control de la cadena:** `limpia` da lo mismo
-que la prueba en Gazebo (≠ 0 en los 7 mundos, antes de tocar el detector).
+que la prueba en Gazebo (0 cuadros distintos en los 7 mundos, antes de tocar el detector).
 
 **Lo que se rompió y se arregló en el detector** (no aflojando la prueba):
 

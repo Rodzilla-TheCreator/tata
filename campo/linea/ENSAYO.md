@@ -57,8 +57,13 @@ Se corre la cinta (o la cámara) **0, ±2, ±4, ±6 cm** contra la regla. En cad
 Lo mismo con la **cinta negra**: `--cinta negra`, y su CSV aparte (`banco_negra.csv`).
 
 La sim dice que esto sale. Con imagen sucia (sombra, movimiento, brillo, ±1 de exposición, luz de sodio o fluorescente,
-ruido, JPEG), la franja de RETHINK sale **40/42 con 0 falsas** y la cinta del taller **50/50**. Si en el banco no sale,
-el problema es de la cámara real (foco, exposición), no del detector: **se anota y se trae el CSV**.
+ruido, JPEG), la franja de RETHINK sale **37/42 con todo junto, 0 falsas** y la cinta del taller **50/50** (K paso 2,
+11-dic). Si en el banco no sale, el problema es de la cámara real (foco, exposición), no del detector: **se anota y se
+trae el CSV**.
+
+**Exposición: que no queme.** Con +1 paso (el piso blanco) los protectores / cajas naranja se van al amarillo y **se
+pierden** (taller: 0 de 5). No dan falsos, pero el programa se queda sin lo longitudinal. Si la imagen del piso sale casi
+blanca en el `--vivo`, bajar la exposición de la webcam (fija, no automática) hasta que el piso quede gris.
 
 **Se anota:** las 7 desviaciones (amarilla y negra), las detecciones falsas y la luz del taller (tubo, sol, foco).
 
