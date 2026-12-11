@@ -136,6 +136,10 @@ girar 90°.
 | 1.ª (las uñas rasparon el piso) | +0.2° | (+6.2, −3.0) cm |
 | 2.ª | +0.8° | (+9.4, −10.0) cm |
 
+**Ojo (11-dic):** la 1.ª fue a marcha 60 (0.049 m/s) y la 2.ª a 102 (0.126 m/s). El error puede crecer con la
+velocidad del pivote: modelalo proporcional a la velocidad (σ ∝ v, calibrado con las dos) y probá también un pivote
+lento. Una tercera corrida limpia a 60 lo va a confirmar o tumbar.
+
 La planta de `nucleo.py` solo tiene errores **fijos** (0.6° de rueda, 1.5 % de marcha). El de verdad es **aleatorio y
 grande en el pivote**, y la odometría no lo ve; lo más probable es que la motriz patine al pivotar. Hay que corregir
 `nucleo.py`:

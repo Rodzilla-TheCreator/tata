@@ -279,3 +279,16 @@ bahía, ArUco o la cámara de las uñas), como ya suponía la sim (`sim-gazebo/`
   odometría que quedó el eje, porque la línea lo corrige; lo que importaba era el rumbo y que el culo no cruzara la cara
   de enfrente, y las dos cosas salieron. Al ENTRAR, la vuelta repite el camino a ~2 cm (I3/D3 contra I1/D1 en las dos
   corridas). **El giro de la vuelta del pasillo queda resuelto con odometría; la posición fina la da la línea.**
+
+**Nota (11-dic, maje): las dos G11 no son una repetición.** Cambiaron dos cosas a la vez, y las dos pueden mover el eje sin
+que la odometría lo vea:
+
+| G11 | marcha (`m` en el log) | velocidad máx (log) | uñas | eje vs tiza |
+|---|---|---|---|---|
+| 1.ª | 60 | 0.049 m/s | raspando el piso | 6.9 cm |
+| 2.ª | 102 | 0.126 m/s (2.6×) | arriba | 13.7 cm |
+
+Con el doble de velocidad, el doble de error: eso calza con que la motriz patine más al pivotar rápido. «No se repite»
+no está probado. **Falta la repetición limpia: marcha 60, uñas arriba, tiza.** Si da ≤ 3 cm, el pivote lento sale con
+odometría sola. Cuesta tiempo: la motriz recorre ~2.7 m en los 90° (a 1.70 m del centro), ~55 s a 0.05 m/s contra
+~21 s a 0.126. Si da ~7 cm otra vez, el error es del pivote y no de la velocidad.
