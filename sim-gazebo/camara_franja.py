@@ -149,6 +149,8 @@ def bordes_px(rgb, cinta='amarilla'):
     # el desgaste deja huecos a lo largo de la franja (horizontal en la imagen): se cierran con 25 px de largo
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 25), np.uint8))
     us, vi, vo = [], [], []
+    if cinta != 'amarilla':
+        gf = g.astype(np.float32)
     for u in range(0, W, 4):
         col = m[:, u] > 0
         if not col.any():
@@ -158,6 +160,15 @@ def bordes_px(rgb, cinta='amarilla'):
         for a, b in zip(ini, fin):
             if b - a < 2:
                 continue
+            if cinta != 'amarilla':
+                # K paso 2 (11-dic): una cinta negra tiene piso CLARO de los dos lados. El borde de abajo de una caja
+                # sobre un piso quemado (+1 paso de exposición) también es «oscuro sobre claro», pero de un solo lado:
+                # daba 1 falsa en el taller sin cinta. Arriba y abajo del tramo, 3–8 px afuera, más claro que el tramo
+                if a - 8 < 0 or b + 8 >= H:
+                    continue
+                med = gf[a:b + 1, u].mean()
+                if min(gf[a - 8:a - 2, u].mean(), gf[b + 3:b + 9, u].mean()) < med + 25:
+                    continue
             us.append(u)
             vi.append(a - 0.5)
             vo.append(b + 0.5)
@@ -187,7 +198,10 @@ def ajustar_franja(us, vi, vo, lado, K, dist, R, C, cinta='amarilla', ancho=FM.W
     largo = float(xs.max() - xs.min())
     cols = len(set(us[sel][s2].astype(int)))
     cols_tot = len(set(us[ok].astype(int))) if cinta == 'negra' else cols
-    if r90 > 0.010 or largo < 0.20 or (cinta == 'negra' and cols < 0.6 * max(cols_tot, 1)):
+    # (K paso 2, 11-dic) la negra pide además apoyo ABSOLUTO: ≥ 40 puntos (las de verdad dan ≥ 99, con la imagen sucia
+    # también). Con el filtro de contraste de bordes_px la basura deja de hacer de denominador del 60 %, y una mancha
+    # oscura de 10 columnas pasaba
+    if r90 > 0.010 or largo < 0.20 or (cinta == 'negra' and (cols < 0.6 * max(cols_tot, 1) or s2.sum() < 40)):
         return None
     xc = C[0]
     return dict(y_in=float(a + b * xc), th=float(math.atan(b)) * sy, ancho=float(np.median(w[sel][s2])), largo=largo,
@@ -223,8 +237,11 @@ def pies_px(rgb):
     return out
 
 
-def ajustar_pies(pies, K, dist, R, C):
-    """Etapa 2: [(x, largo)] de cada protector: la x del medio de su pie, en el marco del equipo."""
+def ajustar_pies(pies, K, dist, R, C, largo=None):
+    """Etapa 2: [(x, largo)] de cada protector: la x del medio de su pie, en el marco del equipo.
+    largo (K paso 2, 11-dic): el largo esperado del pie (el del sitio: protector 0.20, caja 0.30). Con él, el pie tiene
+    que medir de largo − 3 cm a largo + 5 cm: un brillo sobre la franja se come una punta del pie, el largo baja (0.165 en
+    vez de 0.20) y el medio se corre 2 cm; sin el largo esperado pasaba (10–40 cm) y daba hasta 6 cm de error."""
     out = []
     for us, vb in pies:
         px, py = al_piso(us, vb, K, dist, R, C)
@@ -236,15 +253,15 @@ def ajustar_pies(pies, K, dist, R, C):
         ay = np.abs(py)
         fin &= ay <= np.nanmin(ay[fin]) + 0.02
         L = float(px[fin].max() - px[fin].min())
-        if not (0.10 <= L <= 0.40):
+        if not (0.10 <= L <= 0.40) or (largo is not None and not (largo - 0.03 <= L <= largo + 0.05)):
             continue
         out.append((float((px[fin].max() + px[fin].min()) / 2), L))
     return out
 
 
-def detectar_protectores(rgb, lado, K, dist, R, C):
+def detectar_protectores(rgb, lado, K, dist, R, C, largo=None):
     """[(x, ancho)] de cada protector naranja a la vista (las dos etapas)."""
-    return ajustar_pies(pies_px(rgb), K, dist, R, C)
+    return ajustar_pies(pies_px(rgb), K, dist, R, C, largo)
 
 
 # ── la verdad ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -433,6 +450,11 @@ def poses(rng, n, V):
     return out
 
 
+def largo_prot(variante):
+    """El largo del pie del protector (RETHINK, franja_mundo.PROT) o de la caja de cartón del taller (30 cm)."""
+    return 0.30 if variante.startswith('taller') else FM.PROT[0]
+
+
 def correr_variante(variante, qs, cinta='amarilla'):
     K, dist = FM.c920()
     # sin FRANJA_DIST la imagen es pinhole ideal: el detector con dist = 0. Con FRANJA_DIST=1 la imagen sale deformada
@@ -453,7 +475,8 @@ def correr_variante(variante, qs, cinta='amarilla'):
                 det = detectar_franja(imgs[lado], lado, K, dist, R, C, cinta,
                                       FM.W_CINTA if variante.startswith('taller') else FM.WF, z=FM.Z_PINTURA)
                 ver = verdad_franja(gz.V, q, lado)
-                pr = detectar_protectores(imgs[lado], lado, K, dist, R, C) if cinta == 'amarilla' else []
+                pr = detectar_protectores(imgs[lado], lado, K, dist, R, C, largo_prot(variante)) \
+                    if cinta == 'amarilla' else []
                 pv = verdad_protectores(gz.V, q, lado)
                 filas.append(dict(q=q, lado=lado, det=det, ver=ver, prot=pr, prot_v=pv, V=gz.V))
                 if GUARDAR:

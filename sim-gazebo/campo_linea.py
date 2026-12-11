@@ -472,7 +472,7 @@ class Programa:
     def _pies(self, lado, pies):
         K, dist = self.K[lado]
         R, C = self.mont[lado]
-        for xd, Lp in CF.ajustar_pies(pies, K, dist, R, C):
+        for xd, Lp in CF.ajustar_pies(pies, K, dist, R, C, self.S['longitudinales'].get('largo')):
             x, y, th, _, _ = self.ekf.x
             c, s = math.cos(th), math.sin(th)
             L = 'L' if (lado == 'izq') == (c > 0) else 'R'

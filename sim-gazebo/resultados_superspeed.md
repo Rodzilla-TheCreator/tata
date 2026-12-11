@@ -13,6 +13,45 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 
 ## K · Distorsión real, bases de RETHINK y el ciclo completo (07-dic-2026, noche) — EN CURSO
 
+### K paso 2 · La imagen sucia (11-dic-2026)
+
+`sucia.py`. Los cuadros se renderizan **una vez** en Gazebo con la distorsión real (`FRANJA_DIST=1 FRANJA_GUARDAR=…
+camara_franja.py --prueba`: 7 mundos × 50 poses × 2 cámaras) y cada uno pasa por `ensuciar.py` (cada variante sola y
+`todo`, semilla por cuadro) y por los detectores con la `dist` calibrada. **Control de la cadena:** `limpia` da lo mismo
+que la prueba en Gazebo (≠ 0 en los 7 mundos, antes de tocar el detector).
+
+**Lo que se rompió y se arregló en el detector** (no aflojando la prueba):
+
+| Qué | Decía | Es | Arreglo |
+|---|---|---|---|
+| protectores con `brillo` / `todo` | x σ 2.5 mm, máx 4 | σ 9–25 mm, **máx 22–59 mm** (sin falsos: dentro de 10 cm) | el brillo cae sobre la franja, al pie del protector, y se come una punta del pie (0.165 en vez de 0.20): el medio se corre. `ajustar_pies(largo=)`: el pie tiene que medir el largo **del sitio** −3/+5 cm (protector 0.20, caja 0.30). En campo lo pasan `campo_linea` y `calibrar_sitio` desde `sitio['longitudinales']['largo']` |
+| CONTROL `taller_sin` (detector negro) con `exp+1` | 0 falsas | **1 falsa**: el borde de abajo de la caja sobre un piso quemado | `bordes_px` negra: piso **más claro de los dos lados** del tramo (3–8 px afuera, +25 de gris) |
+| ese filtro, solo | — | rompió el control limpio (1 falsa: una mancha de 10 columnas; la basura que se sacó hacía de denominador del 60 %) | apoyo **absoluto**: ≥ 40 puntos (las verdaderas dan ≥ 99, también sucias) |
+
+**La tabla, con los arreglos** (franja: detectada / falsas; borde σ / máx; rumbo σ / máx; protectores σ / máx):
+
+| Mundo · variante | Franja | Falsas (controles) | Borde mm | Rumbo ° | Protectores mm |
+|---|---|---|---|---|---|
+| RETHINK limpia | 41/42 | 0/56 | 1.7 / 6.0 | 0.47 / 2.2 | 2.5 / 4.1 (7) |
+| RETHINK mov10 | 40/42 | 0 | 2.5 / 9.4 | 0.76 / 2.6 | 2.6 / 4.2 |
+| RETHINK brillo | 41/42 | 0 | 1.5 / 4.7 | 0.44 / 1.9 | 2.1 / 4.1 (6) |
+| RETHINK exp+1 | 39/42 | 0 | 1.7 / 6.1 | 0.47 / 2.2 | 2.0 / 4.1 (**4 de 7**) |
+| RETHINK **todo** | **37/42** | 0 | 2.4 / 9.6 | 0.73 / 2.8 | 2.6 / 4.8 (6) |
+| gastada50 **todo** | **32/41** | 0 | 2.4 / 6.6 | **1.35 / 4.7** | 2.5 / 4.4 (5) |
+| taller amarilla todo | 50/50 | 0/50 | 0.2 / 1.9 | 0.04 / 0.1 | 2.9 / 5.1 (3 de 5) |
+| taller amarilla exp+1 | 42/50 | 0 | 0.1 / 1.2 | 0.03 / 0.1 | **0 de 5** |
+| taller negra (todas) | 48–50/50 | 0/50 | 0.1 / 1.0 | 0.02 / 0.1 | — |
+| controles sin franja / sin cinta / sin protectores, **las 12 variantes** | — | **0 falsas** | | | 0 falsos |
+
+(Las demás variantes, sombra, mov05, exp−1, sodio, fluor, ruido y JPEG, dan lo mismo que la limpia ±0.2 mm.)
+
+- **Nada miente; lo sucio se pierde.** Con `todo` la franja de RETHINK se ve en 37 de 42 cuadros (gastada, 32 de 41), y
+  el rumbo de la gastada pasa a σ 1.35°. **El borde sigue en mm.**
+- **La sobreexposición (+1 paso) apaga los protectores:** el naranja quemado se va al amarillo. No da falsos, se pierden.
+  La webcam real tiene exposición automática; igual, **en el taller, exposición fija y sin quemar** (anotado para
+  `campo/linea/ENSAYO.md`).
+- **La cinta negra del taller no se entera de nada** (48–50/50 en todas). Es la más robusta de las dos.
+
 ### K §7 · El error real del pivote (G11 del MT 122) en la planta (11-dic-2026)
 
 `nucleo.py` (`PIVOTE`, `Planta._pivote`, `Estimador.q_piv`), `turno_carril.py` (`piv=`, `escala=`, `infla=`,

@@ -159,7 +159,7 @@ def ajustar_camaras(S, obs, flex, marca_mal=0.0):
         R, C = CF.montaje(lado, h, alfa, c0['x'], yc)
         xcs, cual = [], []
         for (x, y, th), pix, caja in lista:
-            for xd, L in CF.ajustar_pies(pix['pies'], K, dist, R, C):
+            for xd, L in CF.ajustar_pies(pix['pies'], K, dist, R, C, S['longitudinales'].get('largo')):
                 X = x + xd * math.cos(th)                       # (con el rumbo ~0 o ~π)
                 j = int(np.argmin(np.abs(xs_mapa - X)))
                 xcs.append(c0['x'] + (xs_mapa[j] - X) * math.cos(th))
