@@ -180,7 +180,7 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   30 corridas: **calibrado 30/30 (x 0.9 cm, rumbo 0.20°), sin calibrar 0/30**; con Gazebo, x 0.4 cm. i3: 10 % de un
   núcleo; L cada 50 ms (máx 100) contra un ESP falso. **Falta:** el sitio RETHINK por el programa, `--i3` en la i3 de
   verdad, y `--equipo` contra el fierro.
-- **K · Distorsión real, imagen sucia y el ciclo completo (07-dic, noche, en SUPERSPEED).** Revisión de H/I/J:
+- **✔ K · Distorsión real, imagen sucia y el ciclo completo (07-dic, noche, en SUPERSPEED; cerrado el 11-dic).** Revisión de H/I/J:
   - Gazebo ignora `<distortion>`: la etapa imagen → píxeles nunca vio una imagen deformada. Se aplica con `cv2.remap`
     después del render, con la calibración real, y se controla con `dist = 0`.
   - La imagen es demasiado limpia: sombras, desenfoque, brillo del vinil, exposición y JPEG, aplicados en el post.
@@ -193,6 +193,13 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   **◐ 07-dic, noche:** paso 1 hecho (`distorsion.py`; la distorsión calibrada mueve ≤ 3 px: no cambia la franja; Gazebo
   pone el píxel en i + 0.5). §6: bases galva/negro/mixta y detector por estructura (`camara_unas.detectar`). Paso 4:
   `ciclo.py` hace A → B → A sin toques con y sin bus (una corrida). Faltan: pasos 2, 3, 5 y las pruebas en serie.
+  **✔ 11-dic, el resto (`sim-gazebo/resultados_superspeed.md`, K):** paso 2 (`sucia.py`): la imagen sucia no inventa
+  nada (0 falsas en las 12 variantes) tras dos arreglos del detector (el largo del pie del protector; la cinta negra con
+  piso claro de los dos lados); RETHINK con todo junto 37/42; en Gazebo la llegada no cambia (3/3, rumbo ≤ 0.13°). Paso 3
+  (`barrido_unas.py`): **la cámara de las uñas a 0.20–0.25 sobre el fondo de la uña** (85 % del par; a 0.15, una medida
+  mala con la base mixta); la mixta es la débil. Paso 4: 30 ciclos **29/30 con bus, 28/30 sin bus** (CENTRA al dejar;
+  ganancia de la elevación cerrada con la cámara); **sin bus aguanta ±15 % de velocidad y EMPUJA el IBC si la bahía está
+  ocupada: la lectura del pantógrafo hace falta para dejar.** Paso 5 ya estaba (`campo/linea/ENSAYO.md`).
   **◐ 11-dic, §7 (el pivote del G11, `sim-gazebo/pivote.py`):** la planta con un corrimiento por giro que la odometría no
   ve (σ ~8 cm, con el signo de las dos G11); control bit a bit OK. **El EKF tiene que inflar P en cada giro** (si no, la
   χ² rechaza la franja y se pierde). Tras el giro nadie lo ve salvo la cámara de las uñas: desplazador no alcanza 4–21/240,

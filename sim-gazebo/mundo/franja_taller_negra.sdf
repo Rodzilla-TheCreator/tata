@@ -30,13 +30,13 @@
       <topic>/tata/cam_franja_izq</topic><update_rate>10</update_rate><always_on>true</always_on>
       <camera><horizontal_fov>0.9485</horizontal_fov><image><width>640</width><height>480</height><format>R8G8B8</format></image>
       <clip><near>0.02</near><far>8</far></clip>
-      <lens><intrinsics><fx>623.4073</fx><fy>623.5026</fy><cx>349.1097</cx><cy>252.3932</cy><s>0</s></intrinsics></lens>
+      <lens><intrinsics><fx>623.4073</fx><fy>623.5026</fy><cx>349.6097</cx><cy>252.8932</cy><s>0</s></intrinsics></lens>
       
       </camera></sensor><sensor name='cam_franja_der' type='camera'><pose>-0.4500 -0.6800 0.4000 0.0000 0.8029 -1.5708</pose>
       <topic>/tata/cam_franja_der</topic><update_rate>10</update_rate><always_on>true</always_on>
       <camera><horizontal_fov>0.9485</horizontal_fov><image><width>640</width><height>480</height><format>R8G8B8</format></image>
       <clip><near>0.02</near><far>8</far></clip>
-      <lens><intrinsics><fx>623.4073</fx><fy>623.5026</fy><cx>349.1097</cx><cy>252.3932</cy><s>0</s></intrinsics></lens>
+      <lens><intrinsics><fx>623.4073</fx><fy>623.5026</fy><cx>349.6097</cx><cy>252.8932</cy><s>0</s></intrinsics></lens>
       
       </camera></sensor></link></model>
 </world>

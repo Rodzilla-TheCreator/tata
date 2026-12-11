@@ -11,7 +11,49 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
-## K · Distorsión real, bases de RETHINK y el ciclo completo (07-dic-2026, noche) — EN CURSO
+## K · Distorsión real, bases de RETHINK y el ciclo completo (07-dic-2026, noche) — ✔ cerrado el 11-dic
+
+### K paso 3 · La altura de la cámara de las uñas, con las tres bases (11-dic-2026)
+
+`barrido_unas.py`. La C920 sobre el **fondo de la uña** (h) y **atrás del dorso** (0.03 / 0.10 / 0.20), Gazebo, detector
+por estructura (§6). 30 poses por base, de las que cuentan las 15 a la distancia que decide (1.23–1.26 m, ±3 cm de alto,
+±5 de lado, ±2° de rumbo). «Malas» = par visto con más de 1 cm de error de lado o 2 cm de distancia.
+
+| h | galva | negro | mixta | galva, luz detrás | **Par visto** | Error máx (lado / dist) |
+|---|---|---|---|---|---|---|
+| 0.05 | 0/15 | 4/15 | 1/15 | 0/15 | 8 % | 0.1 / 0.2 cm |
+| 0.10 (la de I) | 14 | 6 | **0** | 11 | 52 % | 0.4 / 0.5 |
+| 0.15 (la de ahora) | 13 | 15 | 4 | 15 | 78 % | **1.9 (1 MALA, mixta)** / 0.5 |
+| 0.20 | 12 | 15 | 9 | 13 | 82 % | 0.1 / 0.2 |
+| **0.25** | **15** | **15** | 6 | **15** | **85 %** | 0.2 / 0.3 |
+
+- **Atrás del dorso no cambia nada** (0.03, 0.10 y 0.20 dan lo mismo ±1 en h 0.05–0.15): se deja en 0.03.
+- **Recomendación: h 0.20–0.25 sobre el fondo de la uña.** Las tres bases enteras salvo la mixta, sin malas. A 0.15 hay
+  **una medida mala** (la mixta, 1.9 cm de lado): la cámara la da por buena y el desplazador corre al lado equivocado.
+- **La mixta es la débil** (6–9 de 15 en el mejor caso): con la mixta el par se pierde, no miente (salvo esa de 0.15).
+  Es el próximo trabajo del detector, y lo decide la foto de verdad de una mixta (§6, «para maje»).
+- **Dónde no la golpea el IBC:** 3 cm detrás del dorso el IBC no llega (el carro lo para). A 0.25 sobre la uña queda por
+  encima del larguero de la base (0.11) y debajo del caño de la jaula: **hay que ver en el 122 si el carro tiene lugar
+  ahí** (la placa del carro está justo detrás del dorso).
+- El HUECO_NO_VISTO del ciclo (1–2 de 30) y del turno (5 de 24 en I) es este 15–20 % que no ve: **subir la cámara a 0.25
+  lo baja** en galva y negro; la mixta queda.
+
+### K · La aceptación de la línea en Gazebo con la imagen sucia (11-dic-2026)
+
+`FRANJA_SUCIA=todo FRANJA_DIST=1`, `campo_linea.una('taller', s, gz=True)` (sitio = verdad, como la de J):
+
+| | FIN | x | y | rumbo | Protectores (rechazados) |
+|---|---|---|---|---|---|
+| limpia, semilla 0 | ✔ | 0.3 cm | 0.5 cm | 0.01° | 120 (0) |
+| **sucia, semillas 0, 1, 2** | **3/3** | ≤ 0.3 | ≤ 0.5 | **≤ 0.13°** | 94–98 (0) |
+
+La imagen sucia **no cambia la llegada**: se leen ~20 % menos cajas y ninguna se rechaza. Son 3 corridas (~15 min cada una
+en Gazebo).
+
+**Defecto anotado, no corregido:** `calibrar_sitio.py --aceptacion --gz` da **rumbo 3.4° en la limpia y en la sucia**.
+No es la imagen: corre el programa con la calibración de `verdad_mal()` (las cámaras corridas 2 cm y 3°), pero Gazebo
+renderiza las cámaras en el montaje NOMINAL. El programa cree un montaje que no es el que se ve. Hasta que
+`franja_mundo` ponga las cámaras de la verdad, la aceptación calibrada **solo vale en `--sim`**.
 
 ### K paso 4 · El ciclo A → B → A en serie (11-dic-2026)
 

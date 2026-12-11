@@ -1,0 +1,1 @@
+{"variante": "galva_claro", "generado": "sim-gazebo/unas_mundo.py (07-dic-2026)", "zb": 0.0, "ibcs": [{"nombre": "ibc", "y": 0.0, "zb": 0.0, "tipo": "galva", "claro": true}, {"nombre": "vecino", "y": -1.1166666666666667, "zb": 0.0, "tipo": "galva", "claro": false}], "sep": 0.235, "hueco": [0.32, 0.08], "h_cam": 0.15, "tipo": "galva", "z_fondo": 0.025}
