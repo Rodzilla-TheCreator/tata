@@ -269,7 +269,9 @@ class FuenteCiclo(CL.FuenteSim):
                     i['presa'] = False
                     i['z'] = 0.0
                 else:
-                    i['x'], i['y'] = (dorso + i['rel'][0] * f + i['rel'][1] * l).tolist()
+                    # (11-dic) el IBC va sobre las uñas: sigue al dorso Y al desplazador (antes solo al dorso: mover el
+                    # desplazador cargado no lo movía; mientras no se mueva cargado, da lo mismo)
+                    i['x'], i['y'] = (dorso + (i['rel'][1] + self.s) * l + i['rel'][0] * f).tolist()
                     # empuja a otro IBC (bahía ocupada, sin la lectura del pantógrafo: AVANZA con la marcha)
                     for o in self.ibcs:
                         if o is not i and not o['presa'] and abs(o['x'] - i['x']) < 1.0 \
@@ -287,7 +289,7 @@ class FuenteCiclo(CL.FuenteSim):
                 if pen >= 1.0:
                     i['presa'] = True
                     rel = np.array([i['x'], i['y']]) - dorso
-                    i['rel'] = (float(rel @ f), float(rel @ l))
+                    i['rel'] = (float(rel @ f), float(rel @ l) - self.s)
                     i['z'] = self.z + UNA_T - TECHO_ENT
                     continue
                 if not i.get('media'):
@@ -377,6 +379,9 @@ class ProgramaCiclo(CL.Programa):
         self.s_avanza = 0.0            # lo que entró con AVANZA (para sacarlo)
         self.s_mov = 0.0
         self.alt_toma0 = None
+        self.g_z, self._dz_pedido, self._dz_ant = 1.0, None, 0.0     # (11-dic) la ganancia de la elevación sin bus
+        self.desp_est = 0.0            # (11-dic) lo que el programa corrió el desplazador al tomar (para centrar al dejar)
+        self.centra = os.environ.get('CICLO_CENTRA', '1') == '1'
         self.previo = None
         self.deshacer = []
         self.ext_parado = 0.0
@@ -495,7 +500,7 @@ class ProgramaCiclo(CL.Programa):
                                                                          'RETRAE', 'NIVELA', 'BAJA') else 0.0)
             paso_ff = {'EXTIENDE': 'EXTIENDE', 'AVANZA': 'TOMA', 'SUBE': 'TOMA', 'INCLINA': 'TOMA', 'RETRAE': 'RETRAE',
                        'MIDE': 'APROXIMA', 'CORRIGE': 'APROXIMA', 'ROTA': 'APROXIMA', 'ENDEREZA_ROTA': 'APROXIMA',
-                       'PARA_ROTA': 'APROXIMA',
+                       'PARA_ROTA': 'APROXIMA', 'CENTRA': 'APROXIMA',
                        'APROXIMA': 'APROXIMA', 'NIVELA': 'TOMA', 'BAJA': 'TOMA', 'RETROCEDE': 'RETROCEDE',
                        'DESGIRA': 'DESGIRA'}.get(self.previo, 'RECTA')
             alt = self._alt(obs) - H_VIAJE
@@ -556,7 +561,12 @@ class ProgramaCiclo(CL.Programa):
             m, r = super()._decidir(obs, t, vio)
             if self.estado == 'FIN':                # llegó a la bahía: lo que sigue depende de la tarea
                 self.intentos, self.sin_ver = 0, 0
-                self._cambiar('MIDE' if tarea == 'toma' else 'EXTIENDE', t)
+                if tarea == 'toma':
+                    self._cambiar('MIDE', t)
+                elif self.centra and abs(self.desp_est) > 0.002:
+                    self._cambiar('CENTRA', t)
+                else:
+                    self._cambiar('EXTIENDE', t)
                 m = 0
             return m, r, self._h()
         r = self.recta
@@ -608,9 +618,34 @@ class ProgramaCiclo(CL.Programa):
         if e == 'CORRIGE':
             lat, dz = self.med['lateral'], self.med['altura'] + ENTRADA
             hecho_b = self._bits(8 if lat > 0 else 4, abs(lat) / V_DESPL) if abs(lat) > 0.002 else True
-            hecho_z = self._mover_z(obs, dz) if abs(dz) > 0.0015 else True
+            # (11-dic) sin bus la elevación va a tiempo y en los pulsos chicos se pasa ×2–3 (la demora y la banda de la
+            # válvula): pedía −5 mm y movía +14, y no centraba en 6 intentos (5 de 30). Dos cosas: no se toca la altura
+            # si ya está en tolerancia, y la ganancia la cierra la cámara (lo pedido contra lo que cambió el dz medido),
+            # como el rumbo en ROTA
+            if not self.bus:
+                if self._dz_pedido is not None and abs(self._dz_pedido) > 0.002:
+                    logrado = self._dz_ant - dz
+                    if logrado * self._dz_pedido > 0:
+                        self.g_z = min(1.5, max(0.2, self.g_z * self._dz_pedido / logrado))
+                if self.oz is None:
+                    self._dz_ant, self._dz_pedido = dz, (dz if abs(dz) > 0.005 else 0.0)
+                dz_m = self._dz_pedido * self.g_z
+                hecho_z = self._mover_z(obs, dz_m) if abs(self._dz_pedido) > 0.0015 else True
+            else:
+                hecho_z = self._mover_z(obs, dz) if abs(dz) > 0.0015 else True
             if hecho_b and hecho_z:
+                if abs(lat) > 0.002:
+                    self.desp_est += lat
                 self._cambiar('MIDE', t)
+            return 0, r, self._h()
+        if e == 'CENTRA':
+            # (11-dic, K paso 4) al DEJAR la cámara no ve (el IBC la tapa): el IBC va corrido en las uñas lo que se corrió
+            # el desplazador al tomar (lo que estaba corrido en A + el error de llegada). Se vuelve al centro antes de
+            # extender, así queda donde el equipo cree que está la bahía. Sin esto: 2 de 30 IBC a 2.2 y 2.8 cm
+            d = self.desp_est
+            if self._bits(4 if d > 0 else 8, abs(d) / V_DESPL):
+                self.desp_est = 0.0
+                self._cambiar('EXTIENDE', t)
             return 0, r, self._h()
         if e == 'ROTA':
             # girar en el lugar lo que dio el rumbo (la rueda a la receta); después la cámara mide otra vez

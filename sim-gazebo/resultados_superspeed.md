@@ -13,6 +13,47 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 
 ## K · Distorsión real, bases de RETHINK y el ciclo completo (07-dic-2026, noche) — EN CURSO
 
+### K paso 4 · El ciclo A → B → A en serie (11-dic-2026)
+
+`ciclo.py --aceptacion / --controles / --barrido` (`--sim`, sitio taller, bahías 0 y 2, 30 ciclos; cada ciclo = toma A,
+deja B, toma B, deja A, vuelve). Dos arreglos antes de la tabla, cada uno con su control:
+
+| Qué | Decía | Es | Qué lo tumbó |
+|---|---|---|---|
+| al dejar, el IBC | quedaba donde lo llevaban las uñas | **CENTRA**: el desplazador vuelve al centro antes de extender (el programa sabe cuánto lo corrió al tomar) | 2 de 30 IBC devueltos a 2.2 y 2.8 cm (el corrimiento del IBC en A + el error de llegada viajaban a B). CONTROL `CICLO_CENTRA=0`: 27/30 y los mismos 2.8/2.2, bit a bit |
+| la planta: el IBC cargado | seguía al dorso | sigue al dorso **y al desplazador** | mover el desplazador cargado no lo movía (sin CENTRA no se movía nunca cargado: neutro) |
+| sin bus, la elevación | a tiempo, ganancia 1, corregía aunque estuviera en tolerancia | no toca si está en ±5 mm; **la ganancia la cierra la cámara** (pedido / logrado, como el rumbo en ROTA) | los pulsos chicos se pasaban ×2–3 (pedía −5 mm, movía +14): 5 de 30 «no se pudo centrar en 6 intentos» |
+
+| | Completos y limpios | Toques | IBC fuera de ±2 cm | IBC máx | PERDIDO | Lo que falló |
+|---|---|---|---|---|---|---|
+| **(a) con bus** | **29/30** | 0 | 0 | 1.0 / 0.9 cm | 0 | 1 HUECO_NO_VISTO (para sin tocar) |
+| CONTROL (a) sin CENTRA | 27/30 | 0 | 2 | 2.8 cm | 0 | lo de antes |
+| **(b) sin bus** | **28/30** | 0 | 0 | 0.8 / 1.2 cm | 0 | 2 HUECO_NO_VISTO |
+| (b) antes de los arreglos | 20/30 | 0 | 3 | 2.7 cm | 0 | 5 «no centra», 2 HUECO_NO_VISTO |
+
+**¿Qué error de tiempo aguanta (b)?** (la velocidad real de la hidráulica × k, que el programa no conoce; 10 ciclos):
+
+| k | 0.5 | 0.7 | 0.85 | 1.0 | 1.15 | 1.3 | 1.5 |
+|---|---|---|---|---|---|---|---|
+| limpios | 0 | 0 (20 toques) | **9** | **9** | **9** | 0 (24 toques) | 0 (18 toques) |
+
+**(b) aguanta ±15 %.** Fuera de eso toca el IBC en cada ciclo (siempre en los mismos momentos: el pantógrafo a tiempo o el
+AVANZA). La velocidad de la hidráulica cambia con la carga, la temperatura del aceite y la batería, así que ±15 % es poco.
+
+**Los controles** (10 cada uno):
+
+| Control | (a) con bus | (b) sin bus |
+|---|---|---|
+| cámara de las uñas apagada | 10× no extiende, PARADA ✔ | 10× ✔ |
+| HUECO_OCUPADO (B con un IBC) | 10× el pantógrafo se para, deshace, PARADA con el IBC ✔ | **9× FIN con 2 toques y 1 EMPUJÓN** ✘ |
+| PARO en EXTIENDE / SUBE / RETRAE / EXTIENDE 2.ª | 10× deshace y PARADA, sin toques ✔ | 9× ✔ (1 HUECO_NO_VISTO antes) |
+| PERDIDO cargado (patinazo de 40 cm) | 10× PERDIDO con el IBC ✔ | 9× ✔ |
+
+**La respuesta a la pregunta abierta de `docs/26` fase 3:** el (b) toma y deja igual de bien **mientras la hidráulica ande
+a ±15 % de lo que cree y la bahía esté libre**. Con la bahía ocupada **empuja el IBC que ya estaba**: sin la lectura del
+pantógrafo nada lo ve (la cámara de las uñas la tapa el IBC que se lleva). **La lectura del bus no es opcional para dejar**,
+o hace falta otro sensor que vea la bahía antes (p. ej. mirarla con la cámara de las uñas al pasar vacío, o el L2).
+
 ### K paso 2 · La imagen sucia (11-dic-2026)
 
 `sucia.py`. Los cuadros se renderizan **una vez** en Gazebo con la distorsión real (`FRANJA_DIST=1 FRANJA_GUARDAR=…
@@ -196,8 +237,8 @@ todavía; `detectar_oscuro` sigue siendo el probado (base rect).**
 elevación con bus se pasaba 3 cm por la demora de la válvula (raspaba el larguero). **Falta:** las 30 de aceptación, el
 barrido de k_hid (b), los controles (cámara apagada, HUECO_OCUPADO, PARO en EXTIENDE), y `--ciclo` en campo_linea.
 
-**Falta del K:** paso 2 (imagen sucia, `ensuciar.py` hecho, corrida encadenada en `/tmp`), paso 3 (barrido de la cámara
-con las bases nuevas), paso 5 (`campo/linea/ENSAYO.md`).
+~~**Falta del K:** paso 2, paso 3, paso 5.~~ Paso 5 hecho el 07-dic (`campo/linea/ENSAYO.md`); pasos 2 y 4 arriba
+(11-dic); paso 3 abajo.
 
 
 ## I · La altura de la cámara sobre la uña (07-dic-2026, después de lo que dijo maje)
