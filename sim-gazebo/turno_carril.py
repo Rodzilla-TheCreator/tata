@@ -415,7 +415,7 @@ def cortes_turno(ys=None):
 def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=False, falla=None, real_dx=0.0,
                  real_dy=0.0, hasta=None, t_falla=200.0, icp=True, lay='eje', xc=CAMARA_X, yp=CAMARA_YP,
                  brazo_mal=False, marca=False, marca_dx=0.0, prot=False, prot_dx=0.0, sin_bordes=False,
-                 borrada=0.0, yf=FRANJA_YF, yf_real=None, unas=None):
+                 borrada=0.0, yf=FRANJA_YF, yf_real=None, unas=None, piv=None, escala=None, marca_ventana=0.05, infla=True, unas_antes=False):
     """marca (G paso 2): lee la marca frente a la bahía al terminar el giro (layout con cámaras al costado).
     marca_dx: la marca de VERDAD pintada corrida (el control)."""
     """falla: None · 'patina' o 'patina:1.10' (a los t_falla s de plan, en tránsito, el equipo se corre 40 cm, o lo que
@@ -453,6 +453,14 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
         real = LN.Linea(cr, X0, dx=real_dx, dy=real_dy, ys=ys)
     brazo = [(-x_, y_) for x_, y_ in L_['cams']] if brazo_mal else None
     c = LN.CorridaLinea(D2, s_acum, odo, aruco, linea, semilla, real, mapa, L_['cams'], brazo)
+    if piv is not None:                          # K §7: el error de pivote del G11 (nucleo.PIVOTE_*)
+        c.planta.pivote = piv or None
+        c.planta.rng_piv = np.random.default_rng(77000 + semilla)
+        if infla:                                # el filtro conoce el modelo del pivote (infla P en cada giro)
+            c.est.q_piv = infla if isinstance(infla, dict) else (piv or None)
+    esc_antes = N.ESCALA_VEL
+    if escala is not None:
+        N.ESCALA_VEL = escala
     if linea and lay != 'eje':                   # el soporte de cada cámara (6 × 6 cm, supuesto) se suma a la silueta
         c.margen = N.Margen(D2, extra=np.vstack([soporte(*cam) for cam in L_.get('montaje', L_['cams'])]))
     if franja and linea:
@@ -477,13 +485,21 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
             v, d, r = orig(*a, **k)
             return (0.0 if S.perdido else v), d, r
         c.ejec.mando = mando
-    MK = np.array([(m[0] + X0, m[1]) for m in marcas(xc, yp)]) if marca else None
+    # (K §7: con la cámara oblicua de F el punto que lee está a d del eje, no a y_p)
+    MK = np.array([(m[0] + X0, m[1]) for m in marcas(xc, L_['cams'][0][1] if franja else yp)]) if marca else None
     leida, n_marca, n_marca_rech, pisadas = {}, 0, 0, 0
     T = hasta or c.plan.T_FIN
     lleg, e_est, m_min, ant, k = [], 0.0, 9.0, None, 0
     hecho_falla, t_f, s_f, s_tot = False, None, None, 0.0
     lleg_desp, seg = [], {'+': [], '-': []}
     n_no_visto = n_corrige_rumbo = 0
+    # K §7: lo que queda después del giro, quién lo corrige, el desplazador, la punta, y la salida
+    pos_giro, salidas, abiertas, n_desp = [], [], [], 0
+    e_giro = None
+    choques_et = {}
+    giros_m, m_blk, et_blk = [], 9.0, None                    # el margen mínimo de cada giro (GIRO/DESGIRA/VUELTA)
+    rng_a = np.random.default_rng(31000 + semilla)
+    n_antes = 0
     rng_u = np.random.default_rng(9000 + semilla)
     while not c.ejec.fin and c.t < 3 * T and c.ejec.S_t() < T:
         q_ant = c.planta.q
@@ -508,7 +524,7 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
                     p = LN.punto(q, cam)
                     d = np.abs(MK[:, 0] + marca_dx - p[0]) + 0 * MK[:, 1]
                     j = int(np.argmin(d + 10 * (np.abs(MK[:, 1] - p[1]) > MARCA_LY / 2)))
-                    if d[j] < 0.05 and abs(MK[j, 1] - p[1]) < MARCA_LY / 2 and c.t - leida.get(j, -99) > 10:
+                    if d[j] < marca_ventana and abs(MK[j, 1] - p[1]) < MARCA_LY / 2 and c.t - leida.get(j, -99) > 10:
                         leida[j] = c.t
                         e = c.est.ekf.x
                         xcf, ypf = (brazo or L_['cams'])[ci]
@@ -559,10 +575,79 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
                 break
         q, e = c.planta.q, c.est.pose
         e_est = max(e_est, math.hypot(q[0] - e[0], q[1] - e[1]))
+        if r['etapa'] == 'APROXIMA' and ant != 'APROXIMA':
+            # terminó el giro a la bahía: r es dónde tenía que quedar el eje. lat = a lo largo del pasillo (lo que corrige
+            # el desplazador), prof = hacia la bahía; real − plan y real − lo que cree, en el marco de la bahía
+            cr_, sr_ = math.cos(r['th']), math.sin(r['th'])
+            def _lp(ax, ay):
+                return -sr_ * ax + cr_ * ay, cr_ * ax + sr_ * ay
+            e_giro = dict(real=_lp(q[0] - r['x'], q[1] - r['y']), cree=_lp(q[0] - e[0], q[1] - e[1]),
+                          rumbo=math.degrees(envolver(q[2] - r['th'])), rumbo_cree=math.degrees(envolver(q[2] - e[2])),
+                          marcas0=n_marca)
+            if unas and unas_antes and rng_a.random() <= unas.get('p_ve', 1.0):
+                # K §7: la cámara de las uñas mide la bahía al TERMINAR EL GIRO (la punta a ~10 cm de la cara, antes de
+                # APROXIMA): da la pose del equipo respecto del hueco (lado, distancia, rumbo), y como la bahía está en
+                # el mapa, es una medición de pose para el EKF. Con eso el arrime de APROXIMA fija la profundidad y el
+                # RETROCEDE vuelve al punto planeado del giro de salida. σ de I: 0.1 cm de lado, 0.4 de distancia, 0.2°
+                sl, sp, st = unas['s_lat'], 0.004, math.radians(unas['s_rumbo'])
+                cr_, sr_ = math.cos(r['th']), math.sin(r['th'])
+                gl, gp, gt = rng_a.standard_normal(3)
+                z = np.array([q[0] + cr_ * sp * gp - sr_ * sl * gl, q[1] + sr_ * sp * gp + cr_ * sl * gl, q[2] + st * gt])
+                Rl = np.array([[cr_, -sr_], [sr_, cr_]]) @ np.diag([sp ** 2, sl ** 2]) @ np.array([[cr_, sr_], [-sr_, cr_]])
+                R3 = np.zeros((3, 3)); R3[:2, :2] = Rl; R3[2, 2] = st ** 2
+                ok = c.est.ekf.update_aruco(z, R3)
+                n_antes += 1
+                e_giro['antes_ok'] = ok
+        if ant == 'DESGIRA' and r['etapa'] != 'DESGIRA' and not any(s_tot - a_['s0'] < 0.5 for a_ in abiertas):
+            abiertas.append(dict(s0=s_tot, e0=(q[0] - e[0], q[1] - e[1]), lat=None, tot=None, x0=q[0]))
+        for a_ in abiertas:
+            ex_, ey_ = abs(q[0] - e[0]), abs(q[1] - e[1])
+            ds_ = s_tot - a_['s0']
+            if ey_ >= 0.01:
+                a_['lat'] = None
+            elif a_['lat'] is None:
+                a_['lat'] = ds_
+            if math.hypot(ex_, ey_) >= 0.02:
+                a_['tot'] = None
+            elif a_['tot'] is None:
+                a_['tot'] = ds_
+            if ds_ > 12.0 or (r['etapa'] == 'GIRO' and ds_ > 0.5):      # cerrada: hasta el próximo giro o 12 m
+                a_['fin'] = ds_
+        for a_ in [a_ for a_ in abiertas if 'fin' in a_]:
+            salidas.append(a_)
+            abiertas.remove(a_)
         if r['etapa'] == 'TRANSITO' and abs(c.planta.v) > 0.2:      # G paso 7: cree vs real de lado, por sentido
             seg['+' if c.planta.v > 0 else '-'].append(abs(q[1] - e[1]))   # + : uñas adelante · − : culo adelante
         if k % 5 == 0:
-            m_min = min(m_min, c.margen(q, r['c'], 'APROXIMA' if r['etapa'] == 'ELEVA' else r['etapa'])[0])
+            m_ = c.margen(q, r['c'], 'APROXIMA' if r['etapa'] == 'ELEVA' else r['etapa'])
+            m_min = min(m_min, m_[0])
+            if r['etapa'] in N.GIROS:
+                if et_blk != r['etapa']:
+                    if et_blk is not None:
+                        giros_m.append((et_blk, m_blk))
+                    et_blk, m_blk = r['etapa'], 9.0
+                m_blk = min(m_blk, m_[0])
+            elif et_blk is not None and r['etapa'] not in ('RUEDA',):
+                giros_m.append((et_blk, m_blk))
+                et_blk, m_blk = None, 9.0
+            if m_[0] < 0:                                             # K §7: dónde choca
+                choques_et[r['etapa']] = min(choques_et.get(r['etapa'], 9.0), m_[0])
+        if r['etapa'] == 'EXTIENDE' and ant != 'EXTIENDE' and e_giro is not None:
+            cr, sr = math.cos(r['th']), math.sin(r['th'])
+            ex_, ey_ = q[0] - r['x'], q[1] - r['y']
+            lat_v = -sr * ex_ + cr * ey_
+            prof_v = cr * ex_ + sr * ey_                              # + = más adentro de lo planeado
+            if True:                                                  # K §7: antes de la cámara de las uñas
+                tip = (q[0] + 0.981 * math.cos(q[2]), q[1] + 0.981 * math.sin(q[2]))
+                cara = D['geo']['PASILLO'] / 2 + 0.06                 # la cara del cubo en el rack (retranqueo 6 cm)
+                e = c.est.pose
+                cree_ext = (-sr * (q[0] - e[0]) + cr * (q[1] - e[1]), cr * (q[0] - e[0]) + sr * (q[1] - e[1]))
+                pos_giro.append(dict(e_giro, lat_ext=lat_v, prof_ext=prof_v, cree_ext=cree_ext, toma=not r['c'],
+                                     marca=n_marca > e_giro['marcas0'], punta_cara=abs(tip[1]) - cara,
+                                     rumbo_ext=math.degrees(envolver(q[2] - r['th']))))
+                e_giro = None
+                if abs(lat_v) > N.DESPLAZADOR:
+                    n_desp += 1
         if r['etapa'] == 'EXTIENDE' and ant != 'EXTIENDE' and unas is not None:
             # I paso 4: la cámara de las uñas, antes de extender (la punta a 3 cm de la cara). Mide el hueco respecto de
             # las uñas: el desplazador corrige el lateral y, si el rumbo pasa de ±1°, el equipo gira sobre el eje de carga
@@ -587,7 +672,11 @@ def correr_turno(odo=True, aruco=False, linea=True, lidar=False, semilla=0, sup=
             if t_f is not None and c.t > t_f:
                 lleg_desp.append(ll)
         ant = r['etapa']
-    out = dict(no_visto=n_no_visto, corrige_rumbo=n_corrige_rumbo, lleg=lleg, lleg_desp=lleg_desp, e_est=e_est, m_min=m_min, t=c.t, fin=c.ejec.fin or c.ejec.S_t() >= T - 1e-6,
+    N.ESCALA_VEL = esc_antes
+    if et_blk is not None:
+        giros_m.append((et_blk, m_blk))
+    out = dict(giros_m=giros_m, n_antes=n_antes, choques_et=choques_et, pos_giro=pos_giro, salidas=salidas + abiertas, n_desp=n_desp,
+               pivotes=list(c.planta.pivotes) if hasattr(c.planta, 'pivotes') else [], no_visto=n_no_visto, corrige_rumbo=n_corrige_rumbo, lleg=lleg, lleg_desp=lleg_desp, e_est=e_est, m_min=m_min, t=c.t, fin=c.ejec.fin or c.ejec.S_t() >= T - 1e-6,
                t_falla=t_f,
                perdido=None if S is None else (S.estado, S.razon, S.t), s_falla=s_f, s_tot=s_tot,
                bordes=getattr(c.sensor, 'n_bordes', 0), bordes_rech=getattr(c.sensor, 'n_bordes_rechazados', 0),

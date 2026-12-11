@@ -43,7 +43,20 @@ TAU_V = 0.30              # s
 W_RUEDA = math.radians(50.0)   # medido, teleop del 23-nov
 BANDA = math.radians(0.5)      # el lazo del timón para a ±0.5° del objetivo
 SESGO_ANG = math.radians(0.6)  # el 0x184 lee la rueda 0.6° de más (la odometría NO lo ve)
-ESCALA_VEL = 1.015             # el 0x188 lee 1.5 % de más (la odometría NO lo ve)
+# 11-dic (encargo K §7): el MT 122 se recalibró 6.61e-4 → 6.48e-4 (2 %) el 10-dic; el residuo no está medido. Se deja un
+# error del tamaño de esa corrección (2 %). Lo de antes: 1.015 (la escala del 118 con 3.19 m de flexómetro)
+ESCALA_VEL = 1.02              # el 0x188 lee 2 % de más (la odometría NO lo ve)
+# 11-dic (encargo K §7): EL PIVOTE. En el G11 del MT 122 (10-dic, dos corridas) el log se repite y la tiza no: el eje
+# terminó (+6.2, −3.0) y (+9.4, −10.0) cm de donde dice la odometría, y el rumbo +0.2 y +0.8° (giró de menos). La
+# odometría no lo ve (patina la motriz al pivotar, o las uñas rozando). Por giro (rueda a más de 45°, con marcha) se
+# sortea un corrimiento en el marco del rumbo de ANTES del giro: x a lo largo de las uñas, y hacia el lado al que giran
+# las uñas (hacia la bahía al entrar), y un error de rumbo (+ = gira de menos). Se reparte a lo largo del giro, en
+# proporción a lo girado (90° = todo). sx/sy/sth: σ; mx/my/mth: la media (el sesgo de las dos G11). PIVOTE = None:
+# lo de antes (bit a bit: usa su propio generador).
+PIVOTE = None
+PIVOTE_ENCARGO = dict(sx=0.06, sy=0.05, sth=math.radians(0.5))                  # lo que pide el encargo
+PIVOTE_RMS = dict(sx=0.080, sy=0.074, sth=math.radians(0.58))                    # RMS de las dos G11, media 0
+PIVOTE_SESGO = dict(mx=0.078, my=-0.065, mth=math.radians(0.5), sx=0.023, sy=0.049, sth=math.radians(0.4))
 RUIDO_V = 0.01                 # 1 % de la velocidad
 RUIDO_ANG = math.radians(0.2)
 
@@ -110,11 +123,15 @@ class Planta:
     """El equipo de verdad: la marcha con retardo y ganancia, la rueda con límite de 50 °/s y el lazo con banda, y
     los dos sensores con su error. Devuelve lo que lee el bus."""
 
-    def __init__(self, pose, rng):
+    def __init__(self, pose, rng, pivote=None, semilla_piv=0):
         self.q = tuple(pose)
         self.d_med = 0.0                  # lo que lee el 0x184 (el lazo cierra sobre esto)
         self.v = 0.0
         self.rng = rng
+        self.pivote = PIVOTE if pivote is None else (pivote or None)
+        self.rng_piv = np.random.default_rng(77000 + semilla_piv)
+        self.piv = None                   # el giro en curso: (θ0, ex, ey, eth, signo, girado)
+        self.pivotes = []                 # (ex, ey, eth) sorteados, para el informe
 
     @property
     def d(self):                          # la rueda de verdad
@@ -125,10 +142,40 @@ class Planta:
         if abs(err) > BANDA:
             self.d_med += max(-W_RUEDA * dt, min(W_RUEDA * dt, err))
         self.v += (K_MOTOR * v_cmd - self.v) * min(1.0, dt / TAU_V)
+        q0 = self.q
         self.q = avanzar_rueda(self.q, self.v, self.d, dt)
+        if self.pivote:
+            self._pivote(q0)
         v_med = ESCALA_VEL * self.v * (1 + RUIDO_V * self.rng.standard_normal()) if abs(self.v) > 1e-4 else 0.0
         d_med = self.d_med + RUIDO_ANG * self.rng.standard_normal()
         return v_med, d_med
+
+    def _pivote(self, q0):
+        """El error de pivote que la odometría no ve (PIVOTE): se suma a la pose de verdad, repartido en el giro."""
+        P = self.pivote
+        if abs(math.sin(self.d)) <= 0.707:          # el giro termina cuando la rueda vuelve (no al parar: el arrime)
+            self.piv = None
+            return
+        if abs(self.v) <= 1e-4:
+            return
+        dth = envolver(self.q[2] - q0[2])
+        if self.piv is None:
+            g = self.rng_piv.standard_normal(3)
+            sg = 1.0 if dth >= 0 else -1.0
+            ex = P.get('mx', 0.0) + P.get('sx', 0.0) * g[0]
+            ey = P.get('my', 0.0) + P.get('sy', 0.0) * g[1]
+            eth = P.get('mth', 0.0) + P.get('sth', 0.0) * g[2]
+            self.piv = [q0[2], ex, ey, eth, sg, 0.0]
+            self.pivotes.append((ex, ey, eth))
+        th0, ex, ey, eth, sg, hecho = self.piv
+        f = min(1.0, hecho + abs(dth) / (math.pi / 2)) - hecho        # lo que toca en este paso (hasta 90°)
+        if f <= 0:
+            return
+        self.piv[5] = hecho + f
+        c, s = math.cos(th0), math.sin(th0)
+        dx, dy = ex * f, sg * ey * f
+        x, y, th = self.q
+        self.q = (x + dx * c - dy * s, y + dx * s + dy * c, th - sg * eth * f)
 
 
 class Estimador:
@@ -138,6 +185,11 @@ class Estimador:
         self.odo, self.aruco = odo, aruco
         self.ekf = EKF(np.array(pose, float), np.diag([0.02, 0.02, math.radians(1.0)]) ** 2, rueda=True)
         self.n_marcas = 0
+        # K §7 (11-dic): el filtro sabe que el pivote se corre sin que la rueda lo vea. Con q_piv (un dict como
+        # PIVOTE_*), en cada paso de giro (rueda a más de 45°) suma a P lo que le toca del error de pivote, en
+        # proporción a lo girado (isótropo en x-y: σ² + media²). Sin esto la compuerta χ² del EKF rechaza la franja
+        # después del giro (mide 8 cm y el filtro se cree a 1) y el filtro no vuelve. None: lo de antes.
+        self.q_piv = None
 
     @property
     def activo(self):
@@ -146,6 +198,14 @@ class Estimador:
     def paso(self, v_med, d_med, v_cmd, d_cmd, dt=DT):
         if self.odo:
             self.ekf.predict(v_med, d_med, dt)
+            if self.q_piv and abs(math.sin(d_med)) > 0.707 and abs(v_med) > 1e-4:
+                P_ = self.q_piv
+                f = abs(v_med * math.sin(d_med) / WB * dt) / (math.pi / 2)
+                s_xy = max(P_.get('sx', 0) ** 2 + P_.get('mx', 0) ** 2, P_.get('sy', 0) ** 2 + P_.get('my', 0) ** 2)
+                s_th = P_.get('sth', 0) ** 2 + P_.get('mth', 0) ** 2
+                self.ekf.P[0, 0] += f * s_xy
+                self.ekf.P[1, 1] += f * s_xy
+                self.ekf.P[2, 2] += f * s_th
         else:
             self.ekf.predict(v_cmd, d_cmd, dt)          # sin odometría: lo que se mandó
 

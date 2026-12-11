@@ -13,6 +13,90 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 
 ## K · Distorsión real, bases de RETHINK y el ciclo completo (07-dic-2026, noche) — EN CURSO
 
+### K §7 · El error real del pivote (G11 del MT 122) en la planta (11-dic-2026)
+
+`nucleo.py` (`PIVOTE`, `Planta._pivote`, `Estimador.q_piv`), `turno_carril.py` (`piv=`, `escala=`, `infla=`,
+`unas_antes=`), **`pivote.py`** (las tablas). Turno por carril de RETHINK, layout F (franja + protectores), cámara de las
+uñas de I (σ 0.1 cm / 0.2°, ve el par 85 %), **30 turnos por caso = 240 llegadas a bahía** (120 tomas), V_GIRO 0.3 m/s.
+
+**1 · La planta.** Por cada giro (rueda a más de 45°) se sortea un corrimiento que la odometría no ve, en el marco del rumbo
+de antes del giro (x a lo largo de las uñas, y hacia el lado al que giran), repartido según lo girado. Tres modelos,
+calibrados con las dos G11 [(+6.2, −3.0) y (+9.4, −10.0) cm; rumbo +0.2 y +0.8°, giró de menos]:
+
+| Modelo | x | y | rumbo |
+|---|---|---|---|
+| encargo | σ 6 cm | σ 5 cm | σ 0.5° |
+| RMS de las G11, media 0 | σ 8.0 | σ 7.4 | σ 0.58° |
+| **sesgo** de las G11 (las dos tienen el mismo signo) | +7.8 ± 2.3 | −6.5 ± 4.9 | 0.5 ± 0.4° de menos |
+
+`ESCALA_VEL` 1.015 → **1.02** (la recalibración 6.61 → 6.48e-4 del 122 fue 2 %; el residuo no está medido).
+**CONTROL bit a bit:** con `PIVOTE` None y la escala vieja, el turno F (3 semillas) y `Corrida` dan lo mismo que antes del
+cambio, `np.array_equal` en todo.
+
+**Lo primero que rompió: el filtro.** Con el pivote y el EKF de siempre, la franja mide 8 cm después del giro, el filtro
+se cree a 1 cm y la compuerta χ² la **rechaza para siempre**: turno perdido por metros (CONTROL de la tabla: cree − real
+p95 2 m, 982 marcas rechazadas). **El EKF tiene que saber del pivote:** `Estimador.q_piv` suma a P el error de pivote en
+cada giro (σ² + media², isótropo). Todo lo de abajo va con eso. **Va al código de campo** (`campo_linea.py`/`ekf.py`):
+sin esto, el primer giro real deja al filtro ciego.
+
+**2 · Las llegadas** (antes de `APROXIMA`; «uñas MIDE» = la cámara de las uñas mide al terminar el giro, ver abajo):
+
+| Caso | Tras el giro, real − plan p95 | Desplazador no alcanza | Rumbo > 1° | Punta pasa la cara del cubo antes de medir (de 120 tomas) | Giros con margen < 0 (GIRO / DESGIRA / VUELTA, de 240/240/90) | Uñas al extender, máx |
+|---|---|---|---|---|---|---|
+| sin pivote (antes) | 3.7 cm | 0 | 0 | 0 | 0 / 0 / 0 (p5 +1.1 cm) | 0.3 cm |
+| encargo | 12.4 | 6 | 21 | 33 (máx +9.7) | 58 / 65 / 18 | 6.3 |
+| RMS | 17.3 | 21 | 22 | 40 (máx +15) | 87 / 91 / 36 | 38.5 |
+| sesgo | 16.5 | 4 | 48 | 28 (máx +9.5) | **142 / 144** / 39 | 3.3 |
+| RMS + marca tras el giro | 17.2 | 20 | 10 | 40 | 85 / 92 / 31 | 40.3 |
+| RMS, sin cámara de uñas | 17.3 | 21 | 24 | 40 | 86 / 87 / 35 | 50.6 (130/240 fuera de ±4.5) |
+| **RMS + uñas MIDE** | 17.3 | 20 | 32 | **2** | 83 / **27** / 31 | 38.9 |
+| **sesgo + uñas MIDE** | 16.4 | 3 | 17 | **0** | 140 / **7** / 36 | 3.7 |
+| encargo + uñas MIDE | 12.1 | 7 | 20 | 1 | 58 / 15 / 20 | 6.7 |
+| CONTROL RMS, el filtro NO infla P | 196 | 129 | 130 | 53 | 141 / 154 / 65 | 84 |
+
+(`HUECO_NO_VISTO` ~40 de 240 en todos: el 85 % de I, sin cambios. «Uñas máx» de 38–50 cm son llegadas donde el lateral pasó
+los ±12 del desplazador; con el sesgo, el lateral casi nunca pasa de 12.)
+
+- **Quién corrige después del giro:** la franja y los protectores **nadie** (con el equipo de frente a la bahía la cámara
+  oblicua no los ve). La marca da lo largo del pasillo y el rumbo, **pero no mueve el equipo**: baja los rumbo > 1° (22 → 10)
+  y nada más. **La que corrige es la cámara de las uñas** (desplazador + rumbo), igual que antes; ahora además hace falta.
+- **El desplazador alcanza** casi siempre con el sesgo (4/240, y 9.4 cm de la 2.ª G11 deja 2.6); con media 0 y σ 8 cm,
+  21/240 (9 %) piden otra maniobra. **Rumbo > 1°: 17–48/240** → giro corto sobre el eje de carga antes de extender.
+- **La punta:** con la receta de RETHINK (uñas 1.20) la punta queda 3 cm antes del cubo; con el pivote, **una de cada 3–4
+  tomas la mete hasta 15 cm antes de que la cámara mida** (1–5 fuera de la entrada = toque). **Arreglo probado: la cámara de
+  las uñas mide al terminar el giro** (la punta a ~10 cm) y esa medición entra al EKF como pose (la bahía está en el mapa):
+  el arrime de `APROXIMA` fija la profundidad (punta 0–2/120) y `RETROCEDE` vuelve al punto planeado, así que **el giro de
+  salida casi no choca** (DESGIRA 91 → 27, sesgo 144 → 7). Con las uñas del 122 (1.06) la punta queda 17 cm antes: sobra.
+- **Lo que NO se arregla midiendo: el GIRO de entrada y la VUELTA.** El corrimiento pasa durante el giro, y nadie ve nada
+  mientras gira. El plan deja ~1 cm de margen (p5 +1.1 con los soportes de las cámaras); el pivote lo baja a p5 −6.6 cm
+  (RMS) / **−8.4 (sesgo)**, mín −13. **Con el sesgo, el 59 % de los giros de entrada cruza la línea** (y −6.5: el culo queda
+  más cerca de la cara de ENFRENTE). **Coincide con el campo:** en las dos G11 el culo pasó sobre la línea de tiza de
+  enfrente. Hace falta **~10 cm más de margen** en el giro, o un pivote que se corra menos (ver «lo que falta»).
+
+**3 · La marca tras el giro:** **sigue siendo opcional.** El problema dejó de ser saber dónde está el equipo y pasó a ser
+dónde **está**: la marca no lo mueve. Lo que pasa a ser necesario es **que la cámara de las uñas mida al terminar el giro**
+(antes de `APROXIMA`, no al empezar `EXTIENDE`). CONTROL de la marca corrida 5 cm: da casi lo mismo que la buena, porque no
+decide nada.
+
+**4 · La salida** (210 salidas): al terminar el giro de vuelta, cree − real p95 15–23 cm. **La franja se come lo de lado y
+los protectores lo largo en ~1 m (mediana 1.0 / 1.1 m)**, el criterio de maje se cumple. La cola (8.7 m de lado, 10–11 m
+todo) es **una sola salida, la de L11b**, que va directo al cambio de carril por el hueco: lo lateral no se corrige hasta
+pasar el cambio. **A mirar** (¿la cámara izquierda en reversa no lee la franja L antes del hueco?).
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| la planta: errores fijos (0.6° de rueda, 1.5 % de marcha) | + un corrimiento por giro de ~8 cm, con signo, que la odometría no ve | G11 × 2 del MT 122 |
+| el EKF no necesita saber del giro | **sí**: sin inflar P en el pivote, la χ² rechaza la franja y el filtro se pierde | CONTROL `infla=False` |
+| la cámara de las uñas mide al empezar `EXTIENDE` | **al terminar el giro**, antes de `APROXIMA` | 28–40/120 puntas pasaban la cara antes de medir |
+| la marca tras el giro, opcional | sigue opcional (no mueve el equipo) | la tabla |
+| la receta da 8 cm de margen | el pivote del G11 se come ~10 cm en 1 de cada 20 giros (y en la mitad, con el sesgo) | margen por giro |
+
+**Lo que falta / dudas.** (1) El pivote de la sim va a **0.3 m/s**; las G11 fueron a 0.049 y 0.126, y maje sospecha que el
+error crece con la velocidad: **la G11 limpia a marcha 60 decide** si el corrimiento es de 3 cm o de 8. Si es de la
+velocidad, el GIRO lento resuelve el margen. (2) Dos corridas no calibran nada: el modelo sesgo y el RMS son los extremos
+razonables. (3) La salida de L11b. (4) Lo del filtro (inflar P en el giro) y «uñas MIDE» van a `campo_linea.py`/`ciclo.py`.
+
+
 **Paso 1 (la distorsión después del render, `distorsion.py`).** Se renderiza un pinhole más ancho y se deforma con
 `cv2.remap` a la K/dist calibradas. Instrumento sin Gazebo (grilla de 192 puntos): **0.06 px**; CONTROL dist = 0: 2–3 px en
 el borde. Con Gazebo (los 25 cuadraditos, C920): deformada + dist real 0.50 / 0.69 px; deformada + dist 0 0.64 / 0.97.
