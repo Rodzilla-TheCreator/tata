@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const p = await b.newPage({ viewport:{width:1500,height:950} });
   const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   p.on('console',m=>{if(m.type()==='error')errs.push('C:'+m.text());});
-  await p.goto('file:///home/claude/rundown/Almacen_RETHINK_3D.html');
+  await p.goto('file://' + require('path').resolve(__dirname, '../dist/Almacen_RETHINK_3D.html'));
   await p.waitForTimeout(9000);
   await p.evaluate(()=>setDrive(true));
   await p.waitForTimeout(900);

@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
   const ctx = await b.newContext({ ...devices['iPhone 13 landscape'], hasTouch:true, isMobile:true });
   const p = await ctx.newPage();
   const errs=[]; p.on('pageerror',e=>errs.push(e.message));
-  await p.goto('file:///home/claude/rundown/Almacen_RETHINK_3D.html');
+  await p.goto('file://' + require('path').resolve(__dirname, '../dist/Almacen_RETHINK_3D.html'));
   await p.waitForTimeout(9000);
   await p.evaluate(()=>{setDrive(true); setCabina(true);});
   await p.waitForTimeout(1200);

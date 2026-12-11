@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   await p.addInitScript(()=>{window.__pad={id:'V',index:0,connected:true,mapping:'standard',
     axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
     navigator.getGamepads=()=>[window.__pad];});
-  await p.goto('file:///home/claude/rundown/Almacen_RETHINK_3D.html');
+  await p.goto('file://' + require('path').resolve(__dirname, '../dist/Almacen_RETHINK_3D.html'));
   await p.waitForTimeout(9000);
   await p.evaluate(()=>setDrive(true)); await p.waitForTimeout(600);
   await p.click('#seg-esq button[data-e="obed"]'); await p.waitForTimeout(800);
