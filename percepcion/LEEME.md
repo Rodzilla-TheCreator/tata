@@ -76,8 +76,10 @@ AHD, un convertidor AHD→CVBS). El día que llegue, en la i3:
    --cuadro-mm 22`. Si es analógica entrelazada y el tablero sale con «peine» al moverlo, calibrar quieto. **Si es de
    ~120°, `--ojo-de-pez`** (K paso 1, 07-dic: hecho; pide 60 capturas con el tablero en las esquinas: el RMS no delata
    el modelo equivocado, el campo sí — en la sim el modelo normal daba 818 px de error fuera de los tableros).
-3. **Montarla** en el carro (va con las uñas), entre las uñas, mirando al frente sin inclinar, **a ~0.15 sobre el fondo
-   de la uña** (en la sim: 20/20 con 0.15, 17/20 con 0.10); medir **h** (fondo de la uña → centro del lente) con flexómetro.
+3. **Montarla** en el carro (va con las uñas), entre las uñas, mirando al frente sin inclinar, ~~**a ~0.15 sobre el fondo
+   de la uña** (en la sim: 20/20 con 0.15, 17/20 con 0.10)~~ **a 0.20–0.25 sobre el fondo de la uña** (K paso 3, 11-dic:
+   con las tres bases de RETHINK, 85 % del par a 0.25 y ninguna medida mala; a 0.15, una mala con la mixta); medir **h**
+   (fondo de la uña → centro del lente) con flexómetro.
 4. **`--vivo` frente a una tarima real** (o un IBC vacío; ojo, ver abajo):
    `py percepcion\camara_unas.py --vivo --calib percepcion\calib_unas_720x480.npz --h <h> --res 720x480 --desentrelazar --d-esperada 1.25 --alt-esperada -0.022 --csv unas.csv`
    (`--d-esperada` / `--alt-esperada`: dónde espera la cara el programa en MIDE; sin ellas busca de 0.35 a 2.2 m y es más
@@ -96,6 +98,16 @@ porque **las uñas tapan casi todo el hueco** y le quedan ~50 px. Lo que hay que
 - las medidas de la base (huecos, separación, altura): supuestas 0.32 × 0.08, centros a ±0.235.
 
 **`--video <archivo o carpeta>`** hace lo mismo sobre un video. **Control:** sobre 40 renders sin IBC, 0 detecciones.
+
+**La alternativa con marca (I paso 3, 11-dic): `camara_unas.detectar_marca`.** Una ArUco DICT_4X4_50 **en el rack, no en
+la carga**: de 8 cm en la cara de la viga, centrada bajo cada posición (N2 en adelante). En Gazebo, C920 a h 0.25, a la
+distancia que decide: **14/15, lateral máx 0.2 cm, altura 0.5, rumbo 0.5°, distancia 1.7 cm**, con cualquier base (sirve
+para la mixta, que el detector sin marcas ve 6–9 de 15). Dos cosas que no hace:
+- **mide el rack, no el IBC**: con el IBC 5 cm corrido en su posición, la marca dice 0 (CONTROL en la sim: −5.0). Solo
+  vale si los IBC se dejan centrados (los deja el propio TaTa, con CENTRA); uno que puso el operador a mano, no;
+- **N1 (al piso) no tiene viga.** En el poste del costado solo se ve con el pantógrafo retraído (2.3 m) y da 9 cm de lado y
+  30 de distancia: **no sirve**. Para N1 queda el detector sin marcas.
+Hace falta el refinamiento subpíxel de las esquinas (sin él, la altura erraba 6 cm y la distancia 7).
 
 > **Superado el 07-dic, noche (encargo K §6): las bases de RETHINK son de tres tipos y el hueco no siempre es oscuro.**
 > Lo de arriba («busca la sombra bajo el cubo») es `detectar_oscuro()`, que queda como estaba. `detectar()` ahora

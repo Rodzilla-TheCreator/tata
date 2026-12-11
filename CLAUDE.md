@@ -162,6 +162,10 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   0.4 cm**; la de 120° 4/20 (la uña tapa el hueco). Controles: sin IBC 0, IBC vacío 0, IBC corrido 5 cm lo mide;
   con un hueco tapado no da par (uno solo no se usa). En el turno: **uñas 3.1 → 0.2 cm**; con odometría sola no alcanza.
   Falta: la ArUco en la viga (paso 3), ojo de pez, y la cámara real (`percepcion/LEEME.md`).
+  **✔ 11-dic, paso 3 (`camara_unas.detectar_marca`):** una ArUco de 8 cm en la cara de la viga (N2+), en Gazebo con la
+  C920 a h 0.25: 14/15, **lateral 0.2 cm, altura 0.5, rumbo 0.5°**, con cualquier base (sirve para la mixta). **Mide el
+  rack, no la carga** (IBC 5 cm corrido → dice 0). En N1 no hay viga y la del poste no sirve (9 cm). Ojo de pez hecho en
+  el K. **Falta solo la cámara real.**
   **maje: la cámara va con las uñas** (así está modelado); la altura es del montaje: **con h 0.15 sobre el fondo de la
   uña, la C920 ve el par 20/20** (0.10: 17/20).
 - **J · El software de campo del line follower, con Gazebo como banco (07-dic, en SUPERSPEED, después de la H).** No es

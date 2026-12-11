@@ -96,6 +96,13 @@ class Gz:
         time.sleep(1.0)
 
 
+def marca_de(V):
+    """I paso 3: la marca del mundo y su referencia (el punto que mide detectar: la cara x = 0, el medio de la POSICIÓN
+    y = 0, la altura del fondo de la entrada) desde el centro de la marca. La posición, no el IBC: corrido5 lo prueba."""
+    m = V['marca']
+    return dict(id=m['id'], L=m['L'], ref=(0.0 - m['x'], 0.0 - m['y'], V['zb'] + UM.BASES['galva']['fondo'] - m['z']))
+
+
 def pose_carro(V, d, lat, dz, rumbo_g):
     """La cámara a d de la cara (en el eje del carro), el medio de las uñas corrido lat (+y) respecto del medio del IBC,
     el fondo de la uña a ENTRADA + dz del fondo del hueco, girado rumbo. Devuelve la pose del carro en el mundo y la verdad
@@ -116,12 +123,14 @@ def pose_carro(V, d, lat, dz, rumbo_g):
     return (x, y, z, a), verdad
 
 
-def poses(n, semilla=0):
+def poses(n, semilla=0, retraido=False):
     rng = np.random.default_rng(semilla)
     out = []
     for k in range(n):
         # la mitad en la distancia que decide (la punta a 0–3 cm de la cara, antes de APROXIMA), el resto adentro
         d = rng.uniform(1.23, 1.26) if k % 2 == 0 else rng.uniform(0.20, 1.23)
+        if retraido:        # (I paso 3) N1 con la marca en el poste: se mide ANTES de extender, 1.067 más atrás
+            d = rng.uniform(1.23, 1.26) + 1.067
         dz = rng.uniform(-0.03, 0.03) if d >= 1.23 else rng.uniform(-0.015, 0.015)
         out.append((d, rng.uniform(-0.05, 0.05), dz, rng.uniform(-2, 2)))
     return out
@@ -131,7 +140,7 @@ def correr(variante, n, semilla=0, guardar=None):
     gz = Gz(variante)
     filas = []
     try:
-        for k, (d, lat, dz, rb) in enumerate(poses(n, semilla)):
+        for k, (d, lat, dz, rb) in enumerate(poses(n, semilla, retraido=(variante == 'aruco_n1'))):
             q, ver = pose_carro(gz.V, d, lat, dz, rb)
             imgs = gz.tomar(q)
             if imgs is None:
@@ -139,7 +148,11 @@ def correr(variante, n, semilla=0, guardar=None):
             fila = dict(d=d, lat=lat, dz=dz, rumbo=rb, verdad=ver, det={})
             for cam, img in imgs.items():
                 K, w, h = UM.intrinsecos(cam)
-                fila['det'][cam] = CU.detectar(img, K, np.zeros(5), UM.H_CAM)
+                fila['det'][cam] = (CU.detectar_marca(img, K, np.zeros(5), UM.H_CAM, marca_de(gz.V))
+                                    if variante.startswith('aruco') else CU.detectar(img, K, np.zeros(5), UM.H_CAM))
+                if variante.startswith('aruco'):       # CONTROL: la misma marca sumando la referencia con su rotación
+                    fila.setdefault('det_girar', {})[cam] = CU.detectar_marca(img, K, np.zeros(5), UM.H_CAM, marca_de(gz.V),
+                                                                              girar=True)
                 if guardar:
                     import cv2
                     os.makedirs(guardar, exist_ok=True)
@@ -156,7 +169,8 @@ def correr(variante, n, semilla=0, guardar=None):
 def resumir(filas, cam, desplazo=0.0):
     """Por tramo de distancia: cuántas con los dos huecos, y los errores."""
     out = []
-    for nom, a, b in (('1.23–1.26 (decide)', 1.23, 1.27), ('0.60–1.23', 0.60, 1.23), ('0.20–0.60', 0.20, 0.60)):
+    for nom, a, b in (('1.23–1.26 (decide)', 1.23, 1.27), ('0.60–1.23', 0.60, 1.23), ('0.20–0.60', 0.20, 0.60),
+                      ('2.30–2.33 (retraído)', 2.29, 2.34)):
         F = [f for f in filas if a <= f['d'] < b]
         dos = [f for f in F if f['det'][cam] and f['det'][cam]['n'] == 2]
         uno = [f for f in F if f['det'][cam] and f['det'][cam]['n'] == 1]
@@ -197,6 +211,8 @@ if __name__ == '__main__':
             cv2.imwrite(os.path.join(AQUI, f'captura_unas_{cam}.png'), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
             K, w, h = UM.intrinsecos(cam)
             print(cam, 'verdad', ver, '\n     detecta', CU.detectar(img, K, np.zeros(5), UM.H_CAM))
+            if var.startswith('aruco'):
+                print('     marca  ', CU.detectar_marca(img, K, np.zeros(5), UM.H_CAM, marca_de(gz.V)))
     elif '--prueba' in sys.argv:
         i = sys.argv.index('--prueba')
         resto = sys.argv[i + 1:]
@@ -205,5 +221,8 @@ if __name__ == '__main__':
         for v in vs:
             filas = correr(v, n, guardar=os.environ.get('UNAS_GUARDAR'))
             imprimir(v, filas)
+            if v.startswith('aruco'):
+                print('  CONTROL, sumando la referencia con la rotación de la marca:')
+                imprimir(v, [dict(f, det=f['det_girar']) for f in filas])
     else:
         print(__doc__)

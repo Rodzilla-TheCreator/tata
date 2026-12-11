@@ -668,6 +668,44 @@ def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False, d_rango=
                 puntaje=c['puntaje'], residuo_px=c['residuo_px'])
 
 
+def detectar_marca(rgb, K, dist, h_cam, marca, girar=False):
+    """I paso 3 (11-dic): la alternativa CON marca. Una ArUco (DICT_4X4_50) pegada en el RACK, no en la carga: en la cara de
+    la viga bajo la posición (N2+) o en el poste del costado (N1, solo se ve con el pantógrafo retraído).
+    marca = dict(id, L, ref): ref = (dx, dy, dz) desde el centro de la marca al punto que mide `detectar` (la cara de la
+    tarima, en el medio de la posición, a la altura del fondo de la entrada), en el marco del rack (x hacia adentro de la
+    bahía, y a la izquierda mirando desde el pasillo, z arriba). Sale con las mismas claves que `detectar`.
+    OJO: mide DÓNDE ESTÁ EL RACK, no la carga. Un IBC corrido en su posición, o metido más al fondo, no lo ve.
+    girar=False (lo de por omisión, 11-dic): la referencia se suma SIN la rotación de la marca, como si el rack estuviera
+    paralelo a las uñas (la línea lo deja a ±1°). La rotación de una marca de 30–40 px sale mal (2–35°) y con un brazo de
+    0.68 m (el poste en N1) se volvía 30 cm de lateral. El rumbo que devuelve es el de la marca, solo informativo."""
+    import cv2
+    gris = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY) if rgb.ndim == 3 else rgb
+    par = cv2.aruco.DetectorParameters()
+    par.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+    det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), par)
+    esq, ids, _ = det.detectMarkers(gris)
+    if ids is None or marca['id'] not in ids.ravel():
+        return None
+    c = esq[list(ids.ravel()).index(marca['id'])].reshape(4, 2).astype(np.float64)
+    L = marca['L']
+    obj = np.array([[-L / 2, L / 2, 0], [L / 2, L / 2, 0], [L / 2, -L / 2, 0], [-L / 2, -L / 2, 0]], np.float64)
+    ok, rv, tv = cv2.solvePnP(obj, c, K, np.asarray(dist, np.float64).ravel(), flags=cv2.SOLVEPNP_IPPE_SQUARE)
+    if not ok:
+        return None
+    R, _ = cv2.Rodrigues(rv)
+    # el marco de la marca: x a la derecha mirándola desde el pasillo (= −y del rack), y arriba (= z), z hacia el pasillo
+    # (= −x). El punto de referencia en la marca, y de ahí a la cámara (OpenCV: x derecha, y abajo, z adelante)
+    dx, dy, dz = marca['ref']
+    # sin girar: la referencia en el marco de la cámara con el rack paralelo (x del rack = z, y = −x, z = −y de OpenCV)
+    P = (R @ np.array([-dy, dz, -dx]) if girar else np.array([-dy, -dz, dx])) + tv.ravel()
+    # la cara, de derecha a izquierda (+y del rack = −x de la marca), en el marco de las uñas (x adelante, y izq, z arriba)
+    v = R @ np.array([-1.0, 0.0, 0.0])
+    vx, vy = v[2], -v[0]
+    return dict(distancia=float(P[2]), lateral=float(-P[0]), altura=float(-P[1] + h_cam),
+                rumbo=float(math.degrees(math.atan2(vx, vy))), sep=None, n=2, tipo='aruco',
+                px=float(np.mean(np.linalg.norm(c - np.roll(c, 1, axis=0), axis=1))))
+
+
 # ── en vivo / video ─────────────────────────────────────────────────────────────────────────────────────────
 def _fuente(args):
     import cv2

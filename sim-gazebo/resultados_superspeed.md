@@ -11,6 +11,49 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## I paso 3 · La ArUco en el rack, como alternativa (11-dic-2026)
+
+`unas_mundo.py` (variantes `aruco_*`), `camara_unas.detectar_marca`, `unas_gz.py --prueba`. Una ArUco DICT_4X4_50 **en el
+rack** (la carga es del cliente): ¿dónde la ve la cámara de las uñas (C920, h 0.25 sobre el fondo de la uña)?
+
+- **N2 en adelante: en la cara de la viga**, centrada bajo la posición, entre las uñas. Mide 8 cm (la viga, 11.5). A la
+  distancia que decide (1.23–1.26) cae abajo del cuadro, ~40 px.
+- **N1: no hay viga.** La viga de arriba queda 60° por encima del eje. Queda el poste del costado (y 0.68), sobre el
+  protector, con una marca de 12 cm en una placa de 15: a 1.23 m cae fuera del cuadro; **solo se ve con el pantógrafo
+  retraído** (~2.3 m, 34 px).
+
+Lo que se arregló en el camino:
+
+| Decía | Es | Qué lo tumbó |
+|---|---|---|
+| la plataforma de N3 arranca 4 cm delante de la viga | arranca **detrás** (la viga es lo más adelante del rack) | tapaba la viga y la marca. `galva_n3` con el arreglo: 13/15, lateral 0.1 cm, igual que antes |
+| la pose de la marca, como la da `solvePnP` | **con refinamiento subpíxel de las esquinas** | sin él: altura máx 5.8 cm, distancia 7.4, rumbo 2.8° (N3) |
+| la referencia (marca → posición) sumada con la rotación de la marca | sumada **sin** rotación (el rack paralelo a las uñas: la línea lo deja a ±1°) | en N1 la rotación sale con 15–38° de error y el brazo de 0.68 m la volvía 29 cm de lateral. En N3 da lo mismo (brazo de 8 cm) |
+
+**La prueba** (30 poses, las mismas que la del detector sin marcas; la mitad a la distancia que decide):
+
+| Variante | Ve la marca | Lateral máx | Altura máx | Rumbo máx | Distancia máx |
+|---|---|---|---|---|---|
+| **viga, N3, base galva** | **14/15** | **0.2 cm** | 0.5 cm | 0.5° | 1.7 cm (sesgo +1.2) |
+| viga, N3, base mixta (y mixta clara) | 13/15 | 0.4 | — | — | — (la marca no ve la base; primera corrida, sin subpíxel) |
+| CONTROL marca tapada con una tira negra | **0/15** | | | | |
+| CONTROL **IBC 5 cm corrido**, marca en su lugar | 14/15 | **−5.0 (no lo ve)** | 0.5 | 0.5° | 1.7 |
+| poste, N1, pantógrafo retraído (2.3 m) | 30/30 | **9.6** | 4.6 | 38° | **31.5** |
+| CONTROL poste con la rotación | 30/30 | 29.3 | 17.3 | 38° | 79.0 |
+| (el detector sin marcas, galva N3) | 13/15 | 0.1 | 0.2 | 0.2° | 0.2 |
+
+- **En N2+ la marca en la viga es una alternativa buena**: lateral 0.2 cm, altura 0.5 cm, rumbo 0.5°. Como no depende de la
+  base, sirve donde el detector sin marcas no llega (la mixta, 6–9 de 15 en el K paso 3). La gran angular de 120° no la
+  ve: ~15 px.
+- **Mide el rack, no la carga.** Con el IBC 5 cm corrido en su posición, la marca dice que está centrado. Vale para los IBC
+  que deja el propio TaTa (centrados con CENTRA); para uno que dejó el operador a mano, no. Si los dos detectores ven
+  algo, la diferencia de lateral dice cuánto está corrido el IBC en su posición.
+- **En N1 no hay marca que sirva** con esta cámara: la del poste, de lejos y de costado, da 9 cm de lado y 30 de distancia.
+  N1 depende del detector sin marcas: **la mixta al piso es el hueco que queda**, junto con la foto de verdad de una mixta
+  (§6, «para maje»).
+- La distancia tiene un sesgo de +1.2 cm (la marca 6 cm delante de la cara, supuesta): en el sitio se mide el
+  retranqueo, viga → cara de la tarima.
+
 ## J · Lo que faltaba: RETHINK por el programa, y la aceptación en Gazebo arreglada (11-dic-2026)
 
 **La aceptación calibrada en Gazebo, arreglada.** El defecto anotado en el K: Gazebo renderizaba las cámaras en el montaje

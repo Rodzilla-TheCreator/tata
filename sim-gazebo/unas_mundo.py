@@ -49,7 +49,14 @@ from generar_mundo import caja, f, pose                       # noqa: E402
 SALIDA = os.path.join(AQUI, 'mundo')
 TIPOS = ('galva', 'negro', 'mixta')
 VARIANTES = (('n1', 'n3', 'vacio', 'sin_ibc', 'tapado', 'corrido5')
-             + tuple(f'{t}{x}' for t in TIPOS for x in ('', '_claro', '_corrido5')) + ('galva_n3',))
+             + tuple(f'{t}{x}' for t in TIPOS for x in ('', '_claro', '_corrido5')) + ('galva_n3',)
+             + ('aruco_n1', 'aruco_n3', 'aruco_mixta_n3', 'aruco_mixta_claro_n3', 'aruco_corrido5_n3', 'aruco_tapada_n3'))
+# I paso 3 (11-dic): la ArUco en el RACK (no en la carga, que es del cliente). En N2+ va en la cara de la viga, centrada
+# bajo la posición, entre las uñas: 8 cm (la viga mide 11.5). En N1 no hay viga: va en la cara del poste del costado, sobre
+# el protector, de 12 cm en una placa de 15; a 1.23 m queda fuera de cuadro y solo se ve con el pantógrafo RETRAÍDO
+# (~2.3 m). aruco_corrido5_n3: el IBC 5 cm corrido y la marca en su lugar (la marca mide el rack, no la carga).
+# aruco_tapada_n3: la marca con una tira negra encima (CONTROL: no la inventa). galva_n3 es el control sin marca.
+ARUCO = {'viga': dict(id=11, L=0.08, borde=0.015), 'poste': dict(id=10, L=0.12, borde=0.015, z=0.625)}
 # K §6: la cara de cada tipo de base, en (y, z) desde el piso de la base, mitad izquierda (+y; la derecha es el espejo).
 # SUPUESTAS a partir de las fotos (sin flexómetro). 'entrada': el contorno de la abertura por donde entra la uña
 # (polígono y, z); 'fondo': el z del fondo de la entrada (donde apoya la uña al entrar)
@@ -63,6 +70,8 @@ NEGRO_PL, ROJO = (0.05, 0.05, 0.05), (0.75, 0.08, 0.06)
 
 
 def tipo_de(variante):
+    if variante.startswith('aruco'):
+        return 'mixta' if 'mixta' in variante else 'galva'
     for t in TIPOS:
         if variante.startswith(t):
             return t
@@ -193,9 +202,40 @@ def x0_cubo():
     return PROF / 2
 
 
+def png_marca(mid, L, borde, ruta):
+    import cv2
+    lado_px = 240
+    b = int(round(lado_px * borde / L))
+    img = cv2.aruco.generateImageMarker(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), mid, lado_px)
+    img = cv2.copyMakeBorder(img, b, b, b, b, cv2.BORDER_CONSTANT, value=255)
+    cv2.imwrite(ruta, cv2.cvtColor(img, cv2.COLOR_GRAY2BGR))
+
+
+def marca_rack(variante, zb, y_poste, verdad):
+    """La ArUco en la cara del rack que mira al pasillo (x = −RETRANQUEO), un plano con la textura (como generar_mundo)."""
+    donde = 'poste' if zb == 0 else 'viga'
+    A = ARUCO[donde]
+    if donde == 'viga':
+        xm, ym, zm = -RETRANQUEO - 0.001, 0.0, zb - 0.0575
+    else:
+        xm, ym, zm = -RETRANQUEO - 0.001, y_poste, A['z']
+    os.makedirs(os.path.join(SALIDA, 'aruco'), exist_ok=True)
+    png_marca(A['id'], A['L'], A['borde'], os.path.join(SALIDA, 'aruco', f"rack_{A['id']}.png"))
+    verdad['marca'] = dict(id=A['id'], L=A['L'], donde=donde, x=xm, y=ym, z=zm)
+    lado = A['L'] + 2 * A['borde']
+    # el plano (normal +z) con roll +90° mira a −y; con yaw −90°, a −x (al pasillo)
+    out = f"""<model name='marca'><static>true</static><pose>{f(xm)} {f(ym)} {f(zm)} {f(math.pi / 2)} 0 {f(-math.pi / 2)}</pose>
+  <link name='l'><visual name='v'><geometry><plane><normal>0 0 1</normal><size>{f(lado)} {f(lado)}</size></plane></geometry>
+  <material><diffuse>1 1 1 1</diffuse><ambient>1 1 1 1</ambient><emissive>0.55 0.55 0.55 1</emissive>
+  <pbr><metal><albedo_map>aruco/rack_{A['id']}.png</albedo_map><metalness>0</metalness><roughness>1</roughness></metal></pbr></material></visual></link></model>"""
+    if 'tapada' in variante:      # una tira negra de 3 cm cruzando la marca: CONTROL
+        out += f"<model name='tira'><static>true</static><link name='l'>{caja('tira', 0.002, lado + 0.02, 0.03, xm - 0.003, ym, zm, (0.02, 0.02, 0.02))}</link></model>"
+    return out
+
+
 def main(variante='n1'):
     assert variante in VARIANTES, variante
-    zb = N3_Z if variante in ('n3', 'galva_n3') else 0.0
+    zb = N3_Z if (variante in ('n3', 'galva_n3') or variante.endswith('_n3')) else 0.0
     tipo = tipo_de(variante)
     m = [GM.ENCABEZADO.replace('<world name="pasillo">', '<world name="unas">').replace('{motor}', 'ogre2')
          .replace('{cam}', f"{f(-3)} 0 {f(zb + 1.5)} 0 0.3 0")]
@@ -213,14 +253,16 @@ def main(variante='n1'):
         v.append(caja(f'poste{k}', 0.08, 0.12, 8.0, -RETRANQUEO + 0.04, yp, 4.0, AZUL))
         v.append(caja(f'prot{k}', 0.16, 0.20, 0.45, -RETRANQUEO - 0.08, yp, 0.225, NARANJA))
     if zb > 0:                                           # N3: la plataforma y la viga naranja delante
-        v.append(caja('plataforma', PROF + 0.2, 2.6, 0.115, PROF / 2, y_vecino / 2, zb - 0.0575, (0.45, 0.45, 0.45)))
+        # (11-dic) la plataforma arranca DETRÁS de la viga (x 0): antes arrancaba en −0.10, 4 cm delante de la cara de la
+        # viga, y la tapaba (la viga es lo más adelante del rack)
+        v.append(caja('plataforma', PROF + 0.1, 2.6, 0.115, (PROF + 0.1) / 2, y_vecino / 2, zb - 0.0575, (0.45, 0.45, 0.45)))
         v.append(caja('viga', 0.06, 2.6, 0.115, -RETRANQUEO + 0.03, y_vecino / 2, zb - 0.0575, NARANJA))
     if variante != 'sin_ibc':
-        yc = 0.05 if variante.endswith('corrido5') else 0.0
+        yc = 0.05 if (variante.endswith('corrido5') or 'corrido5' in variante) else 0.0
         if tipo == 'rect':
             v += ibc('ibc', yc, zb, variante, verdad)
         else:
-            v += ibc_tipo('ibc', yc, zb, tipo, variante.endswith('_claro'), verdad)
+            v += ibc_tipo('ibc', yc, zb, tipo, variante.endswith('_claro') or '_claro_' in variante, verdad)
     if tipo == 'rect':
         v += ibc('vecino', y_vecino, zb, 'n1', verdad)
     else:                                              # el vecino: galvanizado, oscuro (el distractor)
@@ -232,6 +274,8 @@ def main(variante='n1'):
         v.append(caja('manguera', 0.025, 0.50, 0.025, -0.02, SEP + 0.05, zb + 0.045, (0.02, 0.02, 0.02)))
         v.append(caja('etiqueta', 0.002, 0.15, 0.10, -0.002, -SEP, zb + 0.115, (0.97, 0.97, 0.97)))
     m.append(f"<model name='rack'><static>true</static><link name='l'>{''.join(v)}</link></model>")
+    if variante.startswith('aruco'):
+        m.append(marca_rack(variante, zb, y_poste, verdad))
     # el carro: las uñas y las dos cámaras
     vis = []
     for s in (1, -1):
