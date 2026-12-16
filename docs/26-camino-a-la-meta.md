@@ -34,6 +34,15 @@ Todo lo **[EQ]** queda en pausa. Lo que avanza sin equipo, en orden:
    equipo **empuja el IBC** si la bahía está ocupada, y el 09-dic quedó claro que el bus no la tiene. Elegir un sensor
    enchufable y probarlo en el banco: para el pantógrafo, una distancia (ToF tipo VL53L1X, o encoder de hilo); para la
    altura, encoder de hilo o la cámara de las uñas. Pedido aparte a superspeed.
+   **16-dic, maje:** sin LiDAR no se detecta qué bahía está ocupada: **se cataloga a mano** (mapa de ocupación que se
+   le da al programa). Con el catálogo bien hecho, el caso «empuja el IBC» de la sim no se da. Para la meta (N1, al piso):
+   - **una ToF para la extensión**, en el mástil fijo mirando al carro (0–1.07 m; VL53L1X o similar, al ESP);
+   - **la altura no hace falta en N1**: la cámara de las uñas alinea con el hueco y para dejar se baja al piso;
+   - para N2 en adelante hace falta la altura: la opción de fábrica `0x23BA` (indicador o preselector de altura;
+     leerla por SDO, solo lectura, cuando vuelva un EDR), un láser de distancia o un encoder de hilo.
+
+   **La cámara de las uñas no ve nada cuando lleva un IBC**, porque la tapa el propio cubo. Por eso no sirve para dejar,
+   y la extensión hay que medirla aparte.
 5. **[BC] El rig de producto en el banco:**
    - la toma de alimentación: el DC-DC de 18–75 V probado con la fuente, portafusible y relé;
    - `rig.ino` compilado y probado contra el ESP falso;
