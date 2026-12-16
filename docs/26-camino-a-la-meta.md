@@ -13,6 +13,46 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
 
 ---
 
+## ⚠ 16-dic: sin EDR funcional hasta nuevo aviso
+
+Todo lo **[EQ]** queda en pausa. Lo que avanza sin equipo, en orden:
+
+1. **[BC] El Pasillo 0 en el piso.** Cinta, tiza, las cajas naranja y las cruces, con `campo/aula/donde_va_la_cinta.png`.
+   Después, medir dónde quedó cada cosa y anotarlo en `sitios/taller.json`. No necesita el equipo, y el día que vuelva
+   un EDR ya está listo.
+2. **[BC] La fase 1 entera, en el banco.**
+   - Una webcam en un soporte a h 0.40 y 46°, mirando la cinta del Pasillo 0: el desvío contra la regla y las líneas
+     falsas (junta, mancha, sombra).
+   - Las dos webcams y el ESP en la i3 durante 10 minutos.
+   - `camara_franja.py --vivo` con la cinta. Se puede hacer empujando la webcam en un carrito a lo largo de la cinta y
+     grabando con `--video`.
+3. **[BC] La cámara de las uñas.**
+   - La capturadora de video compuesto, calibrar la cámara analógica (`calibrar_camara.py --nombre unas`).
+   - El detector frente al IBC Schütz que apareció, a 1.2, 0.6 y 0.2 m, moviendo el IBC con regla (fase 3).
+   - Medir la base del Schütz, que es la que va a ver el detector.
+4. **[BC] Cómo saber dónde están las uñas sin el bus.** La sim del 11-dic dice que sin la lectura del pantógrafo el
+   equipo **empuja el IBC** si la bahía está ocupada, y el 09-dic quedó claro que el bus no la tiene. Elegir un sensor
+   enchufable y probarlo en el banco: para el pantógrafo, una distancia (ToF tipo VL53L1X, o encoder de hilo); para la
+   altura, encoder de hilo o la cámara de las uñas. Pedido aparte a superspeed.
+5. **[BC] El rig de producto en el banco:**
+   - la toma de alimentación: el DC-DC de 18–75 V probado con la fuente, portafusible y relé;
+   - `rig.ino` compilado y probado contra el ESP falso;
+   - el pedal doble (E) si quedó algo.
+6. **[SS] superspeed sigue solo.** Lo que queda en sim:
+   - la FSM con falla y reanudación en el programa de campo (fase 4);
+   - el §7 con el pivote lento;
+   - el sensor de las uñas del punto 4.
+7. **RETHINK sin equipo, si el cliente deja entrar:** medir la franja con flexómetro (tres puntos por lado), las bases
+   y los protectores. Es lo primero que pide la sim (`campo/linea/LEEME.md`, RETHINK).
+
+**Lo que queda esperando un EDR:**
+- la G11 lenta (marcha 60, uñas arriba);
+- el frenado;
+- los voltajes del pedal doble;
+- las medidas de la columna;
+- poner la toma de alimentación;
+- y las fases 2, 3 (toma) y 4 en el equipo.
+
 ## Fase 0 · Mañana, 08-dic (taller + superspeed en paralelo)
 
 - [x] **[EQ]** ✔ 10-dic: **rumbo a 0.2 y 0.8°, el culo sin cruzar la cara de enfrente**; la posición se corre

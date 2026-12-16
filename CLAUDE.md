@@ -293,6 +293,10 @@ de la ficha; vacío gira sin retranqueo, cargado con ≥ 1 cm, margen 7 / 5 cm.
 > la cara de enfrente sin cruzarla**; la posición se corre 7–14 cm (patina al pivotar), y al salir de la bahía eso
 > lo corrige la línea (criterio de maje). Uñas del 122: **1.06** (RETHINK 1.20). `campo/2026-12-10/resultados.md`.
 
+> **16-dic-2026 · SIN EDR FUNCIONAL HASTA NUEVO AVISO.** Todo lo del equipo queda en pausa. Qué avanza sin él
+> (Pasillo 0 en el piso, fase 1 en el banco, cámara de las uñas con el IBC Schütz, un sensor para el pantógrafo,
+> el rig de producto en el banco, superspeed solo): `docs/26`, al principio.
+
 > **Aviso a quien lea `docs/01` a `docs/07`:** se escribieron antes de la medición de campo
 > del 24-ago-2026 y varios números quedaron desmentidos. La sección «Corregido en campo» de
 > abajo manda sobre ellos. Todavía no se reescribieron uno por uno.
