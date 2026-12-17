@@ -130,3 +130,38 @@ entero mide igual o mejor que un campo (el campo pierde la base mixta); ver `res
       a ±0.1° con el banco vibrando (un taladro apoyado).
 - [ ] Una hora con todo prendido de la power bank: ¿cuánto dura?
 - [ ] El IBC Schütz en el banco, a 1.2 / 0.6 / 0.2 m (fase 3 de `docs/26`): que el detector lo vea con esta cámara.
+
+## 17-dic, maje: un solo cable a las uñas, y el EDR de RETHINK ya trae cámara
+
+**La ToF y el inclinómetro, juntos en la placa de las uñas.** La ToF también puede ir en la placa **mirando hacia
+atrás**, a una banderita pegada al carro. Mide la misma distancia carro ↔ placa, y así los dos sensores quedan del mismo
+lado del pantógrafo. Vale lo mismo de la banderita (`resultados_superspeed.md` L §2: unos 30 cm para llenar el cono
+extendido, y el eje ≥ 15 cm fuera de las tijeras), ahora del lado del carro.
+
+**Cómo cruzar el pantógrafo:**
+- **Para grabar en RETHINK: sin cable.** Un ESP32 chico (C3 o S3 mini) con la ToF y el MPU en la placa, con batería
+  propia, manda por ESP-NOW o WiFi. No hay nada que se pueda trabar.
+- **Para el producto: un solo cable de 4 hilos**: alimentación, tierra y un par de datos (UART o CAN; el I2C no aguanta
+  metros de cable). Va **atado al mazo que ya cruza el pantógrafo**, las mangueras de la inclinación y el desplazador y
+  el cable de la cámara de fábrica:
+  - con los mismos puntos de amarre y la misma curva;
+  - cable flexible de cadena portacables (PUR, 4 × 0.25 mm²), no uno rígido;
+  - no se amarra entre dos piezas que se mueven una respecto de la otra si el mazo original no lo hace ahí;
+  - la prueba: extender y retraer despacio, con la inclinación y el desplazador a los dos topes, y alguien mirando.
+
+**Ir al tope de la inclinación como referencia** no reemplaza al MPU: desde el tope, volver a 0 sigue siendo a tiempo,
+y es lo mismo que la sim ya mostró que falla con ×0.7/×1.3. Llegar al tope un momento es normal: lo hacen los
+operadores, y lo aguanta la válvula de alivio. Quedarse apretado ahí calienta el aceite y gasta batería.
+
+**Si el EDR de RETHINK ya tiene cámara:**
+- **Tomar su video con un divisor (una Y en el RCA)** en vez de montar la nuestra. Es pasivo y se saca igual. Es la
+  cámara y el montaje de fábrica, que es lo que se quiere medir. Puede oscurecer un poco el monitor del operador; si
+  pasa, va un amplificador distribuidor de video.
+- **Ver qué otras opciones trae, sin transmitir nada:**
+  - si la pantalla muestra la **altura** o el **peso de la carga**. En el manual son las opciones `0x23BA` (indicador o
+    preselector de altura) y `0x23D1` (peso, que sale de un sensor de presión);
+  - **fotos del mástil y del pantógrafo**: un encoder o un hilo junto a las cadenas, sensores de proximidad, un sensor
+    de ángulo en el pivote de la inclinación;
+  - **el bus en LISTEN_ONLY**, subiendo, inclinando y extendiendo, para comparar con el 122. Si hay sensor, aparece un
+    ID o un byte que el 122 no tenía y que cambia con eso.
+  - Leer los parámetros por SDO es **transmitir**: en un equipo del cliente no se hace en esta visita (`docs/25`).
