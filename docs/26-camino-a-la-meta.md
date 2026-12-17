@@ -13,6 +13,22 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
 
 ---
 
+## Meta nueva (17-dic, maje): ir a RETHINK con lo que hay
+
+Grabar en un equipo del cliente sin mandarle nada (`docs/25`, nivel «escuchar»), con batería propia. Se graba:
+- la cámara de las uñas;
+- la ToF de la extensión;
+- las dos webcams en la franja;
+- el bus en LISTEN_ONLY, si se puede.
+
+Antes de grabar, medir la franja con flexómetro.
+
+- [ ] **[BC]** El rig de las uñas: `herramientas/rig_unas/LEEME.md` (la cámara analógica de ~50°, la capturadora
+  UVC, 12 V de una power bank, la VL53L1X en el carro con `tof_unas.ino`), con todos sus pasos de banco.
+- [ ] **[SS]** Encargo **L** (`sim-gazebo/ENCARGO_L_CAMARA_FABRICA_TOF.md`): la cámara de fábrica asumida, la ToF en
+  el carro, el ciclo con catálogo de ocupación, y el lector de lo que se grabe.
+- [ ] El permiso del cliente para la visita. Para la primera vez, solo N1 y N2.
+
 ## ⚠ 16-dic: sin EDR funcional hasta nuevo aviso
 
 Todo lo **[EQ]** queda en pausa. Lo que avanza sin equipo, en orden:

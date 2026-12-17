@@ -1,0 +1,47 @@
+# Encargo L para el Claude Code de SUPERSPEED · La cámara de fábrica y la ToF (17-dic-2026)
+
+Sin EDR funcional hasta nuevo aviso (`docs/26`). La meta nueva es **ir a RETHINK a grabar, sin mandar nada al equipo**,
+con el rig de `herramientas/rig_unas/LEEME.md`. Lo de la sim es dejar listo cómo se va a leer lo que se grabe allá.
+
+## 1 · La cámara de las uñas, como las de fábrica (asumida)
+
+`percepcion/camara_unas_fabrica.md` trae lo que se encontró. Lo que hay que suponer:
+- **HFOV 50°**, la mitad del ángulo que la Orlaco y la Toyota;
+- **PAL entrelazado**, 720 × 576, con un sensor de ~640 × 480 (CMOS de 1/4");
+- **el lente inclinado 10° dentro de la carcasa**, hacia la otra uña;
+- 12 V;
+- **montada a 0.20–0.25 sobre el fondo de la uña** (K paso 3).
+
+Qué hacer:
+1. Esa cámara en `unas_mundo.py` / `unas_gz.py`, con el entrelazado simulado: los dos campos tomados con 20 ms de
+   diferencia, con la marcha y el pantógrafo moviéndose.
+2. `barrido_unas.py` y la tabla de I, con las tres bases (galva, negra, mixta), comparadas contra la C920.
+3. `--desentrelazar` (un solo campo) contra el cuadro entero: ¿cuál mide mejor en movimiento?
+4. **Control:** con la inclinación de 10° puesta en el mundo pero no en el detector, el lateral tiene que salir mal. Si
+   sale bien, el detector no está usando el montaje.
+
+## 2 · La ToF de la extensión
+
+Montaje (`herramientas/rig_unas/LEEME.md`): VL53L1X en el **costado del carro**, por fuera de las tijeras, mirando a una
+banderita pegada al costado de la placa de las uñas. ROI de 4 × 4 (~15°), 25 Hz.
+
+1. **El modelo del sensor:** ruido σ ~5 mm a 1 m (supuesto, lo mide el banco), 25 Hz, 40 ms de retraso. Medidas
+   inválidas (estado ≠ 0) el 2 % del tiempo.
+2. **¿El cono ve las tijeras?** Con la geometría del pantógrafo, en todo el recorrido (0 → 1.067), decí qué ve el cono
+   de 15° desde ese montaje, y si en algún punto entra un brazo. Si entra, decí dónde correr la ToF o la banderita.
+3. **El ciclo (`ciclo.py`) con la ToF en vez del bus**, y con el **catálogo de ocupación** (sin LiDAR, maje: las
+   bahías ocupadas se anotan a mano):
+   - con el catálogo bien: ¿deja en N1 sin empujar nada?
+   - con una bahía mal catalogada (dice vacía y está ocupada): qué pasa. Tiene que parar sin empujar, por la ToF (el
+     pantógrafo no avanza lo que se le pidió) o por la cámara.
+4. **La altura a 7 m:** el mástil flexa y la uña cae más adelante y más abajo de lo que dice la geometría. Con un modelo
+   simple de flexión (supuesto: 2 cm por metro de altura con 1 t, la mitad vacío), decí cuánto se equivoca la extensión
+   medida en el carro respecto de dónde está la punta, en N1, N3 y N5. Es para saber si N2+ necesita algo más.
+
+## 3 · Lo que se va a grabar en RETHINK, como banco
+
+Un lector para lo que traiga maje: el video crudo (`.avi`) + la ToF (`.csv`) + el bus si hay, sincronizados por la
+palmada. Que `camara_unas.py --video` y la ToF salgan en un solo CSV por toma. Probalo con un video sintético de Gazebo
+grabado con el mismo formato.
+
+Resultados en `resultados_superspeed.md` (L); commit + push a `main` al cerrar cada paso.
