@@ -56,7 +56,8 @@ El pantógrafo solo se usa todo afuera o todo adentro (N1). En vez de la ToF: **
 
 Qué hacer:
 1. El ciclo con esto en vez de la ToF, con la hidráulica a ×0.7, ×1.0 y ×1.3.
-2. El catálogo mal (la bahía ocupada), con el pantógrafo frenado a 0.25, 0.5 y 0.75: ¿desde qué freno lo detecta? La ToF
+2. ~~El catálogo mal (la bahía ocupada)~~ **Fuera de la meta (maje, 17-dic): el catálogo manda; detectar un cubo donde
+   creemos que no hay queda para después. No correr este punto.** Era: El catálogo mal (la bahía ocupada), con el pantógrafo frenado a 0.25, 0.5 y 0.75: ¿desde qué freno lo detecta? La ToF
    lo detectaba a ≤ 0.5.
 3. Controles:
    - el giroscopio muerto tiene que dar FALLA, no «llegó»;

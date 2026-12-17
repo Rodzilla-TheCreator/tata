@@ -182,6 +182,10 @@ Todo lo **[EQ]** queda en pausa. Lo que avanza sin equipo, en orden:
 
 ## Fuera de la meta, anotado para después
 
+- **Detectar un IBC donde el catálogo dice que no hay** (maje, 17-dic). En la meta el catálogo de ocupación manda. Lo
+  que se sabe para cuando vuelva: ni la ToF ni el giroscopio lo ven si el pantógrafo empuja sin frenarse; la pista es
+  la presión hidráulica del bus (sensor de la opción de peso `0x23D1`). `resultados_superspeed.md` L §2.
+
 - Emular el pedal (D/E) y el paro remoto con el control, para que nadie vaya en el equipo. **La meta es con maje en el
   pedal.**
 - La cámara de las uñas a más altura (N2–N5); la meta es N1, al piso.

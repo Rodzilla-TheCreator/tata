@@ -180,8 +180,8 @@ Se extiende o se retrae hasta que el sensor dice que paró.
   - si «paró» llega mucho antes del tiempo esperado, o el ángulo integrado no llega, es que se trabó: hay que parar y
     avisar;
   - si no para pasado un tiempo máximo, es una falla.
-- **Lo que no resuelve, igual que la ToF:** si el pantógrafo **empuja** un IBC ajeno sin frenarse, no se ve. Para eso
-  sigue haciendo falta la presión.
+- ~~Lo que no resuelve, igual que la ToF: si el pantógrafo empuja un IBC ajeno sin frenarse, no se ve.~~ **Fuera de la
+  meta (maje, 17-dic): el catálogo manda.** Anotado en `docs/26`, «Fuera de la meta».
 - **Hardware:** un MPU en el brazo (giroscopio) y otro en la placa (inclinación), en el mismo I2C (0x68 y 0x69) y con
   el mismo ESP, porque el brazo se articula en la placa y el cable es corto. **La ToF queda como plan B.**
 - **Alternativa industrial:** dos sensores inductivos, uno en cada extremo. Es lo más confiable, pero lleva dos montajes
