@@ -99,6 +99,13 @@ porque **las uñas tapan casi todo el hueco** y le quedan ~50 px. Lo que hay que
 
 **`--video <archivo o carpeta>`** hace lo mismo sobre un video. **Control:** sobre 40 renders sin IBC, 0 detecciones.
 
+**La cámara de fábrica (L, 17-dic): sobre una uña y con el lente girado.** `detectar(..., montaje=dict(y=, yaw=))` pasa
+la imagen a una cámara virtual derecha y da el lateral respecto del medio de las uñas (`--montaje-y 0.235 --yaw <°>`). **El
+giro se MIDE, no se supone** (1° mal = 2.2 cm de lateral): `--giro` lo saca del punto de fuga de las uñas (pantógrafo
+adentro, uñas libres; en Gazebo ≤ 0.10°). `--desentrelazar` ya no repite filas (corría media fila): interpola; úsese solo
+mientras sube o baja. Lo grabado en RETHINK se lee con **`lector_rethink.py`** (un CSV por toma con la ToF). Detalle:
+`sim-gazebo/resultados_superspeed.md` (L).
+
 **La alternativa con marca (I paso 3, 11-dic): `camara_unas.detectar_marca`.** Una ArUco DICT_4X4_50 **en el rack, no en
 la carga**: de 8 cm en la cara de la viga, centrada bajo cada posición (N2 en adelante). En Gazebo, C920 a h 0.25, a la
 distancia que decide: **14/15, lateral máx 0.2 cm, altura 0.5, rumbo 0.5°, distancia 1.7 cm**, con cualquier base (sirve

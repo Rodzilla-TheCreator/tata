@@ -41,6 +41,18 @@ distancia **carro → placa de las uñas**: eso es la extensión. Por eso la ToF
 - **A 7 m cambia otra cosa:** el mástil flexa y la carga cuelga más adelante. La extensión medida sobre el carro sigue
   siendo la misma medida, pero la punta de la uña ya no está donde la geometría dice. Eso lo corrige la cámara de las
   uñas para tomar. Para dejar arriba (N2+) habrá que medirlo; la meta es N1.
+- **Lo que dijo la sim (17-dic, encargo L, `sim-gazebo/tof.py --cono`):**
+  - Con el ROI de 4 × 4 el cono es de 15°: extendido (1.10 m) mide **30 cm de diámetro**. Una banderita de 6 × 6 llena
+    solo el **5 %** del cono; el resto ve lo que haya detrás (la base, el rack). **La banderita tiene que ser grande:
+    ~25–30 cm de lado** (o un costado de la placa entero), o la lectura es de cualquier cosa.
+  - Para que **ningún brazo** entre al cono en todo el recorrido, el eje de la ToF tiene que quedar **≥ 15 cm por fuera
+    de la envolvente de las tijeras** (de lado o por encima). Con 5 cm, los brazos entran desde los 35 cm de extensión.
+  - Las dos cosas se prueban en el banco (abajo), no se suponen.
+  - **Lo que la ToF NO ve:** si el pantógrafo, al tocar un IBC que no debía estar, lo **empuja sin frenarse**. La ToF
+    solo ve la velocidad; con un cilindro que corre 1 t casi sin perder velocidad, no hay nada que ver. En el bus puede
+    estar la **presión hidráulica** (el manual recorta la marcha entre 44 y 116 bar): en cada salida el pantógrafo
+    llega al tope y la presión salta; así se encuentra el byte en lo que se grabe. Detalle en
+    `sim-gazebo/resultados_superspeed.md` (L).
 - **Plan B, si la luz o los brazos dan lata:** un encoder de hilo (string pot) de 1.5 m entre el carro y la placa. Es más
   exacto y no es óptico, pero hay que fijar el hilo a la placa.
 
@@ -52,21 +64,32 @@ siguiente pone el ESP en el carro con su propia batería y manda por WiFi.
 
 1. **La franja y los protectores** con las dos webcams en la columna (eso ya está en `campo/linea/LEEME.md`, RETHINK),
    y la franja **medida con flexómetro primero**.
-2. **La cámara de las uñas**, cruda, sin procesar:
+2. **La cámara de las uñas y la ToF, juntas, con el mismo reloj** (17-dic, encargo L):
    ```
-   ffmpeg -list_devices true -f dshow -i dummy
-   ffmpeg -f dshow -video_size 720x576 -i video="<nombre de la capturadora>" -c:v mjpeg -q:v 3 unas_<n>.avi
+   py herramientas\rig_unas\grabar_unas.py --listar
+   py herramientas\rig_unas\grabar_unas.py --cam <N> --tof COM7 --salida campo\rethink\<fecha>\toma_<n>
    ```
-3. **La ToF:** `py herramientas\rig_unas\tof_leer.py COM7 tof_<n>.csv`. Lleva la hora de la laptop en cada línea, para
-   juntarla con el video.
-4. **Una palmada frente a la cámara al empezar** (o tapar el lente 1 s): es la marca para sincronizar todo.
+   Escribe `toma_<n>.avi`, `toma_<n>_cuadros.csv` (la hora de la laptop de cada cuadro) y `toma_<n>_tof.csv`.
+   ~~ffmpeg para el video y `tof_leer.py` para la ToF, por separado~~: el .avi de ffmpeg no trae la hora de la laptop y
+   hubo que adivinarla por el contenido; en la sim eso se confundió **1.4 s** cuando el equipo se acercaba con la marcha
+   justo antes de sacar el pantógrafo. `tof_leer.py` queda para el control de la ToF (punto 6).
+3. **Medir el giro del lente**, antes de grabar y cada vez que se toque la cámara: el pantógrafo adentro, las uñas libres
+   y contra el piso, 5 s de `py percepcion\camara_unas.py --vivo --cam <N> --res 720x576 --hfov 50 --giro`. Anotar la
+   mediana. **1° mal = 2.2 cm de lateral** a 1.25 m; el 10° de la carcasa no se supone (en la sim, el punto de fuga de
+   las uñas da el giro a ≤ 0.1°).
+4. **Al empezar: tapar el lente 1 s, y después sacar y meter el pantógrafo una vez, quieto, frente a una base.** Lo
+   primero lo ve solo el video (la ToF mira una banderita a 3 cm: no se entera); lo segundo lo ven los dos, y es con lo
+   que el lector afina la demora de la capturadora (en la sim, a 21 ms).
 5. Por cada toma y cada dejada: nivel, tipo de base (galva / negra / mixta), y si la bahía de al lado estaba ocupada.
    A mano, en `campo/rethink/<fecha>/tomas.md`.
 6. **El control de la ToF, antes de todo:** con el equipo apagado, la banderita a 0.30 y a 1.00 m con flexómetro. Tiene
    que leer eso a ±1 cm. Si no, no se graba.
 
-Después, en superspeed: `py percepcion/camara_unas.py --video unas_<n>.avi --calib <la de la cámara> --desentrelazar
---csv ...`.
+Después, en superspeed: `python3 percepcion/lector_rethink.py --video toma_<n>.avi --tof toma_<n>_tof.csv --salida
+<carpeta>/toma_<n> --calib <la de la cámara> --h <medida> --montaje-y <medida> --yaw <la del punto 3>`: un CSV por
+toma (cada salida del pantógrafo) con la extensión y lo que lee la cámara cuadro por cuadro, y un resumen. ~~`camara_unas.py
+--video ... --desentrelazar`~~: con la cámara quieta o a las velocidades del pantógrafo y el desplazador, el cuadro
+entero mide igual o mejor que un campo (el campo pierde la base mixta); ver `resultados_superspeed.md` (L).
 
 ## Antes de ir (en el banco)
 
@@ -74,5 +97,8 @@ Después, en superspeed: `py percepcion/camara_unas.py --video unas_<n>.avi --ca
 - [ ] La cámara calibrada con el tablero de 22 mm (`calibrar_camara.py --nombre unas`). **El lente puede venir inclinado
       10°** (como la 50434861): la calibración no lo ve, se mide aparte con el montaje.
 - [ ] La ToF contra el flexómetro a 0.10 / 0.30 / 0.60 / 1.00 / 1.20 m, con la luz del taller y con linterna encima.
+- [ ] La ToF con la banderita a 1.10 m **y algo detrás** (una pared o un IBC a 1.3–2 m): con la de 6 × 6 y con una de
+      25–30 cm. ¿Lee la banderita o lo de atrás? Y una barra (un brazo) a 5 y a 15 cm del eje a 0.5 m: ¿la ve?
+- [ ] `grabar_unas.py` en la i3: 10 min de video + ToF; que `_cuadros.csv` vaya a ~25 por segundo sin huecos.
 - [ ] Una hora con todo prendido de la power bank: ¿cuánto dura?
 - [ ] El IBC Schütz en el banco, a 1.2 / 0.6 / 0.2 m (fase 3 de `docs/26`): que el detector lo vea con esta cámara.

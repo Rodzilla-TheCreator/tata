@@ -79,6 +79,135 @@ cuadro entero. En las grabaciones de RETHINK, con el operador subiendo y bajando
 que va sobre una uña (lo dice «para que entre la otra uña»); sin cabeceo en la carcasa (si lo tiene, `giro_de_unas` lo
 mide y hoy el detector no lo usa).
 
+### §2 · La ToF de la extensión
+
+`sim-gazebo/tof.py` (el sensor, `--cono`, `--flexion`, `--prueba`); en `ciclo.py`: `FuenteCiclo(tof=)`,
+`ProgramaCiclo(tof=)`, el catálogo (`un_ciclo(catalogo=, libres=)`), la planta que EMPUJA (`verdad=dict(empuja_panto=)`)
+y `python3 sim-gazebo/ciclo.py --tof`.
+
+**2.1 · El modelo (SUPUESTO, lo mide el banco):** σ 5 mm a 1 m (mínimo 2 mm), 25 Hz, 40 ms de retraso, 2 % inválidas,
+el cero a ±3 mm. `--prueba`: 25.0 Hz, 1.8 % inválidas, σ 5.1 mm, retraso medio 69 ms (40 + la espera al tick de 50).
+
+**2.2 · El cono** (`--cono`). La geometría de las tijeras no está medida: se supone que los brazos quedan dentro de la
+envolvente del carro (una tijera horizontal va de punta a punta y se cruza: siempre hay brazo junto al borde, a
+cualquier distancia). Con el cono de 15° (ROI 4 × 4), la banderita a 3 cm retraída:
+
+| extensión | distancia | radio del cono | ToF a 5 cm de los brazos | ToF a 15 cm | banderita 6 × 6 / cono |
+|---|---|---|---|---|---|
+| 0 | 0.03 m | 0.8 cm | — | — | 100 % |
+| 0.29 | 0.32 | 4.6 | — | — | 54 % |
+| 0.39 | 0.42 | 5.9 | **brazo, desde 0.35 m** | — | 33 % |
+| 0.68 | 0.71 | 9.7 | brazo | — | 12 % |
+| 1.067 | 1.10 | 14.8 | brazo | — | **5 %** |
+
+- **Para que ningún brazo entre en todo el recorrido: el eje ≥ 15 cm por fuera de la envolvente** (de lado o por encima).
+- **Lo más grave no son los brazos: la banderita de 6 × 6 llena el 5 % del cono extendido.** El resto ve lo que haya
+  detrás (la base, el rack, el IBC). Para llenarlo, ~30 cm de lado. Qué reporta la VL53L1X con un blanco chico y otro
+  detrás no lo sé: se prueba en el banco (`rig_unas/LEEME.md`, lo agregué).
+
+**2.3 · El ciclo con la ToF en vez del bus y el catálogo de ocupación** (20 corridas por caso, taller, bahías 0 y 2):
+
+El programa, con la ToF: la extensión filtrada (mediana de 3), su velocidad (recta en 0.4 s) y su atraso (las últimas
+0.2 s contra la recta del segundo anterior). PARADO si va a menos de la mitad de la velocidad de la ficha o se atrasa
+2 cm (quieto a menos de 5 cm del tope es el tope); SIN_TOF si no llega una medida válida en 0.3 s (y sin una reciente ni
+arranca). La altura, sin bus: a tiempo con la cámara cerrando el lazo (K).
+
+| caso | resultado |
+|---|---|
+| A → B → A con la ToF (la altura a tiempo) | **18/20**, 0 toques, 0 empujones, IBC ≤ 1.0 cm (las 2: la cámara no ve el par / no centra; con el bus para todo, 19/20) |
+| la ToF con la altura por bus, hidráulica de la ficha | 19/20, **idéntico al bus para todo** (19/20, IBC ≤ 1.0 cm) |
+| catálogo **bien** (la 2 ocupada → deja en la 1) | **19/20**, 0 toques, 0 empujones, IBC ≤ 1.4 cm (la que falta: la cámara) |
+| catálogo **mal**, el pantógrafo se para al tocar (lo que suponía K) | **19/19 HUECO_OCUPADO, 0 empujones**, vuelve con el IBC en las uñas |
+| catálogo mal, el pantógrafo **empuja** a 0.25 de su velocidad | 19/19 HUECO_OCUPADO, pero **lo corre 1.8 cm (máx 2.3)** |
+| … a 0.50 | 19/19 HUECO_OCUPADO, **lo corre 4.3 cm (máx 6.0)** |
+| … a **0.75** y **0.90** | **0/19: no lo ve. Lo corre 1.05 m y el ciclo termina «bien»** |
+| CONTROL: a 0.50 sin juzgar la ToF | 0/19, lo corre 104 cm (el juicio es lo que para) |
+| CONTROL: la ToF muerta | 19/19 SIN_TOF, sin extender (antes de un ajuste extendía 1 tick: ahora sin medida reciente ni arranca) |
+
+(La que falta en cada fila es la misma corrida: la cámara no ve el par en A.)
+
+**La conclusión:** con el catálogo bien, la ToF alcanza para dejar en N1 sin tocar nada. **Con una bahía mal catalogada,
+la ToF solo protege si el pantógrafo se frena a la mitad o menos al tocar el IBC.** Un cilindro de alcance corre 1 t en
+el piso con poca pérdida de velocidad (no lo sé para el EDR): si es así, ni la ToF ni la cámara (tapada por el IBC que se
+lleva) lo ven. Lo que falta, en orden de costo:
+1. **La presión hidráulica en el bus**, si está (el manual recorta la marcha entre 44 y 116 bar: hay un sensor). En
+   cada salida el pantógrafo llega al tope y la presión salta: así se encuentra el byte en el bus que se grabe en
+   RETHINK (LISTEN_ONLY). Con eso, el contacto es un salto de presión, no una caída de velocidad.
+2. Mirar la bahía antes de dejar: algo por encima del IBC que se lleva (una cámara arriba del carro), o un telémetro de
+   haz angosto (2°, no los 15° de la VL53L1X) por el túnel de la uña de la tarima que se lleva.
+3. Que el operador catalogue bien (lo que pidió maje). Esto es lo que queda si 1 y 2 no salen.
+
+Lo que probé y no sirvió: **dejar 15 cm de holgura antes de extender al dejar** (que el contacto caiga fuera de la rampa
+de la válvula, a 3 cm): APROXIMA ya está a ~7 cm del final y no da más; con eso el empuje a 0.5 empeoró (mediana 4.3 →
+5.8 cm). Quedó en 0. Al probarla encontré que, sin recortarla, metía el IBC 7.5 cm de más (19/20): arreglado y anotado.
+
+**Lo que encontré de paso (de K, no de la ToF):** con la hidráulica real distinta de la ficha, el ciclo toca **también con
+el bus para todo**: ×0.7 → 11/20 limpios (12 toques), ×1.3 → 1/20 (44 toques); con la ToF, 9/20 (22) y 1/20 (47): la
+ToF casi no agrega. **La causa: NIVELA va a tiempo** (de 4° a 0, sin tope): con ×0.7 las uñas quedan a **+1.2°** (lo vi
+en los toques) y las puntas rozan al salir y al entrar en la toma siguiente. K solo había barrido la hidráulica sin bus.
+Hace falta leer la inclinación o nivelar contra algo; no lo arreglé (no es del encargo).
+
+**2.4 · La altura** (`--flexion`). SUPUESTO del encargo: el carro se corre 2 cm por metro de altura con 1 t, la mitad
+vacío. Pantógrafo afuera; lo que la ToF ve es la extensión sobre el carro; lo que no ve es cuánto se corre el carro:
+
+| | mástil que gira en su pie (lineal en h, el supuesto) | viga en voladizo (∝ h³, igual en N5) |
+|---|---|---|
+| N1 (0.08 m), cargado / vacío | **0.1 / 0.1 cm** adelante; la punta 5.0 / 2.5 cm abajo | 0 / 0 |
+| N2 (2.63 m) | 5.2 / 2.6 cm; 5.0 / 2.5 abajo | 0.8 / 0.4; 1.1 / 0.6 |
+| N3 (4.01 m) | **8.0 / 4.0 cm**; 5.0 / 2.5 | 2.8 / 1.4; 2.6 / 1.3 |
+| N5 (6.77 m) | **13.5 / 6.8 cm**; 5.0 / 2.5 | 13.4 / 6.7; 7.5 / 3.7 |
+
+**En N1 la extensión de la ToF es la punta** (≤ 1 mm). De N2 para arriba se equivoca de 1 a 14 cm hacia adelante, y la
+punta baja de 1 a 7.5 cm (eso no lo ve la ToF en ningún modelo). Para TOMAR lo corrige la cámara de las uñas (mide la
+base respecto de las uñas). Para DEJAR arriba no: la cámara está tapada por el IBC y la ArUco de la viga (I paso 3) queda
+abajo del IBC que se lleva. **N2+ necesita algo más para dejar**: medir el corrimiento real del carro con carga (una
+plomada y una cinta en el taller, con un IBC lleno a N3) y, si es como el supuesto, una referencia que se vea con el IBC
+puesto. La meta de RETHINK es N1, donde no hace falta.
+
+### §3 · El lector de lo que se grabe en RETHINK
+
+`percepcion/lector_rethink.py`, `herramientas/rig_unas/grabar_unas.py`, `sim-gazebo/video_sintetico.py`.
+
+**La prueba:** una grabación de mentira con el formato de la de verdad. Gazebo con la de fábrica (PAL, dos campos por
+cuadro) y la base galva: quieto a 2.6 m, el lente tapado 1 s (la palmada), se acerca con la marcha a 0.25 m/s hasta
+1.25, quieto (lateral +2 cm, rumbo +1°), el pantógrafo sale a 0.30 m/s, queda afuera, vuelve. 475 cuadros MJPEG a 25 fps;
+la ToF con el modelo de `tof.py` y la hora de la laptop; la hora del cuadro 0 corrida 1.37 s de la de la ToF, la fecha
+del archivo 0.4 s tarde, y la capturadora con 90 ms de demora.
+
+**Lo que no sirvió para sincronizar** (queda escrito en el lector):
+
+| Probado | Error de la hora | Por qué |
+|---|---|---|
+| la velocidad de la ToF contra el «zoom» del video (divergencia del flujo óptico), correlación en todo el video | 0.31 s, y el lector lo marcó «no confiable» | un escalón de velocidad correlaciona plano; el acercamiento con la marcha también hace zoom |
+| distancia de la cámara + extensión constante mientras sale | 0.77 s, «no confiable» | la de fábrica (sobre una uña, girada) pierde el par a los pocos cm: 13 cuadros |
+| los bordes lejanos (arranca a salir, termina de volver) con la fecha del archivo y ±2 s | 0.02 s | pero con la ToF de OTRA grabación corrida −6 s salió «confiable» y 1.4 s mal: tomó el acercamiento por el pantógrafo |
+
+**La palmada no sincroniza la ToF:** la ToF mira una banderita a 3 cm y no la ve. Queda como marca del video.
+
+**Lo que sí:** `grabar_unas.py`, un solo programa en la i3 que guarda cada cuadro y cada medida de la ToF **con el mismo
+reloj** (`_cuadros.csv`). Falta solo la demora de la capturadora, constante: el lector la busca en 0–0.4 s con los bordes
+lejanos del pantógrafo (el zoom contra la velocidad de la ToF, normalizados, en [−1, +1.5] s del arranque y de la vuelta;
+cerca de la base el flujo óptico se rompe y la parada en el tope sale ~0.25 s antes). Resultado:
+
+| | error de la hora | extensión − verdad, moviéndose (p95 / máx) |
+|---|---|---|
+| sin afinar (solo `_cuadros.csv`) | 0.094 s (la demora) | 4.4 / 5.2 cm |
+| **afinada** | **−0.021 s** (medio cuadro) | **1.2 / 2.2 cm** |
+
+El criterio de confianza salió de los controles, no a ojo: la ToF de otra grabación (corrida +0.6, −0.6, +1, +3, +5, −6
+s) da costo ≥ 0.10; la buena, 0.029. **Confiable = costo < 0.06, el mínimo lejos del borde de la búsqueda, y ×1.5 a ±0.2
+s.** Con la ToF corrida 0.6 s: «no confiable», no la usa. (Es un umbral de UNA grabación sintética: con la primera de
+verdad se mira otra vez.) Con la fecha del archivo esto no alcanza (el −6 s pasaría): ese modo queda marcado FRÁGIL.
+
+**La salida:** un CSV por toma (cada salida del pantógrafo de más de 15 cm), de 15 s antes a 3 s después, cuadro por
+cuadro: hora, extensión (interpolada, con la edad de la medida), y la lectura de la cámara. En la prueba: antes de
+extender, **lateral −2.0 cm, altura −2.3, rumbo +1.14°, distancia 1.252 m** (verdad −2.0, −2.2, +1.0, 1.250); la
+distancia en 192 cuadros con par, máx 1.0 cm. El resumen dice de dónde salió la hora y si es confiable. `--bus`: la
+marcha y la rueda del log de `grabar_can.py`, con la hora de la primera MARCA (±1 s; int16 little-endian supuesto).
+
+**Tarda:** ~2.9 s por cuadro con la CPU compartida (el detector por estructura); 475 cuadros, 23 min. Caché al lado de
+la salida; `--cada N` para ir más rápido.
+
 ## I paso 3 · La ArUco en el rack, como alternativa (11-dic-2026)
 
 `unas_mundo.py` (variantes `aruco_*`), `camara_unas.detectar_marca`, `unas_gz.py --prueba`. Una ArUco DICT_4X4_50 **en el

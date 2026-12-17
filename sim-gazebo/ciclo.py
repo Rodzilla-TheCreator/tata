@@ -47,6 +47,7 @@ sys.path.insert(0, os.path.join(RAIZ, 'percepcion'))
 import campo_linea as CL                                       # noqa: E402
 import odometria as od                                         # noqa: E402
 import fsm_falla as FF                                         # noqa: E402
+import tof as TOF                                              # noqa: E402
 from ekf import envolver                                       # noqa: E402
 
 # ── la hidráulica (sim/exportar.py: ficha VDI del ETR 335d) ──
@@ -98,11 +99,14 @@ class FuenteCiclo(CL.FuenteSim):
     desplazador, la inclinación, los IBC y la cámara de las uñas."""
 
     def __init__(self, sitio, verdad=None, pose0=(CL.X0, CL.YCAR, 0.0), semilla=0, gz=False, variante=None,
-                 bahias=None, bus=True, gz_unas=False):
+                 bahias=None, bus=True, gz_unas=False, tof=None):
         super().__init__(sitio, verdad, pose0, semilla, gz, variante or 'taller_amarilla')
         V = self.V
         V.setdefault('k_hid', 1.0)
         self.bus = bus
+        # L §2 (17-dic): la ToF de la extensión, en el carro (tof = dict(muerta=…) o None)
+        self.tof = TOF.ToF(np.random.default_rng(5000 + semilla), **tof) if tof is not None else None
+        self.empuje_max = 0.0
         self.z = H_VIAJE               # el fondo de la uña (en el dorso), sobre el piso
         self.ext = 0.0
         self.s = 0.0                   # el desplazador (+ = izquierda del carro)
@@ -214,6 +218,8 @@ class FuenteCiclo(CL.FuenteSim):
         if self.bus:
             obs['alt'] = self.z + 0.002 * self.rng.standard_normal()
             obs['ext'] = self.ext + 0.002 * self.rng.standard_normal()
+        if self.tof is not None:
+            obs['tof'] = self.tof.leer(self.t, self.ext)
         return obs
 
     def _hidraulica(self):
@@ -231,19 +237,33 @@ class FuenteCiclo(CL.FuenteSim):
         self.vel_h += (obj - self.vel_h) * min(1.0, CL.DT / TAU)
         self.z = max(0.0, self.z + self.vel_h[0] * CL.DT)
         ext = min(EXT_MAX, max(0.0, self.ext + self.vel_h[1] * CL.DT))
-        # el IBC que se lleva contra el de una bahía ocupada: el pantógrafo se para (el contacto)
-        if ext > self.ext and self._contacto(ext):
-            ext = self.ext                         # (con la lectura del bus el programa lo ve: se quedó quieto)
-            self.contacto_ibc = True
+        # el IBC que se lleva contra el de una bahía ocupada: el pantógrafo se para (el contacto). L §2: o lo EMPUJA, más
+        # lento (V['empuja_panto'] = la fracción de su velocidad; 0 = se para, lo de K)
+        if ext > self.ext:
+            o = self._contacto(ext)
+            if o is not None:
+                self.contacto_ibc = True
+                fr = self.V.get('empuja_panto', 0.0)
+                ext = self.ext + (ext - self.ext) * fr
+                if fr > 0:
+                    f, l, dorso = self._ejes()
+                    lleva = next(i for i in self.ibcs if i['presa'] and i['z'] > 0)
+                    lejos = lleva['y'] + IBC_FONDO + (ext - self.ext) * f[1]
+                    o.setdefault('y0', o['y'])
+                    o['y'] = max(o['y'], lejos)
+                    self.empuje_max = max(self.empuje_max, o['y'] - o['y0'])
+                    if o['y'] - o['y0'] > 0.005 and not o.get('empujado'):
+                        self.empujones += 1
+                        o['empujado'] = True
         self.ext = ext
         self.s = min(DESPL_MAX, max(-DESPL_MAX, self.s + self.vel_h[2] * CL.DT))
         self.incl = min(INCL_MAX, max(INCL_MIN, self.incl + self.vel_h[3] * CL.DT))
 
     def _contacto(self, ext_nuevo):
-        """¿El IBC que se lleva toca el de una bahía ocupada? (su cara de atrás contra la cara del otro)"""
+        """¿El IBC que se lleva toca el de una bahía ocupada? (su cara de atrás contra la cara del otro) → el otro o None"""
         lleva = [i for i in self.ibcs if i['presa'] and i['z'] > 0]
         if not lleva:
-            return False
+            return None
         a = lleva[0]
         f, l, dorso = self._ejes()
         lejos = a['y'] + IBC_FONDO + (ext_nuevo - self.ext) * f[1]
@@ -251,8 +271,8 @@ class FuenteCiclo(CL.FuenteSim):
             if o is a or o['presa']:
                 continue
             if abs(o['x'] - a['x']) < 1.0 and lejos > o['y'] and a['y'] < o['y'] + IBC_FONDO:
-                return True
-        return False
+                return o
+        return None
 
     def _ibcs(self, q0, ext0, s0):
         """El IBC sigue a las uñas si está levantado; si no, ¿lo tocan, lo arrastran?"""
@@ -361,12 +381,13 @@ class ProgramaCiclo(CL.Programa):
     """El programa de campo con el ciclo. La percepción del pasillo es la de campo_linea; agrega la cámara de las uñas
     (por la fuente: ver_unas), la hidráulica y las fallas."""
 
-    def __init__(self, sitio, x_slots, tareas, pose0=(CL.X0, CL.YCAR, 0.0), bus=True, ver_unas=None, **kw):
+    def __init__(self, sitio, x_slots, tareas, pose0=(CL.X0, CL.YCAR, 0.0), bus=True, ver_unas=None, tof=False, **kw):
         super().__init__(sitio, pose0, 'L', x_slots[tareas[0][1]], **kw)
         self.x_slots = x_slots
         self.tareas = list(tareas) + [('vuelve', None)]
         self.k_tarea = 0
         self.bus = bus
+        self.tof = TOF.Extension() if tof else None   # L §2: la extensión por la ToF (con o sin bus para la altura)
         self.ver_unas = ver_unas
         self.z_est = H_VIAJE           # lo que el programa cree de la altura (sin bus: integrado a tiempo)
         self.ext_est = 0.0
@@ -399,6 +420,11 @@ class ProgramaCiclo(CL.Programa):
         self.x_slot = x_slot
         self.x_giro = x_slot - mio[0]
         self.aprox = 0.07 + abs(rel[1]) - abs(mio[1])
+        # (la holgura sale de APROXIMA, que a esa altura ya está a ~7.5 cm del final: no puede pasar de eso; con 15 cm
+        # la dejaba negativa y AVANZA metía el IBC 7.5 cm de más, 19 de 20)
+        self.holgura = (min(self.HOLGURA_DEJA, max(0.0, self.aprox - 0.005))
+                        if (self.tof is not None and self._tarea()[0] == 'deja') else 0.0)
+        self.aprox -= self.holgura
         self.fin_esperado = (x_slot, self.y_car + rel[1], math.pi / 2)
 
     def _tarea(self):
@@ -440,12 +466,16 @@ class ProgramaCiclo(CL.Programa):
 
     def _mover_ext(self, obs, afuera):
         """El pantógrafo al tope (afuera) o adentro. Con bus: hasta que la lectura llega, o 'PARADO' si se queda quieto
-        antes (algo lo frena: la bahía ocupada). Sin bus: el tiempo de la ficha × 1.5 (el tope lo para)."""
+        antes (algo lo frena: la bahía ocupada). Sin bus: el tiempo de la ficha × 1.5 (el tope lo para). Con la ToF (L):
+        la extensión filtrada y su velocidad; 'PARADO' si va a menos de la mitad de lo que tiene que ir (se paró o está
+        empujando algo), 'SIN_TOF' si deja de llegar la ToF."""
         if self.op is None:
-            self.op = dict(t=1.5 * EXT_MAX / V_EMPUJE[self.cargado], ult=None, quieto=0.0)
+            self.op = dict(t=1.5 * EXT_MAX / V_EMPUJE[self.cargado], t0=self.t_ahora, ult=None, quieto=0.0)
         o = self.op
         self.h['p'] = 255 if afuera else -255
         o['t'] -= CL.DT
+        if self.tof is not None:
+            return self._mover_ext_tof(afuera, o)
         if self.bus:
             e = obs['ext']
             if (afuera and e >= EXT_MAX - 0.004) or (not afuera and e <= 0.004):
@@ -464,6 +494,77 @@ class ProgramaCiclo(CL.Programa):
             self.ext_est = EXT_MAX if afuera else 0.0
             return True
         return False
+
+    # L §2: lo que se le pide a la ToF (SUPUESTOS de la sim, se ajustan con el banco)
+    TOF_ARRANQUE = 0.45            # s: la válvula (0.15) y la aceleración; antes no se juzga la velocidad
+    TOF_FRAC = 0.5                 # PARADO si la velocidad medida < esta fracción de la de la ficha
+    TOF_SIN_DATOS = 0.30           # s sin una medida válida → para (SIN_TOF)
+    TOF_TOPE = 0.05                # quieto a menos de esto del tope = llegó (el cero calibrado a ±3 mm)
+    TOF_ATRASO = 0.02              # PARADO si las últimas 0.2 s quedan esto detrás de la recta del segundo anterior
+    HOLGURA_DEJA = 0.0             # (probado 0.15: al dejar, APROXIMA para antes —hasta ~7 cm, lo que le queda— y AVANZA
+                                   # lo pone, para que el contacto con un IBC que no debía estar caiga fuera de la rampa de
+                                   # la válvula. EMPEORÓ el empuje: mediana 4.3 → 5.8 cm a 0.5 de velocidad. Se deja en 0)
+
+    def _mover_ext_tof(self, afuera, o):
+        e = self.tof.valor()
+        t = self.t_ahora
+        hueco = self.tof.sin_datos(t)
+        if afuera and t - o['t0'] < CL.DT / 2 and (e is None or hueco is None or hueco > self.TOF_SIN_DATOS):
+            self.h['p'] = 0                           # sin una medida reciente, ni arranca
+            return 'SIN_TOF'
+        if e is None or (hueco is not None and hueco > self.TOF_SIN_DATOS):
+            if not afuera:                            # adentro sin ToF: a tiempo, contra el tope de atrás
+                if o['t'] <= 0:
+                    self.h['p'] = 0
+                    self.ext_est = 0.0
+                    return True
+                return False
+            if t - o['t0'] > self.TOF_SIN_DATOS:
+                self.h['p'] = 0
+                return 'SIN_TOF'
+            return False
+        v, n = self.tof.velocidad()
+        v_esp = V_EMPUJE[self.cargado] * self.V_k_hid_supuesto
+        if afuera:
+            if e >= EXT_MAX - 0.006:
+                self.h['p'] = 0
+                self.ext_est = EXT_MAX
+                return True
+            atraso = self._atraso_tof(o) if t - o['t0'] > self.TOF_ARRANQUE else None
+            if (t - o['t0'] > self.TOF_ARRANQUE and v is not None and v < self.TOF_FRAC * v_esp) or \
+                    (atraso is not None and atraso > self.TOF_ATRASO):
+                self.h['p'] = 0
+                if e >= EXT_MAX - self.TOF_TOPE:      # quieto junto al tope: es el tope (el cero corrido unos mm)
+                    self.ext_est = EXT_MAX
+                    return True
+                self.ext_parado = e
+                return 'PARADO'
+            return False
+        if e <= 0.006 or (t - o['t0'] > self.TOF_ARRANQUE and v is not None and abs(v) < 0.02 and e < self.TOF_TOPE):
+            self.h['p'] = 0
+            self.ext_est = 0.0
+            return True
+        return False
+
+    def _atraso_tof(self, o):
+        """Cuánto quedan las medidas de las últimas 0.2 s detrás de la recta ajustada al segundo anterior (desde el
+        arranque): un pantógrafo que empuja algo y se frena un poco. None si no hay con qué."""
+        if self.TOF_ATRASO is None:
+            return None
+        b = [(tm, v) for tm, v in self.tof.buf if tm >= o['t0'] + self.TOF_ARRANQUE - 0.2]
+        if len(b) < 10:
+            return None
+        t_ult = b[-1][0]
+        aj = [(tm, v) for tm, v in b if t_ult - 1.2 <= tm < t_ult - 0.2]
+        rec = [(tm, v) for tm, v in b if tm >= t_ult - 0.2]
+        if len(aj) < 6 or len(rec) < 3:
+            return None
+        ta, va = np.array(aj).T
+        c = np.polyfit(ta - ta.mean(), va, 1)
+        tr, vr = np.array(rec).T
+        return float(np.median(np.polyval(c, tr - ta.mean()) - vr))
+
+    V_k_hid_supuesto = 1.0         # el programa supone la velocidad de la ficha
 
     def _bits(self, b, seg):
         """Un botón (b: bits) por seg segundos. True cuando terminó."""
@@ -488,6 +589,9 @@ class ProgramaCiclo(CL.Programa):
     # ── un tick ──
     def paso(self, obs):
         t, vio = self._percibir(obs)
+        self.t_ahora = t
+        if self.tof is not None:
+            self.tof.meter(obs.get('tof', []))
         if obs.get('pie') == 'DISPARADO' and self.estado not in ('FALLA', 'PARADA', 'PERDIDO', 'FIN'):
             self.previo = self.estado
             self.estado = 'FALLA'
@@ -496,7 +600,7 @@ class ProgramaCiclo(CL.Programa):
             if obs.get('pie') == 'DISPARADO':
                 return 0, None, dict(y=0, p=0, b=0)
             # rearmado (a mano): el deshacer de fsm_falla, desde donde quedó
-            ext = obs['ext'] if self.bus else (0.01 if self.previo in ('EXTIENDE', 'AVANZA', 'SUBE', 'INCLINA',
+            ext = obs['ext'] if self.bus else (self.tof.valor() or 0.0) if self.tof is not None else (0.01 if self.previo in ('EXTIENDE', 'AVANZA', 'SUBE', 'INCLINA',
                                                                          'RETRAE', 'NIVELA', 'BAJA') else 0.0)
             paso_ff = {'EXTIENDE': 'EXTIENDE', 'AVANZA': 'TOMA', 'SUBE': 'TOMA', 'INCLINA': 'TOMA', 'RETRAE': 'RETRAE',
                        'MIDE': 'APROXIMA', 'CORRIGE': 'APROXIMA', 'ROTA': 'APROXIMA', 'ENDEREZA_ROTA': 'APROXIMA',
@@ -674,14 +778,19 @@ class ProgramaCiclo(CL.Programa):
         # ── meter, levantar o dejar, sacar ──
         if e == 'EXTIENDE':
             res = self._mover_ext(obs, True)
-            if res == 'PARADO':
+            if res == 'SIN_TOF':
+                self.razon = 'la ToF dejó de medir extendiendo: retrae y sale'
+                self.fallo = 'SIN_TOF'
+                self.deshacer = ['RETRAE', 'RETROCEDE']
+                self._siguiente_deshacer(t)
+            elif res == 'PARADO':
                 self.razon = f'HUECO_OCUPADO: el pantógrafo se paró a {self.ext_parado:.2f} m'
                 self.fallo = 'HUECO_OCUPADO'
                 self.deshacer = ['RETRAE', 'RETROCEDE']
                 self._siguiente_deshacer(t)
             elif res:
                 if tarea == 'deja':                 # la cámara no ve (el IBC la tapa): la cara del IBC a la cruz
-                    self.avanza = CAM_ATRAS + UNA_L + 0.03 - CAM_ATRAS - EXT_MAX
+                    self.avanza = CAM_ATRAS + UNA_L + 0.03 - CAM_ATRAS - EXT_MAX + self.holgura
                 self._cambiar('AVANZA', t)
             return 0, r, self._h()
         if e == 'AVANZA':
@@ -779,18 +888,33 @@ def bahias_taller(S, ks, ocupadas=()):
 
 
 def un_ciclo(sitio='taller', ks=(0, 2), semilla=0, bus=True, k_hid=1.0, gz=False, gz_unas=False, verdad=None,
-             tareas=None, ocupadas=(), unas_encendida=True, variante=None, t_max=1500.0, grabar=None):
+             tareas=None, ocupadas=(), unas_encendida=True, variante=None, t_max=1500.0, grabar=None, tof=None,
+             catalogo=None, libres=(), prog=None):
+    """L §2: tof = dict(...) para la ToF (None: sin ella); catalogo = las bahías que el PROGRAMA cree ocupadas (anotadas a
+    mano, sin LiDAR): una 'deja' a una de ellas se manda a la primera de `libres` que el catálogo da por libre. ocupadas =
+    las que lo están de verdad."""
     S = CL.cargar_sitio(sitio)
-    B = bahias_taller(S, ks, ocupadas)
+    B = bahias_taller(S, tuple(ks) + tuple(k for k in libres if k not in ks), ocupadas)
     rng = np.random.default_rng(1000 + semilla)
     p_ver = (CL.X0 + rng.uniform(-0.05, 0.05), CL.YCAR + rng.uniform(-0.02, 0.02), math.radians(rng.uniform(-1, 1)))
     v = dict(k_hid=k_hid)
     v.update(verdad or {})
-    F = FuenteCiclo(S, v, p_ver, semilla, gz, variante, bahias=B, bus=bus, gz_unas=gz_unas)
     xs = {b['k']: b['x'] for b in B}
     tareas = tareas or [('toma', ks[0]), ('deja', ks[1]), ('toma', ks[1]), ('deja', ks[0])]
-    P = ProgramaCiclo(S, xs, tareas, (CL.X0, CL.YCAR, 0.0), bus=bus,
+    if catalogo is not None:
+        cat = set(catalogo)
+        nuevas = []
+        for tt, k in tareas:
+            if tt == 'deja' and k in cat:
+                k = next(j for j in libres if j not in cat)
+            nuevas.append((tt, k))
+            cat = (cat - {k}) if tt == 'toma' else (cat | {k})
+        tareas = nuevas
+    F = FuenteCiclo(S, v, p_ver, semilla, gz, variante, bahias=B, bus=bus, gz_unas=gz_unas, tof=tof)
+    P = ProgramaCiclo(S, xs, tareas, (CL.X0, CL.YCAR, 0.0), bus=bus, tof=tof is not None,
                       ver_unas=(lambda: F.ver_unas(unas_encendida)))
+    for k_, v_ in (prog or {}).items():           # (L: los umbrales de la ToF, para los controles)
+        setattr(P, k_, v_)
     F.prog = P                                     # (solo para el PARO por estado: la planta no lee nada más del programa)
     if 'patina_en' in v:                           # (estado, k, metros): un patinazo la k-ésima vez que entra al estado
         pe = v['patina_en']
@@ -816,7 +940,7 @@ def un_ciclo(sitio='taller', ks=(0, 2), semilla=0, bus=True, k_hid=1.0, gz=False
     hechas = sum(1 for t, e in P.registro if e == 'ENDEREZA_SALE')
     lleva = any(i['presa'] and i['z'] > 0 for i in F.ibcs)
     return dict(estado=P.estado, razon=P.razon, fallo=P.fallo, toques=len(F.toques), ext_max=F.ext_max,
-                toques_det=F.toques[:3], empujones=F.empujones, lleva=lleva,
+                toques_det=F.toques[:3], empujones=F.empujones, lleva=lleva, empuje_max=F.empuje_max, tareas_l=tareas,
                 contacto_ibc=getattr(F, 'contacto_ibc', False), media_una=F.media_una, ibcs=fuera, tareas=hechas,
                 t=round(P.historia[-1][0], 1) if P.historia else 0.0, registro=P.registro)
 
@@ -884,11 +1008,41 @@ if __name__ == '__main__':
     ap.add_argument('--gz', action='store_true')
     ap.add_argument('--semilla', type=int, default=0)
     ap.add_argument('--uno', action='store_true')
+    ap.add_argument('--tof', action='store_true', help='L §2: los escenarios de la ToF y el catálogo')
     ap.add_argument('--sitio', default='taller')
     ap.add_argument('--ks', type=int, nargs=2, default=None, help='las dos bahías (taller 0 2; rethink 4 6)')
     a = ap.parse_args()
     KS = tuple(a.ks) if a.ks else ((4, 6) if a.sitio == 'rethink' else (0, 2))   # (11-dic)
-    if a.uno:
+    if a.tof:
+        n = a.n
+        T = dict(bus=False, tof={})
+
+        def emp(rs):
+            e = [100 * r.get('empuje_max', 0) for r in rs]
+            print(f'       empuje: máx {max(e):.1f} cm, mediana {np.median(e):.1f} cm; '
+                  f'{sum(x > 0.5 for x in e)}/{len(e)} lo corrieron más de 0.5 cm', flush=True)
+        resumen(serie([dict(T, semilla=s) for s in range(n)]), 'ToF, A → B → A (la altura a tiempo)')
+        for k in (0.7, 1.3):
+            resumen(serie([dict(bus=True, tof={}, semilla=s, k_hid=k) for s in range(n)]),
+                    f'ToF (la altura por bus), hidráulica real × {k}')
+        D = dict(T, tareas=[('toma', 0), ('deja', 2)], ocupadas=(2,), libres=(1,))
+        resumen(serie([dict(D, semilla=s, catalogo=(2,)) for s in range(n)]), 'catálogo BIEN (2 ocupada → deja en 1)')
+        for fr in (0.0, 0.25, 0.5, 0.75, 0.9):
+            rs = serie([dict(D, semilla=s, catalogo=(), verdad=dict(empuja_panto=fr)) for s in range(n)])
+            resumen_control(rs, f'catálogo MAL (dice 2 libre y está ocupada), el pantógrafo '
+                                + ('se para al tocar' if fr == 0 else f'EMPUJA a {fr:.2f} de su velocidad'))
+            emp(rs)
+        rs = serie([dict(D, semilla=s, catalogo=(), verdad=dict(empuja_panto=0.5), prog=dict(HOLGURA_DEJA=0.0))
+                    for s in range(n)])
+        resumen_control(rs, 'catálogo mal, empuja a 0.5, SIN la holgura de 15 cm (el contacto en la rampa)')
+        emp(rs)
+        rs = serie([dict(D, semilla=s, catalogo=(), verdad=dict(empuja_panto=0.5), prog=dict(TOF_FRAC=0.0, TOF_ATRASO=None))
+                    for s in range(n)])
+        resumen_control(rs, 'CONTROL: catálogo mal, empuja a 0.5, SIN juzgar la ToF')
+        emp(rs)
+        resumen_control(serie([dict(T, semilla=s, tof=dict(muerta=True), tareas=[('toma', 0)]) for s in range(n)]),
+                        'CONTROL: la ToF muerta')
+    elif a.uno:
         r = un_ciclo(semilla=a.semilla, bus=not a.sin_bus, k_hid=a.k_hid, gz=a.gz, gz_unas=a.gz)
         for x in r['registro']:
             print('   ', x)

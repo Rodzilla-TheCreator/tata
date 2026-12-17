@@ -214,6 +214,19 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   rumbo > 1° 17–48/240; **la cámara de las uñas tiene que medir al terminar el giro** (si no, 1 de cada 3–4 tomas mete la
   punta antes de medir; así 0–2/120 y la salida casi no choca). La marca sigue opcional. **El giro de entrada pierde ~10 cm
   de margen** (con el sesgo, la mitad cruza: como el culo en la tiza del G11) → la G11 lenta decide. Salida: ~1 m.
+- **✔ L (17-dic, en SUPERSPEED) · La cámara de fábrica, la ToF y el lector de RETHINK** (`sim-gazebo/ENCARGO_L_CAMARA_FABRICA_TOF.md`,
+  `resultados_superspeed.md` L). **§1:** la de fábrica asumida (PAL entrelazada, 50°, **sobre la uña izquierda, lente
+  girado 10°**) mide como la C920 (lateral ≤ 0.3 cm) con `detectar(montaje=)`; control sin el giro: 0/15 o 22 cm; **con el
+  giro 2° mal, +4.4 cm → se MIDE** por el punto de fuga de las uñas (`camara_unas.py --giro`, ≤ 0.10° en Gazebo, control
+  sin uñas None 40/40). Cuadro entero salvo al subir/bajar (ahí un campo: la mixta 0/10 → 5/10). **§2:** banderita de 6 cm
+  = 5 % del cono extendido (hace falta ~30 cm) y el eje ≥ 15 cm fuera de las tijeras; con el catálogo bien deja en N1 sin
+  tocar (19/20, la otra es la cámara); **catálogo mal: la ToF para solo si el pantógrafo se frena a ≤ 0.5 al tocar
+  (corre el IBC ajeno 4–6 cm); a 0.75 no lo ve y lo corre ~1 m** → buscar la presión hidráulica en el bus. Flexión
+  supuesta: N1 nada, N3 3–8 cm, N5 ~14 cm: N2+ necesita otra referencia para dejar. De paso: **NIVELA a tiempo deja las uñas
+  a ±1.2° con la hidráulica ×0.7/×1.3 y rozan, también con bus** (defecto de K, sin arreglar). **§3:** la palmada no la ve
+  la ToF; **se graba con `herramientas/rig_unas/grabar_unas.py` (un solo reloj)** y `percepcion/lector_rethink.py` afina la
+  demora con los arranques del pantógrafo: hora a 21 ms, extensión p95 1.2 cm por cuadro, control con la ToF ajena «no
+  confiable». Sin `_cuadros.csv` (ffmpeg) se confundió 1.4 s en un control.
 - **✔ C (30-nov) · «GENERAL WEBCAM» 1080p a 640x480: RMS 0.151, fx 820.7 / fy 824.9, cx 355.9 / cy 220.3, FOV
   horizontal 42.6° (no los 54.3° de la C920); lee 1.00 m a 1.00 m. Control `--marca 0.30` no hecho: maje la da por
   buena. Ya lo usan El Aula, `sim-gazebo/` y `visibilidad_v3.py`: el tramo ciego de A2 crece de 2.4 a 3.7 m y la llegada casi no cambia (EKF máx 1.6 cm; Gazebo 0/24 fuera, uñas máx 0.6 cm).** Lo que se pidió:

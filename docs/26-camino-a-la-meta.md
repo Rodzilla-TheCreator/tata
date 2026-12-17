@@ -25,8 +25,12 @@ Antes de grabar, medir la franja con flexómetro.
 
 - [ ] **[BC]** El rig de las uñas: `herramientas/rig_unas/LEEME.md` (la cámara analógica de ~50°, la capturadora
   UVC, 12 V de una power bank, la VL53L1X en el carro con `tof_unas.ino`), con todos sus pasos de banco.
-- [ ] **[SS]** Encargo **L** (`sim-gazebo/ENCARGO_L_CAMARA_FABRICA_TOF.md`): la cámara de fábrica asumida, la ToF en
-  el carro, el ciclo con catálogo de ocupación, y el lector de lo que se grabe.
+- [x] **[SS]** Encargo **L** (`sim-gazebo/ENCARGO_L_CAMARA_FABRICA_TOF.md`): la cámara de fábrica asumida, la ToF en
+  el carro, el ciclo con catálogo de ocupación, y el lector de lo que se grabe. **✔ 17-dic** (`sim-gazebo/resultados_superspeed.md`, L):
+  la de fábrica mide como la C920 si el giro del lente se MIDE (`camara_unas.py --giro`; 1° = 2.2 cm); la ToF deja en N1
+  con el catálogo bien, pero **una bahía mal catalogada solo la para si el pantógrafo se frena a la mitad al tocar** (si
+  empuja a 0.75 de su velocidad, corre el IBC ajeno ~1 m): buscar la presión hidráulica en el bus; la banderita de 6 cm
+  llena el 5 % del cono (≥ 25–30 cm); se graba con **`grabar_unas.py`** (un solo reloj) y se lee con `lector_rethink.py`.
 - [ ] El permiso del cliente para la visita. Para la primera vez, solo N1 y N2.
 
 ## ⚠ 16-dic: sin EDR funcional hasta nuevo aviso
