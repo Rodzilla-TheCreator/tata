@@ -36,6 +36,17 @@ inclinación, 09-dic). Con un acelerómetro en lo que se inclina, NIVELA cierra 
   su batería, por ESP-NOW al del carro.
 - **El cero:** con un nivel digital sobre las uñas, en el piso donde se trabaja (el sesgo y la pendiente del piso
   entran juntos; la sim supone que quedan ±0.3°).
+- **Para grabar en RETHINK (17-dic, sí conviene llevarlo):** un inclinómetro **con batería y Bluetooth propios**
+  (tipo WitMotion BWT901CL o similar, ~0.05° en reposo según el fabricante), pegado con imán a la placa de las uñas. No
+  cruza ningún cable por el pantógrafo, y la laptop lo graba junto con el video. Lo que mide allá **reemplaza los
+  supuestos de la sim**:
+  - cuánto tarda de verdad en ir de 4° a 0, y si se repite de una vez a otra (la sim supone que puede ser ×0.7 o ×1.3
+    de la ficha);
+  - dónde lo deja el operador al nivelar;
+  - **cuánto flexan las uñas con un IBC lleno**. El inclinómetro mide la placa, no la punta: si se puede, un segundo
+    pegado al costado de la uña cerca del talón, vacío y con carga.
+- **Ojo:** la lectura vale **quieto**. Con el equipo frenando o arrancando, el acelerómetro marca la aceleración como si
+  fuera inclinación. La sim ya mide solo después de asentar; en el campo, lo mismo.
 - **Pendiente:** el firmware (hoy `tof_unas.ino` solo lee la ToF) y probar en el banco que con el carro vibrando la
   media de 0.15 s queda a ±0.1°.
 
@@ -115,5 +126,7 @@ entero mide igual o mejor que un campo (el campo pierde la base mixta); ver `res
 - [ ] La ToF con la banderita a 1.10 m **y algo detrás** (una pared o un IBC a 1.3–2 m): con la de 6 × 6 y con una de
       25–30 cm. ¿Lee la banderita o lo de atrás? Y una barra (un brazo) a 5 y a 15 cm del eje a 0.5 m: ¿la ve?
 - [ ] `grabar_unas.py` en la i3: 10 min de video + ToF; que `_cuadros.csv` vaya a ~25 por segundo sin huecos.
+- [ ] El inclinómetro en el banco: el cero con un nivel digital, y lo que marca con 0, 2 y 4° de cuña; que dé lo mismo
+      a ±0.1° con el banco vibrando (un taladro apoyado).
 - [ ] Una hora con todo prendido de la power bank: ¿cuánto dura?
 - [ ] El IBC Schütz en el banco, a 1.2 / 0.6 / 0.2 m (fase 3 de `docs/26`): que el detector lo vea con esta cámara.
