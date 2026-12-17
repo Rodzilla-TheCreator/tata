@@ -187,3 +187,24 @@ Se extiende o se retrae hasta que el sensor dice que paró.
 - **Alternativa industrial:** dos sensores inductivos, uno en cada extremo. Es lo más confiable, pero lleva dos montajes
   en el fierro.
 - **En RETHINK se graban las dos cosas** (el giroscopio en el brazo y la ToF), para comparar.
+
+## 17-dic, maje: un solo MPU6050 en la placa también da «arrancó / paró» (vigente)
+
+Lo que se escribió arriba («el acelerómetro de la placa no sirve, marca 0 a velocidad constante») es cierto, pero
+**para la meta no importa el medio del recorrido, solo los dos eventos**:
+- al arrancar, un empujón hacia un lado: el signo dice si se extiende o se retrae;
+- al llegar al tope mecánico, un golpe hacia el otro lado. Es más fuerte que el arranque, porque el tope es duro.
+
+Con el pantógrafo solo a los extremos y el catálogo mandando, la regla es: **mandar extender (o retraer) hasta ver el
+golpe del tope**, con un tiempo máximo como respaldo. **Un solo MPU6050 en la placa** hace eso y además la
+inclinación. Sin ToF, sin giroscopio en el brazo.
+
+Lo que no da: **cuánto se extendió si paró a medio camino** (solo un estimado por tiempo o integrando, con error de
+varios cm). Para la meta no hace falta.
+
+**Lo que hay que ver en la grabación de RETHINK** (con la ToF de referencia, solo para comprobar):
+- que el golpe del tope se distinga de la vibración de la bomba y de la válvula de alivio;
+- que el empujón del arranque se vea, aunque la válvula abra suave;
+- cuántos m/s² dan los dos, en 10 extensiones y 10 retracciones.
+
+Si el golpe se ve claro en las 20, la ToF sale del rig de producto.
