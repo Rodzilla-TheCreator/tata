@@ -136,17 +136,75 @@ def poses(n, semilla=0, retraido=False):
     return out
 
 
-def correr(variante, n, semilla=0, guardar=None):
+T_CAMPO = 0.020                 # PAL 50 Hz: un campo cada 20 ms
+
+
+def pal(r0, r1, rng=None, jpeg=90):
+    """L (17-dic): la cámara analógica de fábrica, de dos rendiciones progresivas 720×576 a 20 ms: el sensor de ~640×480
+    (se baja y se vuelve a subir), el CUADRO entrelazado (las filas pares del primer campo, las impares del segundo), el
+    ancho de banda del video compuesto (σ 0.8 px en horizontal), ruido (σ 2) y el MJPEG de ffmpeg (-q:v 3 ≈ calidad 90)."""
+    import cv2
+    rng = rng or np.random.default_rng(0)
+    out = []
+    for r in (r0, r1):
+        h, w = r.shape[:2]
+        x = cv2.resize(cv2.resize(r, (640, 480), interpolation=cv2.INTER_AREA), (w, h), interpolation=cv2.INTER_LINEAR)
+        out.append(x)
+    img = out[0].copy()
+    img[1::2] = out[1][1::2]
+    img = cv2.GaussianBlur(img.astype(np.float32), (0, 0), sigmaX=0.8, sigmaY=0.01)
+    img = np.clip(img + rng.normal(0, 2.0, img.shape), 0, 255).astype(np.uint8)
+    if jpeg:
+        ok, b = cv2.imencode('.jpg', img[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, jpeg])
+        img = cv2.imdecode(b, cv2.IMREAD_COLOR)[..., ::-1].copy()
+    return img
+
+
+def correr(variante, n, semilla=0, guardar=None, mov=(0.0, 0.0, 0.0), control_yaw=False):
+    """mov = (axial, lateral, vertical) m/s, en el marco de las uñas (L: la marcha o el pantógrafo acercando la cámara,
+    el desplazador, la elevación): la segunda rendición va 20 ms después. La de fábrica se lee de tres maneras:
+    'fabrica' (el cuadro entrelazado, verdad a la mitad de los dos campos), 'fabrica_campo' (un solo campo, el primero,
+    verdad a t0) y, con control_yaw, 'fabrica_sin_yaw' (CONTROL: el cuadro con el montaje SIN el giro de 10°)."""
     gz = Gz(variante)
     filas = []
+    rng = np.random.default_rng(100 + semilla)
     try:
         for k, (d, lat, dz, rb) in enumerate(poses(n, semilla, retraido=(variante == 'aruco_n1'))):
             q, ver = pose_carro(gz.V, d, lat, dz, rb)
             imgs = gz.tomar(q)
             if imgs is None:
                 continue
-            fila = dict(d=d, lat=lat, dz=dz, rumbo=rb, verdad=ver, det={})
+            fila = dict(d=d, lat=lat, dz=dz, rumbo=rb, verdad=ver, det={}, ver={})
+            if 'fabrica' in imgs:
+                d1, l1, z1 = d - mov[0] * T_CAMPO, lat + mov[1] * T_CAMPO, dz + mov[2] * T_CAMPO
+                q1, ver1 = pose_carro(gz.V, d1, l1, z1, rb)
+                imgs1 = gz.tomar(q1) if any(mov) else imgs
+                if imgs1 is None:
+                    continue
+                cuadro = pal(imgs['fabrica'], imgs1['fabrica'], rng)
+                Kf, _, _ = UM.intrinsecos('fabrica')
+                mf = UM.montaje('fabrica')
+                fila['ver']['fabrica'] = {k_: 0.5 * (ver[k_] + ver1[k_]) for k_ in ver}
+                fila['ver']['fabrica_campo'] = ver
+                fila['det']['fabrica'] = CU.detectar(cuadro, Kf, np.zeros(5), UM.H_CAM, montaje=mf)
+                fila['det']['fabrica_campo'] = CU.detectar(CU.desentrelazar(cuadro, 0), Kf, np.zeros(5), UM.H_CAM,
+                                                           montaje=mf)
+                if control_yaw:
+                    fila['ver']['fabrica_sin_yaw'] = fila['ver']['fabrica']
+                    fila['det']['fabrica_sin_yaw'] = CU.detectar(cuadro, Kf, np.zeros(5), UM.H_CAM,
+                                                                 montaje=dict(mf, yaw=0.0))
+                    # y con el giro equivocado 2° (8 en vez de 10): cuánto pesa no medirlo
+                    fila['ver']['fabrica_yaw_2'] = fila['ver']['fabrica']
+                    fila['det']['fabrica_yaw_2'] = CU.detectar(cuadro, Kf, np.zeros(5), UM.H_CAM,
+                                                               montaje=dict(mf, yaw=mf['yaw'] + 2.0))
+                if guardar:
+                    import cv2
+                    os.makedirs(guardar, exist_ok=True)
+                    cv2.imwrite(os.path.join(guardar, f'{variante}_{k:03d}_fabrica_pal.png'),
+                                cv2.cvtColor(cuadro, cv2.COLOR_RGB2BGR))
             for cam, img in imgs.items():
+                if cam == 'fabrica':
+                    continue
                 K, w, h = UM.intrinsecos(cam)
                 fila['det'][cam] = (CU.detectar_marca(img, K, np.zeros(5), UM.H_CAM, marca_de(gz.V))
                                     if variante.startswith('aruco') else CU.detectar(img, K, np.zeros(5), UM.H_CAM))
@@ -174,13 +232,14 @@ def resumir(filas, cam, desplazo=0.0):
         F = [f for f in filas if a <= f['d'] < b]
         dos = [f for f in F if f['det'][cam] and f['det'][cam]['n'] == 2]
         uno = [f for f in F if f['det'][cam] and f['det'][cam]['n'] == 1]
-        e = {k: np.array([f['det'][cam][k] - f['verdad'][k] for f in dos]) for k in ('lateral', 'altura', 'rumbo', 'distancia')}
+        e = {k: np.array([f['det'][cam][k] - f.get('ver', {}).get(cam, f['verdad'])[k] for f in dos])
+             for k in ('lateral', 'altura', 'rumbo', 'distancia')}
         out.append(dict(tramo=nom, n=len(F), dos=len(dos), uno=len(uno), e=e))
     return out
 
 
 def imprimir(variante, filas):
-    for cam in UM.CAMS:
+    for cam in (filas[0]['det'] if filas else UM.CAMS):
         print(f'  [{variante} · {cam}]')
         for r in resumir(filas, cam):
             txt = f"    {r['tramo']:20s} {r['dos']:3d}/{r['n']:<3d} con los dos huecos, {r['uno']:2d} con uno"
@@ -208,9 +267,12 @@ if __name__ == '__main__':
             gz.cerrar()
         import cv2
         for cam, img in imgs.items():
+            if cam == 'fabrica':
+                img = pal(img, img)
             cv2.imwrite(os.path.join(AQUI, f'captura_unas_{cam}.png'), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
             K, w, h = UM.intrinsecos(cam)
-            print(cam, 'verdad', ver, '\n     detecta', CU.detectar(img, K, np.zeros(5), UM.H_CAM))
+            print(cam, 'verdad', ver, '\n     detecta', CU.detectar(img, K, np.zeros(5), UM.H_CAM,
+                                                                   montaje=UM.montaje(cam)))
             if var.startswith('aruco'):
                 print('     marca  ', CU.detectar_marca(img, K, np.zeros(5), UM.H_CAM, marca_de(gz.V)))
     elif '--prueba' in sys.argv:

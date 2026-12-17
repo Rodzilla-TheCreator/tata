@@ -5,6 +5,8 @@ TaTa · camara_unas.py — la cámara de las uñas: los dos huecos de la tarima 
 
     py percepcion\\camara_unas.py --vivo --calib percepcion\\calib_unas_<res>.npz [--cam 0] [--h 0.10] [--csv x.csv]
     python3 percepcion/camara_unas.py --video <archivo o carpeta> --calib <npz> [--h 0.10]
+    (L, la de fábrica) ... --res 720x576 --montaje-y 0.235 --yaw <el medido> --h 0.20 [--desentrelazar]
+    (L, medir el giro del lente) ... --giro         (las uñas libres, el pantógrafo adentro; se usa la mediana)
 
 La cámara va en el carro, centrada entre las uñas, h sobre el FONDO de la uña, mirando al frente sin inclinar.
 
@@ -134,8 +136,9 @@ def _bordes_hueco(g, mask, x0, y0, w, h, mu=None):
     return np.array(esq)                                    # [izquierda de la imagen, derecha]
 
 
-def mascara_unas(shape, K, dist, h_cam):
-    """Dónde caen las dos uñas en la imagen (la caja de cada una, proyectada)."""
+def mascara_unas(shape, K, dist, h_cam, y_cam=0.0):
+    """Dónde caen las dos uñas en la imagen (la caja de cada una, proyectada). y_cam: la cámara corrida a la izquierda
+    (+y) del medio de las uñas (L, 17-dic: la de fábrica va sobre una uña)."""
     import cv2
     m = np.zeros(shape[:2], np.uint8)
     u = UNAS
@@ -144,7 +147,7 @@ def mascara_unas(shape, K, dist, h_cam):
         for x in (u['x0'], u['x0'] + u['largo']):
             for y in (s * u['y'] - u['ancho'] / 2, s * u['y'] + u['ancho'] / 2):
                 for z in (0.0, u['alto']):
-                    P.append((-y, -(z - h_cam), x))          # al marco óptico (x derecha, y abajo, z adelante)
+                    P.append((-(y - y_cam), -(z - h_cam), x))  # al marco óptico (x derecha, y abajo, z adelante)
         px = cv2.projectPoints(np.array(P, np.float64), np.zeros(3), np.zeros(3), K, dist)[0].reshape(-1, 2)
         cv2.fillConvexPoly(m, cv2.convexHull(px.astype(np.int32)), 1)
     return m
@@ -554,24 +557,145 @@ def _fino(nom, p, K, h_cam, gx3, gy3, gx1, gy1, g1, libre):
                 puntaje=float(g[okg].mean()) if okg.any() else 0.0)
 
 
-def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False, d_rango=None, alt_rango=None):
+def desentrelazar(img, campo=0):
+    """L (17-dic): un solo campo de la analógica PAL (las filas pares, campo 0, o las impares, 1), con las filas que faltan
+    interpoladas entre sus vecinas: la imagen queda del mismo tamaño y con la MISMA K (repetir cada fila, como hacía
+    _fuente, corría la imagen media fila: 0.8 mm de altura a 1.25 m)."""
+    h = img.shape[0]
+    f = img[campo::2].astype(np.float32)
+    pos = np.arange(campo, h, 2, dtype=np.float32)
+    out = np.empty(img.shape, np.float32)
+    filas = np.arange(h, dtype=np.float32)
+    j = np.clip(np.searchsorted(pos, filas) - 1, 0, len(pos) - 2)
+    a = np.clip((filas - pos[j]) / 2.0, 0.0, 1.0)
+    a = a.reshape((-1,) + (1,) * (img.ndim - 1))
+    out[:] = f[j] * (1 - a) + f[j + 1] * a
+    return np.clip(out + 0.5, 0, 255).astype(img.dtype)
+
+
+def montaje_virtual(img, K, yaw_g):
+    """L (17-dic): la cámara girada yaw_g grados en la carcasa (+ = hacia la izquierda, +y) → la imagen de una cámara
+    VIRTUAL en el mismo lugar, mirando derecho a lo largo de las uñas (una rotación pura: K_v R K⁻¹, exacta en pinhole).
+    La K virtual es la misma con cx corrido, para que el eje de la física caiga en el medio y no se pierda campo. Devuelve
+    (imagen, K_v, válido): válido = 1 donde la imagen virtual tiene datos de la física."""
+    import cv2
+    if not yaw_g:
+        return img, K, None
+    ps = math.radians(yaw_g)
+    th = -ps                                         # alrededor del eje y de OpenCV (abajo): + gira el eje a +x (derecha)
+    R = np.array([[math.cos(th), 0, math.sin(th)], [0, 1, 0], [-math.sin(th), 0, math.cos(th)]])
+    Kv = K.astype(np.float64).copy()
+    Kv[0, 2] = K[0, 2] + K[0, 0] * math.tan(ps)
+    H = Kv @ R @ np.linalg.inv(K)
+    w, h = img.shape[1], img.shape[0]
+    out = cv2.warpPerspective(img, H, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    val = cv2.warpPerspective(np.ones((h, w), np.uint8), H, (w, h), flags=cv2.INTER_NEAREST, borderValue=0)
+    return out, Kv, val
+
+
+N_CANTOS = 5
+
+
+def giro_de_unas(rgb, K, dist=None, yaw_max=25.0, pitch_max=8.0, devolver_lineas=False):
+    """L (17-dic): el giro de la cámara respecto de las uñas, MEDIDO en la imagen. Los cantos largos de las dos uñas son
+    paralelos al eje de las uñas: su punto de fuga está en u = cx + fx·tan(yaw), v = cy + fy·tan(cabeceo). Se buscan
+    los segmentos rectos largos de la mitad de abajo (Canny + Hough), se elige el punto de fuga con RANSAC (los que
+    pasan a menos de 1° de él) y se ajusta por mínimos cuadrados. Devuelve dict(yaw, cabeceo, n, residuo_grados) en
+    grados (yaw + = la cámara mira a la izquierda, como montaje['yaw']) o None si no hay al menos 3 cantos que coincidan.
+    Lo mejor: el pantógrafo retraído, nada encima de las uñas, contra el piso. En Gazebo (giro_unas.py): ≤ 0.10° de −6 a
+    −14°, con y sin IBC adelante a 1.25–2 m."""
+    import cv2
+    img = _pinhole(rgb, K, dist if dist is not None else np.zeros(5))
+    g = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img
+    h, w = g.shape
+    ed = cv2.Canny(cv2.GaussianBlur(g, (5, 5), 1.2), 30, 90)
+    ed[:int(0.45 * h)] = 0
+    segs = cv2.HoughLinesP(ed, 1, np.pi / 720, 40, minLineLength=int(0.10 * w), maxLineGap=6)
+    if segs is None:
+        return None
+    S = segs.reshape(-1, 4).astype(np.float64)
+    fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
+    # solo los que pueden ir al punto de fuga: no horizontales (las caras de la tarima y la línea del piso)
+    ang = np.degrees(np.arctan2(S[:, 3] - S[:, 1], S[:, 2] - S[:, 0]))
+    S = S[np.abs(np.sin(np.radians(ang))) > 0.25]
+    if len(S) < 3:
+        return None
+    L = np.cross(np.c_[S[:, :2], np.ones(len(S))], np.c_[S[:, 2:], np.ones(len(S))])
+    L /= np.linalg.norm(L[:, :2], axis=1, keepdims=True)
+    largo = np.hypot(S[:, 2] - S[:, 0], S[:, 3] - S[:, 1])
+    mid = 0.5 * (S[:, :2] + S[:, 2:])
+
+    def desvio(vp):                                   # el ángulo entre cada segmento y la recta medio → vp, grados
+        d = vp[None, :] - mid
+        a1 = np.arctan2(d[:, 1], d[:, 0])
+        a2 = np.arctan2(S[:, 3] - S[:, 1], S[:, 2] - S[:, 0])
+        x = np.abs((a1 - a2 + np.pi / 2) % np.pi - np.pi / 2)
+        return np.degrees(x)
+
+    def valido(vp):
+        return (abs(math.degrees(math.atan2(vp[0] - cx, fx))) <= yaw_max and
+                abs(math.degrees(math.atan2(vp[1] - cy, fy))) <= pitch_max)
+    mejor, mejor_n = None, 0
+    rng = np.random.default_rng(0)
+    for _ in range(min(400, len(S) * (len(S) - 1) // 2 * 2)):
+        i, j = rng.choice(len(S), 2, replace=False)
+        p = np.cross(L[i], L[j])
+        if abs(p[2]) < 1e-9:
+            continue
+        vp = p[:2] / p[2]
+        if not valido(vp):
+            continue
+        dv = desvio(vp)
+        n = float(largo[dv < 1.0].sum())
+        if n > mejor_n:
+            mejor, mejor_n = vp, n
+    if mejor is None:
+        return None
+    for _ in range(3):                                # mínimos cuadrados: a·u + b·v + c = 0 para los que coinciden
+        ok = desvio(mejor) < 1.0
+        if ok.sum() < 3:
+            return None
+        A = L[ok, :2] * largo[ok, None]
+        b = -L[ok, 2] * largo[ok]
+        mejor = np.linalg.lstsq(A, b, rcond=None)[0]
+    ok = desvio(mejor) < 1.0
+    # (con las uñas metidas en la base, a 0.6 m, quedaban 3–4 cantos y el giro salía 5–14° mal: se piden 5)
+    if ok.sum() < N_CANTOS or not valido(mejor):
+        return None
+    out = dict(yaw=math.degrees(math.atan2(mejor[0] - cx, fx)), cabeceo=math.degrees(math.atan2(mejor[1] - cy, fy)),
+               n=int(ok.sum()), residuo_grados=float(np.median(desvio(mejor)[ok])))
+    if devolver_lineas:
+        out['segmentos'] = S[ok]
+    return out
+
+
+def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False, d_rango=None, alt_rango=None, montaje=None):
     """K §6: la base por lo que se ve de su FORMA. Devuelve dict(distancia, lateral, altura, rumbo, n=2, tipo,
     contraste, puntaje) o None. altura = el fondo de la entrada respecto del fondo de la uña (al entrar: −0.022).
     d_rango = (d_min, d_max): dónde buscar la cara. En MIDE el programa sabe que está a ~1.25 ± 0.1 (la línea y
     APROXIMA): se pasa. Sin él busca de 0.35 a 2.2 m, y una base de bordes casi todos horizontales (la mixta) calza
-    también más chica contra las barras de la jaula (07-dic noche: +85 cm)."""
+    también más chica contra las barras de la jaula (07-dic noche: +85 cm).
+    montaje = dict(y=…, yaw=…) (L, 17-dic): la cámara corrida y (m, + izquierda) del medio de las uñas y girada yaw (°,
+    + hacia la izquierda) dentro de la carcasa, como la de fábrica (sobre una uña, el lente a 10° hacia la otra). Se
+    pasa a una cámara virtual derecha (montaje_virtual) y el lateral sale respecto del MEDIO DE LAS UÑAS. Sin montaje:
+    centrada y derecha (la C920 de I/K)."""
+    y_cam = float((montaje or {}).get('y', 0.0))
+    yaw_g = float((montaje or {}).get('yaw', 0.0))
     d_rango = d_rango or D_RANGO
     # alt_rango: lo mismo para la altura (la que devuelve: el fondo de la entrada respecto del fondo de la uña). En MIDE
     # el nivel se sabe a ± 4 cm: el alias de la galva (la entrada contra el caño, +6 cm) queda afuera
     import cv2
     img = _pinhole(rgb, K, dist)
+    img, K, valido = montaje_virtual(img, K, yaw_g)
     gris = (cv2.cvtColor(img, cv2.COLOR_RGB2GRAY) if img.ndim == 3 else img).astype(np.float32)
     g1 = cv2.GaussianBlur(gris, (0, 0), 1.0)
     gx1, gy1 = cv2.Sobel(g1, cv2.CV_32F, 1, 0, ksize=3) / 8, cv2.Sobel(g1, cv2.CV_32F, 0, 1, ksize=3) / 8
     g3 = cv2.GaussianBlur(gris, (0, 0), 3.0)
     gx3, gy3 = cv2.Sobel(g3, cv2.CV_32F, 1, 0, ksize=3) / 8, cv2.Sobel(g3, cv2.CV_32F, 0, 1, ksize=3) / 8
-    mu = mascara_unas(gris.shape, K, np.zeros(5), h_cam)
+    mu = mascara_unas(gris.shape, K, np.zeros(5), h_cam, y_cam)
     libre = (cv2.dilate(mu, np.ones((7, 7), np.uint8)) == 0).astype(np.float32)
+    if valido is not None:                           # el borde de lo que la cámara física no ve no es un borde
+        libre *= cv2.erode(valido, np.ones((9, 9), np.uint8)).astype(np.float32)
     fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
     # el grueso, a media resolución (07-dic: a resolución completa tardaba 3.5 s por cuadro, casi todo en filter2D)
     R = 2
@@ -623,7 +747,7 @@ def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False, d_rango=
             # caen en cy − fy (alt + z − h)/(d + hondo): el kernel los puso en −fy z/(d+hondo) respecto de la referencia,
             # y les falta − fy (alt − h)(1/(d+hondo) − 1/d): pequeño (≤ 2 px con 0.15 de hondo); lo arregla el fino
             alt = h_cam - (vv - cyR) * d / fyR
-            mapa[:, np.abs(lat) > LAT_MAX] = 0
+            mapa[:, np.abs(lat + y_cam) > LAT_MAX] = 0
             a0, a1 = (alt_rango[0] - PLANTILLAS[nom]['fondo'], alt_rango[1] - PLANTILLAS[nom]['fondo']) if alt_rango \
                 else ALT_RANGO
             mapa[(alt < a0) | (alt > a1), :] = 0
@@ -656,14 +780,14 @@ def detectar(rgb, K, dist, h_cam, plantillas=None, devolver_todo=False, d_rango=
         return cand
     ok = [c for c in cand if c['pasa'] and d_rango[0] - 0.03 <= c['p'][0] <= d_rango[1] + 0.03
           and (alt_rango is None or alt_rango[0] - 0.01 <= c['p'][2] + PLANTILLAS[c['tipo']]['fondo'] <= alt_rango[1] + 0.01)
-          and abs(c['p'][1]) <= LAT_MAX and abs(math.degrees(c['p'][3])) < 15]
+          and abs(c['p'][1] + y_cam) <= LAT_MAX and abs(math.degrees(c['p'][3])) < 15]
     if not ok:
         return None
     # el tipo: el que ve más de sus bordes (galva y negro tienen la misma forma: el puntaje medio elegía la galva sobre
     # una negra, 07-dic noche); a igualdad, el puntaje
     c = max(ok, key=lambda c: (round(c['propios'], 2), round(c['contraste'], 2), c['puntaje']))
     d, lat, alt, rb = c['p']
-    return dict(distancia=float(d), lateral=float(lat), altura=float(alt + PLANTILLAS[c['tipo']]['fondo']),
+    return dict(distancia=float(d), lateral=float(lat + y_cam), altura=float(alt + PLANTILLAS[c['tipo']]['fondo']),
                 rumbo=float(math.degrees(rb)), sep=None, n=2, tipo=c['tipo'], contraste=c['contraste'],
                 puntaje=c['puntaje'], residuo_px=c['residuo_px'])
 
@@ -727,8 +851,8 @@ def _fuente(args):
         ok, bgr = cap.read()
         if not ok:
             break
-        if args.desentrelazar:                               # la analógica: una sola media imagen, duplicada
-            bgr = np.repeat(bgr[::2], 2, axis=0)[:bgr.shape[0]]
+        if args.desentrelazar:                               # la analógica: un solo campo (L: interpolado, sin correrse)
+            bgr = desentrelazar(bgr, 0)
         yield bgr
     cap.release()
 
@@ -742,6 +866,7 @@ def main():
     ap.add_argument('--video', default=None)
     ap.add_argument('--calib', default=None, help='el .npz de calibrar_camara.py (sin él: --hfov, pinhole)')
     ap.add_argument('--hfov', type=float, default=None, help='sin calibración: HFOV en grados (pinhole ideal)')
+    ap.add_argument('--fy-fx', type=float, default=1.0, help='sin calibración: fy/fx (PAL 4:3 en 720×576: 1.0667)')
     ap.add_argument('--cam', type=int, default=0)
     ap.add_argument('--res', default='640x480')
     ap.add_argument('--h', type=float, default=0.15, help='la cámara sobre el FONDO de la uña, m (I: 0.15)')
@@ -750,6 +875,12 @@ def main():
     ap.add_argument('--alt-esperada', type=float, default=None,
                     help='la entrada respecto del fondo de la uña (m, al entrar −0.022): busca ± 0.045')
     ap.add_argument('--desentrelazar', action='store_true')
+    ap.add_argument('--montaje-y', type=float, default=0.0,
+                    help='la cámara corrida del medio de las uñas, m (+ izquierda); la de fábrica: 0.235 sobre una uña')
+    ap.add_argument('--yaw', type=float, default=0.0,
+                    help='el lente girado en la carcasa, ° (+ izquierda). MEDIRLO con --giro: 1° mal = 2.2 cm de lateral')
+    ap.add_argument('--giro', action='store_true',
+                    help='solo mide el giro del lente por el punto de fuga de las uñas (pantógrafo adentro, uñas libres)')
     ap.add_argument('--csv', default=None)
     ap.add_argument('--sin-ventana', action='store_true')
     a = ap.parse_args()
@@ -765,12 +896,22 @@ def main():
     if w:
         w.writerow(['t_s', 'huecos', 'lateral_cm', 'altura_cm', 'rumbo_grados', 'distancia_m', 'sep_cm', 'residuo_px'])
     t0, n, nd = time.time(), 0, 0
+    giros = []
     for bgr in _fuente(a):
         if K is None:
             hh, ww = bgr.shape[:2]
             fx = (ww / 2) / math.tan(math.radians((a.hfov or 60) / 2))
-            K, dist = np.array([[fx, 0, ww / 2], [0, fx, hh / 2], [0, 0, 1.0]]), np.zeros(5)
-        r = detectar(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), K, dist, a.h,
+            K, dist = np.array([[fx, 0, ww / 2], [0, fx * a.fy_fx, hh / 2], [0, 0, 1.0]]), np.zeros(5)
+        if a.giro:
+            g = giro_de_unas(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), K, dist)
+            n += 1
+            nd += g is not None
+            if g:
+                giros.append(g['yaw'])
+            txt = 'sin uñas' if not g else f"giro {g['yaw']:+.2f}° · cabeceo {g['cabeceo']:+.2f}° · {g['n']} cantos"
+            print(txt + (f'   (mediana {np.median(giros):+.2f}° de {len(giros)})' if giros else ''))
+            continue
+        r = detectar(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), K, dist, a.h, montaje=dict(y=a.montaje_y, yaw=a.yaw),
                      d_rango=None if a.d_esperada is None else (a.d_esperada - 0.15, a.d_esperada + 0.15),
                      alt_rango=None if a.alt_esperada is None else (a.alt_esperada - 0.045, a.alt_esperada + 0.045))
         n += 1

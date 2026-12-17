@@ -11,6 +11,74 @@ Lo corre el Claude Code local de superspeed (`ENCARGO_LINEA_L2.md`), solo, sin m
 > cargado es 595.84 y la biblioteca 595.112»~~, lo resolvió el primer reinicio.
 
 
+## L · La cámara de fábrica, la ToF de la extensión y el lector de RETHINK (17-dic-2026)
+
+`ENCARGO_L_CAMARA_FABRICA_TOF.md`. Sin EDR funcional: todo en Gazebo y en el ciclo de `ciclo.py`.
+
+### §1 · La cámara de las uñas como las de fábrica (asumida)
+
+`unas_mundo.CAMS['fabrica']`, `unas_gz.pal()`, `fabrica_unas.py`, `giro_unas.py`; en `percepcion/camara_unas.py`:
+`detectar(..., montaje=)`, `montaje_virtual`, `desentrelazar`, `giro_de_unas`.
+
+**La cámara:** PAL 720 × 576 (píxel no cuadrado, fy = fx · 16/15), HFOV 50°, desde un sensor de 640 × 480 (se baja y
+se vuelve a subir), dos campos rendidos a 20 ms con el equipo moviéndose y entrelazados, σ 0.8 px horizontal (el ancho
+de banda del compuesto), ruido σ 2 y MJPEG ~90. **Montada sobre la uña izquierda** (y +0.235), el lente girado 10° hacia
+la otra (yaw −10°), 3 cm detrás del dorso. ¿Por qué sobre una uña y no al medio? Con 10° hacia la otra uña es lo único
+que cierra: desde y +0.235 y a 1.23 m los dos huecos caen entre −27° y +7° del eje de las uñas, y el campo va de −35° a
++15°. Centrada y girada 10°, el hueco izquierdo queda afuera (+18°).
+
+**El detector con montaje:** la imagen se pasa a una cámara VIRTUAL en el mismo lugar mirando derecho a lo largo de
+las uñas (rotación pura, K_v R K⁻¹, exacta en pinhole; cx corrido para no perder campo) y el lateral sale respecto del
+medio de las uñas. La uña propia queda justo debajo de la cámara y tapa el medio del hueco izquierdo: el detector por
+estructura lo encuentra igual.
+
+**La tabla** (a la distancia que decide, 1.23–1.26 m; ve el par / poses, y el error máx; 15 poses por base, semilla 7):
+
+| h sobre el fondo de la uña | cámara | galva | negro | mixta | galva claro | lateral máx | distancia máx |
+|---|---|---|---|---|---|---|---|
+| 0.20 | C920 (I/K) | 11/15 | 15/15 | 7/15 | 14/15 | 0.1 cm | 0.2 cm |
+| 0.20 | **fábrica, cuadro** | 10/15 | 14/15 | 9/15 | 11/15 | 0.3 cm | 0.5 cm |
+| 0.20 | fábrica, un campo | 10/15 | 14/15 | 9/15 | 11/15 | 0.3 cm | 0.4 cm |
+| 0.25 | C920 | 14/15 | 15/15 | 7/15 | 15/15 | 0.1 cm | 0.2 cm |
+| 0.25 | **fábrica, cuadro** | 14/15 | 15/15 | 9/15 | 15/15 | 0.3 cm | 0.5 cm |
+| 0.25 | fábrica, un campo | 14/15 | 15/15 | 7/15 | 15/15 | 0.3 cm | 1.1 cm |
+
+**La de fábrica mide como la C920** (altura ≤ 0.3 cm, rumbo ≤ 0.6°), y a 0.25 ve algo más que a 0.20, como dijo K.
+Más cerca de 1.23 m pierde el par antes que la C920 (va sobre una uña): no importa para medir, sí para el lector (§3).
+
+**El control del giro (§1.4):** el mundo con los 10° y el detector sin ellos: **0/15 en galva, negro y mixta; en galva
+claro 3/15 con 22 cm de lateral** (lo rechaza o lo mide mal: el detector SÍ usa el montaje). Y lo que de verdad importa:
+**con el giro mal 2° (8 en vez de 10), el lateral sale +4.4 cm en todas las bases** (2.2 cm por grado a 1.25 m). El 10° de
+la carcasa es de un vendedor: no se puede suponer.
+
+**Por eso, el giro MEDIDO (`camara_unas.giro_de_unas`, `--giro`):** los cantos largos de las dos uñas son paralelos al eje
+de las uñas; su punto de fuga da el giro (u = cx + fx tan yaw). Canny + Hough en la mitad de abajo, RANSAC, mínimos
+cuadrados; pide ≥ 5 cantos. En Gazebo (`giro_unas.py`), mundo con −6, −8, −10, −12 y −14°, sin IBC y con la galva a
+1.25 y 2 m: **error ≤ 0.10° en las 30**, cabeceo ≤ 0.24°. Con las uñas metidas en la base (0.6 m) quedaban 3–4 cantos y
+salía 5–14° mal: con el mínimo de 5 cantos devuelve None. **CONTROL: la misma imagen con la mitad de abajo lisa (sin
+uñas) → None las 40 veces.** Se mide con el pantógrafo adentro y las uñas libres, y se usa la mediana.
+
+**En movimiento (§1.3):** 10 poses por caso, galva y mixta, h 0.20:
+
+| durante 20 ms | cuadro (galva / mixta) | un campo (galva / mixta) | C920 |
+|---|---|---|---|
+| quieto | 10/15 / 9/15 | 10/15 / 9/15 | 11/15 / 7/15 |
+| pantógrafo 0.30 m/s (6 mm a lo largo) | 7/10 / 6/10 | 7/10 / 2/10 | 7/10 / 4/10 |
+| desplazador 0.08 m/s (1.6 mm de lado) | 7/10 / 6/10 | 7/10 / 5/10 | 7/10 / 4/10 |
+| **elevación 0.20 m/s (4 mm de alto)** | 7/10 / **0/10** | 7/10 / **5/10** | 7/10 / 4/10 |
+
+Los errores no cambian (lateral ≤ 0.1 cm). **El cuadro entero mide igual o mejor salvo mientras sube o baja**: ahí el
+peine (~2.6 px entre campos) borra los bordes horizontales de la mixta, y un campo la recupera. El campo solo pierde la
+mitad de la resolución vertical, que es justo lo que la mixta necesita. En el ciclo se mide quieto (MIDE espera 0.3 s):
+cuadro entero. En las grabaciones de RETHINK, con el operador subiendo y bajando, `--campo`.
+
+`desentrelazar` interpola las filas del otro campo; el `_fuente` de antes repetía cada fila y corría la imagen media fila
+(0.8 mm de altura a 1.25 m).
+
+**Lo que queda supuesto:** el HFOV, el sensor y el giro de la de fábrica (sin datasheet: `percepcion/camara_unas_fabrica.md`);
+que va sobre una uña (lo dice «para que entre la otra uña»); sin cabeceo en la carcasa (si lo tiene, `giro_de_unas` lo
+mide y hoy el detector no lo usa).
+
 ## I paso 3 · La ArUco en el rack, como alternativa (11-dic-2026)
 
 `unas_mundo.py` (variantes `aruco_*`), `camara_unas.detectar_marca`, `unas_gz.py --prueba`. Una ArUco DICT_4X4_50 **en el

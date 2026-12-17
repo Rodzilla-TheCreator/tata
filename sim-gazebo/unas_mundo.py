@@ -88,7 +88,14 @@ UNA_COL = (0.12, 0.12, 0.12)
 N3_Z = 3.925
 # las dos cámaras: la C920 calibrada (640×480) y una gran angular de 120° a 720×480 (la analógica tras la capturadora,
 # ya sin distorsión: Gazebo no la hace)
-CAMS = {'c920': dict(w=640, h=480), 'ancha': dict(w=720, h=480, hfov=120.0)}
+CAMS = {'c920': dict(w=640, h=480), 'ancha': dict(w=720, h=480, hfov=120.0),
+        # L (17-dic): la de fábrica ASUMIDA (percepcion/camara_unas_fabrica.md): PAL 720×576 (4:3 con el píxel no
+        # cuadrado: fy = fx · 16/15), HFOV 50°, SOBRE LA UÑA IZQUIERDA (y +0.235) con el lente girado 10° hacia la otra
+        # (yaw −10°). Gazebo la rinde progresiva; el entrelazado y el sensor de 640×480 los pone pal() en unas_gz.py
+        'fabrica': dict(w=720, h=576, hfov=50.0, fy_fx=16 / 15,
+                        y=float(os.environ.get('UNAS_FAB_Y', '0.235')), yaw=float(os.environ.get('UNAS_FAB_YAW', '-10')))}
+# las que se rinden (L: UNAS_CAMS=c920,fabrica; por omisión las de I/K)
+CAMS = {k: CAMS[k] for k in os.environ.get('UNAS_CAMS', 'c920,ancha').split(',')}
 
 
 def intrinsecos(nombre):
@@ -99,8 +106,14 @@ def intrinsecos(nombre):
     else:
         c = CAMS[nombre]
         fx = (c['w'] / 2) / math.tan(math.radians(c['hfov'] / 2))
-        K = np.array([[fx, 0, c['w'] / 2], [0, fx, c['h'] / 2], [0, 0, 1.0]])
+        K = np.array([[fx, 0, c['w'] / 2], [0, fx * c.get('fy_fx', 1.0), c['h'] / 2], [0, 0, 1.0]])
     return K, CAMS[nombre]['w'], CAMS[nombre]['h']
+
+
+def montaje(nombre):
+    """El montaje de la cámara (y, yaw) para camara_unas.detectar: None si va centrada y derecha."""
+    c = CAMS.get(nombre, {})
+    return dict(y=c['y'], yaw=c['yaw']) if 'y' in c else None
 
 
 def ibc(nombre, yc, zb, variante, verdad):
@@ -287,7 +300,8 @@ def main(variante='n1'):
     for nom in CAMS:
         K, w, h = intrinsecos(nom)
         fx, fy, cx, cy = K[0, 0], K[1, 1], K[0, 2], K[1, 2]
-        sens.append(f"""<sensor name='cam_unas_{nom}' type='camera'>{pose(0, 0, 0)}
+        c = CAMS[nom]
+        sens.append(f"""<sensor name='cam_unas_{nom}' type='camera'>{pose(0, c.get('y', 0.0), 0, 0, 0, math.radians(c.get('yaw', 0.0)))}
       <topic>/tata/cam_unas_{nom}</topic><update_rate>10</update_rate><always_on>true</always_on>
       <camera><horizontal_fov>{f(2 * math.atan(w / 2 / fx))}</horizontal_fov><image><width>{w}</width><height>{h}</height><format>R8G8B8</format></image>
       <clip><near>0.02</near><far>8</far></clip>
@@ -295,7 +309,7 @@ def main(variante='n1'):
       </camera></sensor>""")
     m.append(GM.modelo_movil('carro', ''.join(vis) + ''.join(sens), -1.5, 0, zb + 0.122, 0.0))
     m.append("</world>\n</sdf>\n")
-    ruta = os.path.join(SALIDA, f'unas_{variante}.sdf')
+    ruta = os.path.join(SALIDA, f"unas_{variante}{os.environ.get('UNAS_SUFIJO', '')}.sdf")   # (L: dos a la vez)
     with open(ruta, 'w', encoding='utf-8') as fh:
         fh.write('\n'.join(m))
     with open(ruta.replace('.sdf', '.json'), 'w', encoding='utf-8') as fh:
