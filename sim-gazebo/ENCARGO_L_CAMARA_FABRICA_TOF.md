@@ -45,3 +45,21 @@ palmada. Que `camara_unas.py --video` y la ToF salgan en un solo CSV por toma. P
 grabado con el mismo formato.
 
 Resultados en `resultados_superspeed.md` (L); commit + push a `main` al cerrar cada paso.
+
+## 4 · Agregado (17-dic, maje): el pantógrafo a los extremos, con «ya paró»
+
+El pantógrafo solo se usa todo afuera o todo adentro (N1). En vez de la ToF: **un giroscopio en un brazo de las tijeras**
+(σ supuesto 0.05 °/s; sesgo que se calibra en reposo, residuo de 0.02 °/s). La lógica:
+- extender o retraer hasta que la velocidad angular baje de un umbral durante 0.2 s;
+- comparar el ángulo integrado y el tiempo contra lo esperado: si paró antes, es TRABADO;
+- si no para pasado un tiempo máximo, es FALLA.
+
+Qué hacer:
+1. El ciclo con esto en vez de la ToF, con la hidráulica a ×0.7, ×1.0 y ×1.3.
+2. El catálogo mal (la bahía ocupada), con el pantógrafo frenado a 0.25, 0.5 y 0.75: ¿desde qué freno lo detecta? La ToF
+   lo detectaba a ≤ 0.5.
+3. Controles:
+   - el giroscopio muerto tiene que dar FALLA, no «llegó»;
+   - un golpe al equipo con el pantógrafo quieto no tiene que leerse como movimiento.
+4. Si el brazo se abre en **vertical** (maje lo confirma con una foto), además: el ángulo absoluto con el acelerómetro
+   del brazo, sin deriva.

@@ -165,3 +165,25 @@ operadores, y lo aguanta la válvula de alivio. Quedarse apretado ahí calienta 
   - **el bus en LISTEN_ONLY**, subiendo, inclinando y extendiendo, para comparar con el 122. Si hay sensor, aparece un
     ID o un byte que el 122 no tenía y que cambia con eso.
   - Leer los parámetros por SDO es **transmitir**: en un equipo del cliente no se hace en esta visita (`docs/25`).
+
+## 17-dic, maje: el pantógrafo solo va a los extremos → basta saber «ya paró»
+
+El pantógrafo se mueve solo con el equipo quieto, y para la meta (N1) solo va a los extremos: todo afuera para tomar y
+para dejar, todo adentro para andar. **No hace falta saber la posición a medio camino: hace falta saber cuándo llegó.**
+Se extiende o se retrae hasta que el sensor dice que paró.
+
+- **El acelerómetro de la placa no sirve para eso.** Avanzando a velocidad constante marca 0, igual que parado.
+- **Lo que sirve es un giroscopio en un brazo de las tijeras.** Mientras el pantógrafo se mueve, el brazo gira y el
+  giroscopio marca; al llegar al tope marca 0. Es una señal limpia. De yapa, integrando una vez da el ángulo
+  aproximado, o sea cuánto se extendió. Con eso se ve si paró antes de tiempo.
+- **Las reglas:**
+  - si «paró» llega mucho antes del tiempo esperado, o el ángulo integrado no llega, es que se trabó: hay que parar y
+    avisar;
+  - si no para pasado un tiempo máximo, es una falla.
+- **Lo que no resuelve, igual que la ToF:** si el pantógrafo **empuja** un IBC ajeno sin frenarse, no se ve. Para eso
+  sigue haciendo falta la presión.
+- **Hardware:** un MPU en el brazo (giroscopio) y otro en la placa (inclinación), en el mismo I2C (0x68 y 0x69) y con
+  el mismo ESP, porque el brazo se articula en la placa y el cable es corto. **La ToF queda como plan B.**
+- **Alternativa industrial:** dos sensores inductivos, uno en cada extremo. Es lo más confiable, pero lleva dos montajes
+  en el fierro.
+- **En RETHINK se graban las dos cosas** (el giroscopio en el brazo y la ToF), para comparar.
