@@ -24,6 +24,21 @@ cámara (12 V) ──coax video──► capturadora USB ──► laptop (ffmpe
 ToF VL53L1X ──I2C── ESP32 ──USB 5 m──► laptop (tof_leer.py graba)
 ```
 
+## El inclinómetro de las uñas (17-dic, para el rig de producto; no hace falta para grabar)
+
+**NIVELA a tiempo no sirve** (`sim-gazebo/resultados_superspeed.md`, L, NIVELA): de 4° a 0 no hay tope, y con la
+hidráulica real ×0.7 / ×1.3 de la ficha las uñas quedan a ±1.2° y rozan, **también con el bus** (el bus no tiene la
+inclinación, 09-dic). Con un acelerómetro en lo que se inclina, NIVELA cierra el lazo.
+
+- **Dónde:** en la **placa de las uñas** (la que se inclina), no en el carro: el carro no se inclina. Va junto a la cámara
+  de las uñas y su cable sigue al coaxial.
+- **Qué:** un MPU-6050 o ICM-42688 (I2C), 100 kHz con cable corto; si el cable pasa de ~1 m, un ESP32 chico al lado con
+  su batería, por ESP-NOW al del carro.
+- **El cero:** con un nivel digital sobre las uñas, en el piso donde se trabaja (el sesgo y la pendiente del piso
+  entran juntos; la sim supone que quedan ±0.3°).
+- **Pendiente:** el firmware (hoy `tof_unas.ino` solo lee la ToF) y probar en el banco que con el carro vibrando la
+  media de 0.15 s queda a ±0.1°.
+
 ## Dónde va la ToF (y por qué no en el mástil)
 
 **En el EDR el pantógrafo va montado en el carro, y el carro sube por el mástil.** Una ToF en el mástil fijo mirando hacia

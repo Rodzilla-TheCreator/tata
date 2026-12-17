@@ -145,7 +145,38 @@ de la válvula, a 3 cm): APROXIMA ya está a ~7 cm del final y no da más; con e
 el bus para todo**: ×0.7 → 11/20 limpios (12 toques), ×1.3 → 1/20 (44 toques); con la ToF, 9/20 (22) y 1/20 (47): la
 ToF casi no agrega. **La causa: NIVELA va a tiempo** (de 4° a 0, sin tope): con ×0.7 las uñas quedan a **+1.2°** (lo vi
 en los toques) y las puntas rozan al salir y al entrar en la toma siguiente. K solo había barrido la hidráulica sin bus.
-Hace falta leer la inclinación o nivelar contra algo; no lo arreglé (no es del encargo).
+Hace falta leer la inclinación o nivelar contra algo; ~~no lo arreglé (no es del encargo)~~ **arreglado el mismo día, abajo**.
+
+**NIVELA con inclinómetro (17-dic, pedido de maje).** `ciclo.py`: `FuenteCiclo(imu=)`, `ProgramaCiclo._nivelar`.
+
+| | decía | es | qué lo tumbó |
+|---|---|---|---|
+| NIVELA | a tiempo, 4° / la velocidad de la ficha (en 0 no hay tope) | **a lazo cerrado con un inclinómetro en la placa de las uñas**: baja cortando antes por la demora de la válvula (con la velocidad medida), asienta, mide, y pulsos cortos hasta ±0.25° (6 como mucho). Sin medida, a tiempo como antes | con la hidráulica real ×0.7 / ×1.3 las uñas quedaban a +1.37 / −0.88° (medido en la planta) y rozaban, también con el bus |
+
+El sensor, SUPUESTO: σ 0.05° por medida a 20 Hz (media de 0.15 s), un sesgo fijo de ±0.3° (el cero con un nivel, más la
+pendiente del piso). En la planta, las uñas al empezar BAJA: ×0.7 **+1.37° → −0.02 / −0.11°**; ×1.3 **−0.88° → −0.06 / −0.22°**.
+
+20 ciclos A → B → A por caso:
+
+| hidráulica real | a tiempo (antes) | con inclinómetro |
+|---|---|---|
+| ×0.7, bus | 11/20, 12 toques | **19/20, 0 toques** |
+| ×1.0, bus | 19/20, 0 | 19/20, 0 |
+| ×1.3, bus | 1/20, 44 toques | **18/20, 0 toques** |
+| ×0.7, sin bus | — | 19/20, 0 |
+| ×1.3, sin bus | — | 18/20, 0 |
+| ×0.7, ToF (altura por bus) | 9/20, 22 toques | 19/20, 0 |
+| ×1.3, ToF (altura por bus) | 1/20, 47 toques | 18/20, 0 |
+
+Las que faltan: la cámara no ve el par en A (la misma corrida de siempre) y, con ×1.3, «no se pudo centrar en 6
+intentos» (estaba igual a tiempo: es el desplazador, no la inclinación).
+
+**Controles:** el inclinómetro **muerto** → nivela a tiempo, **11/20 con 12 toques, idéntico a antes**; con **1.5° de
+sesgo** → **0/20, 57 toques** (el lazo usa la medida, y una mala lo rompe). **El cero que hace falta** (×0.7, 12 ciclos):
+sesgo 0.5° → 12/12; 0.8° → 9/12 (3 toques); 1.0° → 2/12 (19). **El cero tiene que quedar a ±0.5°**: un nivel digital sobre
+las uñas sobra. Solo probé el sesgo de un signo (las puntas quedan abajo).
+
+Hace falta el sensor: el bus no tiene la inclinación (09-dic). Dónde va y qué comprar: `herramientas/rig_unas/LEEME.md`.
 
 **2.4 · La altura** (`--flexion`). SUPUESTO del encargo: el carro se corre 2 cm por metro de altura con 1 t, la mitad
 vacío. Pantógrafo afuera; lo que la ToF ve es la extensión sobre el carro; lo que no ve es cuánto se corre el carro:

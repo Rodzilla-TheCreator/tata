@@ -99,7 +99,7 @@ class FuenteCiclo(CL.FuenteSim):
     desplazador, la inclinación, los IBC y la cámara de las uñas."""
 
     def __init__(self, sitio, verdad=None, pose0=(CL.X0, CL.YCAR, 0.0), semilla=0, gz=False, variante=None,
-                 bahias=None, bus=True, gz_unas=False, tof=None):
+                 bahias=None, bus=True, gz_unas=False, tof=None, imu=None):
         super().__init__(sitio, verdad, pose0, semilla, gz, variante or 'taller_amarilla')
         V = self.V
         V.setdefault('k_hid', 1.0)
@@ -107,6 +107,14 @@ class FuenteCiclo(CL.FuenteSim):
         # L §2 (17-dic): la ToF de la extensión, en el carro (tof = dict(muerta=…) o None)
         self.tof = TOF.ToF(np.random.default_rng(5000 + semilla), **tof) if tof is not None else None
         self.empuje_max = 0.0
+        # (17-dic) el inclinómetro del carro (un acelerómetro en el ESP de la ToF): imu = dict(sesgo=°, sigma=°,
+        # muerto=bool) o None. El sesgo es lo que queda después de ponerle el cero con un nivel sobre las uñas, más la
+        # pendiente del piso: SUPUESTO ±0.3°
+        self.imu = None
+        if imu is not None:
+            r_ = np.random.default_rng(7000 + semilla)
+            self.imu = dict(sesgo=imu.get('sesgo', r_.uniform(-0.3, 0.3)), sigma=imu.get('sigma', 0.05),
+                            muerto=imu.get('muerto', False), rng=r_)
         self.z = H_VIAJE               # el fondo de la uña (en el dorso), sobre el piso
         self.ext = 0.0
         self.s = 0.0                   # el desplazador (+ = izquierda del carro)
@@ -220,6 +228,8 @@ class FuenteCiclo(CL.FuenteSim):
             obs['ext'] = self.ext + 0.002 * self.rng.standard_normal()
         if self.tof is not None:
             obs['tof'] = self.tof.leer(self.t, self.ext)
+        if self.imu is not None and not self.imu['muerto']:
+            obs['incl'] = self.incl + self.imu['sesgo'] + self.imu['sigma'] * self.imu['rng'].standard_normal()
         return obs
 
     def _hidraulica(self):
@@ -388,6 +398,7 @@ class ProgramaCiclo(CL.Programa):
         self.k_tarea = 0
         self.bus = bus
         self.tof = TOF.Extension() if tof else None   # L §2: la extensión por la ToF (con o sin bus para la altura)
+        self.incl_m = []               # (t, °) del inclinómetro, si hay
         self.ver_unas = ver_unas
         self.z_est = H_VIAJE           # lo que el programa cree de la altura (sin bus: integrado a tiempo)
         self.ext_est = 0.0
@@ -566,6 +577,68 @@ class ProgramaCiclo(CL.Programa):
 
     V_k_hid_supuesto = 1.0         # el programa supone la velocidad de la ficha
 
+    # ── NIVELA (17-dic) ──
+    # Decía: a tiempo, de 4° a 0 con la velocidad de la ficha (en 0 no hay tope). Con la hidráulica real ×0.7 / ×1.3 las
+    # uñas quedaban a +1.2 / −1.2° y rozaban al bajar y en la toma siguiente, también con el bus (el bus no tiene la
+    # inclinación). Es: con el inclinómetro del carro, a lazo cerrado. Sin él (o muerto), a tiempo, como antes.
+    NIV_TOL = 0.25                 # ° de error que se acepta
+    NIV_PULSOS = 6
+
+    def _incl(self, t, ventana=0.25):
+        """La inclinación medida (la media de las últimas `ventana` s) o None si no hay medida reciente."""
+        m = [v for tt, v in self.incl_m if t - tt <= ventana]
+        return float(np.mean(m)) if m else None
+
+    def _nivelar(self, t):
+        """NIVELA: True al terminar."""
+        if self.ob is None:
+            self.ob = dict(fase='baja', t0=t, pulsos=0)
+        o = self.ob
+        if o['fase'] == 'tiempo' or self._incl(t) is None:
+            if o['fase'] != 'tiempo':
+                self.registro.append((round(t, 2), 'NIVELA a tiempo (sin inclinómetro)'))
+                o.update(fase='tiempo', t=INCLINA / (V_INCLINA * self.V_k_hid_supuesto))
+            if o['t'] <= 0:
+                self.h['b'] = 0
+                return True
+            self.h['b'] = 2
+            o['t'] -= CL.DT
+            return False
+        m = self._incl(t, 0.15)
+        if o['fase'] == 'baja':
+            # la velocidad medida (recta en las últimas 0.4 s), para cortar antes: la válvula sigue ~TAU
+            pts = [(tt, v) for tt, v in self.incl_m if t - tt <= 0.4]
+            vel = -np.polyfit([p[0] for p in pts], [p[1] for p in pts], 1)[0] if len(pts) >= 5 else 0.0
+            if m - max(0.0, vel) * TAU <= 0.0 or t - o['t0'] > 3 * INCLINA / V_INCLINA:
+                self.h['b'] = 0
+                o.update(fase='asienta', ta=t)
+                return False
+            self.h['b'] = 2
+            return False
+        if o['fase'] == 'asienta':                  # esperar a que pare y medir
+            self.h['b'] = 0
+            if t - o['ta'] < 3 * TAU + 0.2:
+                return False
+            m = self._incl(t, 0.2)
+            if abs(m) <= self.NIV_TOL or o['pulsos'] >= self.NIV_PULSOS:
+                if abs(m) > self.NIV_TOL:
+                    self.registro.append((round(t, 2), f'NIVELA: quedó a {m:+.2f}°'))
+                return True
+            # un pulso corto hacia el cero: lo que falta a la velocidad de la ficha, en ticks
+            o['pulsos'] += 1
+            o.update(fase='pulso', b=(2 if m > 0 else 1),
+                     n=max(1, int(round(abs(m) / (V_INCLINA * self.V_k_hid_supuesto) / CL.DT))))
+            return False
+        if o['fase'] == 'pulso':
+            if o['n'] <= 0:
+                self.h['b'] = 0
+                o.update(fase='asienta', ta=t)
+                return False
+            self.h['b'] = o['b']
+            o['n'] -= 1
+            return False
+        return False
+
     def _bits(self, b, seg):
         """Un botón (b: bits) por seg segundos. True cuando terminó."""
         if self.ob is None:
@@ -592,6 +665,8 @@ class ProgramaCiclo(CL.Programa):
         self.t_ahora = t
         if self.tof is not None:
             self.tof.meter(obs.get('tof', []))
+        if obs.get('incl') is not None:
+            self.incl_m = (self.incl_m + [(t, obs['incl'])])[-20:]
         if obs.get('pie') == 'DISPARADO' and self.estado not in ('FALLA', 'PARADA', 'PERDIDO', 'FIN'):
             self.previo = self.estado
             self.estado = 'FALLA'
@@ -810,7 +885,7 @@ class ProgramaCiclo(CL.Programa):
                 self._cambiar('RETRAE', t)
             return 0, r, self._h()
         if e == 'NIVELA':
-            if self._bits(2, INCLINA / V_INCLINA):                  # a tiempo: de 4° a 0 (en 0 no hay tope)
+            if self._nivelar(t):
                 self._cambiar('BAJA', t)
             return 0, r, self._h()
         if e == 'BAJA':
@@ -889,7 +964,7 @@ def bahias_taller(S, ks, ocupadas=()):
 
 def un_ciclo(sitio='taller', ks=(0, 2), semilla=0, bus=True, k_hid=1.0, gz=False, gz_unas=False, verdad=None,
              tareas=None, ocupadas=(), unas_encendida=True, variante=None, t_max=1500.0, grabar=None, tof=None,
-             catalogo=None, libres=(), prog=None):
+             catalogo=None, libres=(), prog=None, imu=None):
     """L §2: tof = dict(...) para la ToF (None: sin ella); catalogo = las bahías que el PROGRAMA cree ocupadas (anotadas a
     mano, sin LiDAR): una 'deja' a una de ellas se manda a la primera de `libres` que el catálogo da por libre. ocupadas =
     las que lo están de verdad."""
@@ -910,7 +985,7 @@ def un_ciclo(sitio='taller', ks=(0, 2), semilla=0, bus=True, k_hid=1.0, gz=False
             nuevas.append((tt, k))
             cat = (cat - {k}) if tt == 'toma' else (cat | {k})
         tareas = nuevas
-    F = FuenteCiclo(S, v, p_ver, semilla, gz, variante, bahias=B, bus=bus, gz_unas=gz_unas, tof=tof)
+    F = FuenteCiclo(S, v, p_ver, semilla, gz, variante, bahias=B, bus=bus, gz_unas=gz_unas, tof=tof, imu=imu)
     P = ProgramaCiclo(S, xs, tareas, (CL.X0, CL.YCAR, 0.0), bus=bus, tof=tof is not None,
                       ver_unas=(lambda: F.ver_unas(unas_encendida)))
     for k_, v_ in (prog or {}).items():           # (L: los umbrales de la ToF, para los controles)
