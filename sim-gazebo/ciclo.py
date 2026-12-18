@@ -421,6 +421,9 @@ class ProgramaCiclo(CL.Programa):
         self.registro = []
         self._d_sub = None
         self.g_rota = 1.0
+        # (17-dic) la ganancia del desplazador, cerrada con la cámara (como g_z y g_rota): con la hidráulica ×1.3 pedía
+        # −2.6 cm y movía −3.7 (el lateral a +1.1), oscilaba, y un ROTA en el medio lo dejaba sin centrar en 6 intentos
+        self.g_s, self._lat_pedido, self._lat_ant = 1.0, None, 0.0
         self._apuntar(x_slots[tareas[0][1]])
 
     def _apuntar(self, x_slot):
@@ -576,6 +579,8 @@ class ProgramaCiclo(CL.Programa):
         return float(np.median(np.polyval(c, tr - ta.mean()) - vr))
 
     V_k_hid_supuesto = 1.0         # el programa supone la velocidad de la ficha
+    CENTRA_V2 = True               # (17-dic) la ganancia del desplazador medida, el rumbo por mediana, la altura con bus
+                                   # solo fuera de tolerancia. False: lo de antes (para el control)
 
     # ── NIVELA (17-dic) ──
     # Decía: a tiempo, de 4° a 0 con la velocidad de la ficha (en 0 no hay tope). Con la hidráulica real ×0.7 / ×1.3 las
@@ -740,6 +745,8 @@ class ProgramaCiclo(CL.Programa):
             m, r = super()._decidir(obs, t, vio)
             if self.estado == 'FIN':                # llegó a la bahía: lo que sigue depende de la tarea
                 self.intentos, self.sin_ver = 0, 0
+                self._lat_pedido = None
+                self._rbs = []
                 if tarea == 'toma':
                     self._cambiar('MIDE', t)
                 elif self.centra and abs(self.desp_est) > 0.002:
@@ -770,6 +777,11 @@ class ProgramaCiclo(CL.Programa):
             self.intentos += 1
             self.med = med
             lat, dz, rb = med['lateral'], med['altura'] + ENTRADA, med['rumbo']
+            # (17-dic) el rumbo: la mediana desde el último ROTA (el desplazador y la elevación no lo cambian). Con una sola
+            # medida (σ ~0.4°) un 1.24° de ruido mandaba a girar con el lateral ya centrado, el giro corría la cámara 3 cm
+            # y no centraba en 6 intentos (×1.3, 1 de 20)
+            self._rbs = getattr(self, '_rbs', []) + [rb]
+            rb = float(np.median(self._rbs)) if self.CENTRA_V2 else rb
             self.registro.append((round(t, 2), f'mide lat {100 * lat:+.1f} dz {100 * dz:+.1f} cm rb {rb:+.2f}°'))
             if abs(lat) <= 0.006 and abs(dz) <= 0.005 and abs(rb) <= 1.0:
                 # lo que falta meter con la marcha, por la distancia medida: la punta llega a 1.20 adentro
@@ -790,13 +802,21 @@ class ProgramaCiclo(CL.Programa):
                         self.g_rota = min(1.5, max(0.3, self.g_rota * self._rb_pedido / logrado))
                 self._rb_ant, self._rb_pedido = rb, rb * self.g_rota
                 self.giro_obj, self.th_rota0, self._th_prev = -math.radians(rb * self.g_rota), th, th
+                self._lat_pedido = None             # girar corre la cámara de lado: lo que cambie no es del desplazador
+                self._rbs = []
                 self._cambiar('ROTA', t)
             else:
                 self._cambiar('CORRIGE', t)
             return 0, r, self._h()
         if e == 'CORRIGE':
             lat, dz = self.med['lateral'], self.med['altura'] + ENTRADA
-            hecho_b = self._bits(8 if lat > 0 else 4, abs(lat) / V_DESPL) if abs(lat) > 0.002 else True
+            if self.ob is None and self.oz is None:     # el primer tick: ¿cuánto movió el pedido anterior?
+                if self.CENTRA_V2 and self._lat_pedido is not None and abs(self._lat_pedido) > 0.004:
+                    logrado = self._lat_ant - lat
+                    if logrado * self._lat_pedido > 0:
+                        self.g_s = min(1.5, max(0.4, self.g_s * self._lat_pedido / logrado))
+                self._lat_ant, self._lat_pedido = lat, (lat if abs(lat) > 0.002 else None)
+            hecho_b = self._bits(8 if lat > 0 else 4, abs(lat) * self.g_s / V_DESPL) if abs(lat) > 0.002 else True
             # (11-dic) sin bus la elevación va a tiempo y en los pulsos chicos se pasa ×2–3 (la demora y la banda de la
             # válvula): pedía −5 mm y movía +14, y no centraba en 6 intentos (5 de 30). Dos cosas: no se toca la altura
             # si ya está en tolerancia, y la ganancia la cierra la cámara (lo pedido contra lo que cambió el dz medido),
@@ -811,7 +831,10 @@ class ProgramaCiclo(CL.Programa):
                 dz_m = self._dz_pedido * self.g_z
                 hecho_z = self._mover_z(obs, dz_m) if abs(self._dz_pedido) > 0.0015 else True
             else:
-                hecho_z = self._mover_z(obs, dz) if abs(dz) > 0.0015 else True
+                # (17-dic) como sin bus: no se toca la altura si ya está en tolerancia (con ×1.3 los pulsos chicos se pasaban)
+                if self.oz is None:
+                    self._dz_bus = dz if (abs(dz) > 0.005 or not self.CENTRA_V2) else 0.0
+                hecho_z = self._mover_z(obs, self._dz_bus) if abs(self._dz_bus) > 0.0015 else True
             if hecho_b and hecho_z:
                 if abs(lat) > 0.002:
                     self.desp_est += lat
@@ -822,7 +845,7 @@ class ProgramaCiclo(CL.Programa):
             # el desplazador al tomar (lo que estaba corrido en A + el error de llegada). Se vuelve al centro antes de
             # extender, así queda donde el equipo cree que está la bahía. Sin esto: 2 de 30 IBC a 2.2 y 2.8 cm
             d = self.desp_est
-            if self._bits(4 if d > 0 else 8, abs(d) / V_DESPL):
+            if self._bits(4 if d > 0 else 8, abs(d) * self.g_s / V_DESPL):     # (17-dic) con la ganancia medida
                 self.desp_est = 0.0
                 self._cambiar('EXTIENDE', t)
             return 0, r, self._h()

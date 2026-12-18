@@ -169,7 +169,7 @@ pendiente del piso). En la planta, las uñas al empezar BAJA: ×0.7 **+1.37° �
 | ×1.3, ToF (altura por bus) | 1/20, 47 toques | 18/20, 0 |
 
 Las que faltan: la cámara no ve el par en A (la misma corrida de siempre) y, con ×1.3, «no se pudo centrar en 6
-intentos» (estaba igual a tiempo: es el desplazador, no la inclinación).
+intentos» (estaba igual a tiempo: es el desplazador, no la inclinación; ~~sin arreglar~~ **arreglado, abajo**).
 
 **Controles:** el inclinómetro **muerto** → nivela a tiempo, **11/20 con 12 toques, idéntico a antes**; con **1.5° de
 sesgo** → **0/20, 57 toques** (el lazo usa la medida, y una mala lo rompe). **El cero que hace falta** (×0.7, 12 ciclos):
@@ -177,6 +177,39 @@ sesgo 0.5° → 12/12; 0.8° → 9/12 (3 toques); 1.0° → 2/12 (19). **El cero
 las uñas sobra. Solo probé el sesgo de un signo (las puntas quedan abajo).
 
 Hace falta el sensor: el bus no tiene la inclinación (09-dic). Dónde va y qué comprar: `herramientas/rig_unas/LEEME.md`.
+
+**CENTRA con la hidráulica ×1.3 (18-dic, pedido de maje).** `ciclo.py`, MIDE / CORRIGE / CENTRA; `CENTRA_V2 = False` es lo
+de antes. La corrida que fallaba (semilla 9, ×1.3, bus):
+
+```
+mide lat −2.6 dz −0.5 cm rb +0.70°     → CORRIGE
+mide lat +1.1 dz +0.3 cm rb +0.81°     ← el desplazador se pasó ×1.4 (la ficha × 1.3 más la válvula)
+mide lat −0.3 dz −0.7 cm rb +0.53°     ← la altura, ya en tolerancia, se movió igual y se pasó
+mide lat −0.0 dz +0.3 cm rb +1.24°     ← centrado, pero UNA medida de rumbo (σ 0.4°) pasó 1° → ROTA
+mide lat +3.1 …                        ← girar corre la cámara 3 cm de lado: vuelta a empezar; al 6.º, PARADA
+```
+
+| | decía | es |
+|---|---|---|
+| el desplazador | a tiempo con la velocidad de la ficha | con una **ganancia que cierra la cámara** (lo pedido contra lo que cambió el lateral medido; 0.4–1.5, se reinicia al girar y en cada toma), como `g_z` y `g_rota`. También en CENTRA al dejar |
+| el rumbo para decidir ROTA | la última medida | **la mediana desde el último ROTA** (el desplazador y la elevación no lo cambian) |
+| la altura, con bus | se corregía todo lo > 1.5 mm | solo si pasa la tolerancia (5 mm), como ya se hacía sin bus |
+
+La semilla 9: centrada en 3 medidas, IBC a 0.0 / 0.4 cm. 20 ciclos por caso, con el inclinómetro:
+
+| hidráulica | antes | ahora |
+|---|---|---|
+| ×0.7, bus | 19/20 | 19/20 (IBC x máx 1.7 cm; era 0.9) |
+| ×1.0, bus | 19/20 | 19/20 |
+| ×1.3, bus | 18/20 (no centra) | **19/20** |
+| ×0.7, sin bus | 19/20 | 19/20 |
+| ×1.3, sin bus | 18/20 (no centra) | **19/20** |
+| K, bus, ×1.0, sin inclinómetro, 30 | 29/30 | 29/30 |
+| K, sin bus, ×1.0, sin inclinómetro, 30 | 28/30 | **29/30** |
+
+La que falta en todas: la cámara no ve el par en A (la misma corrida). **CONTROL** (×1.3, bus, `CENTRA_V2 = False`): 18/20,
+vuelve «no se pudo centrar en 6 intentos» en la misma. Lo que empeoró: con ×0.7 un IBC quedó a 1.7 cm de lado al dejar
+(dentro de ±2; era 0.9): CENTRA usa la ganancia aprendida al tomar, y con pocas correcciones la aprende con ruido.
 
 **2.4 · La altura** (`--flexion`). SUPUESTO del encargo: el carro se corre 2 cm por metro de altura con 1 t, la mitad
 vacío. Pantógrafo afuera; lo que la ToF ve es la extensión sobre el carro; lo que no ve es cuánto se corre el carro:

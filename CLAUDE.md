@@ -225,7 +225,8 @@ Si te dicen «tenés un nuevo task en el CLAUDE.md», es esto. Son **tres, indep
   supuesta: N1 nada, N3 3–8 cm, N5 ~14 cm: N2+ necesita otra referencia para dejar. De paso: **NIVELA a tiempo deja las uñas
   a ±1.2° con la hidráulica ×0.7/×1.3 y rozan, también con bus** (defecto de K); ~~sin arreglar~~ **arreglado: NIVELA a lazo
   cerrado con un inclinómetro en la placa de las uñas: ×0.7 11/20 → 19/20, ×1.3 1/20 → 18/20, 0 toques; muerto = como antes;
-  el cero a ±0.5° (1.0° → 2/12)**. **§3:** la palmada no la ve
+  el cero a ±0.5° (1.0° → 2/12)**. **18-dic: el «no centra en 6 intentos» con ×1.3 también: la ganancia del
+  desplazador la cierra la cámara, el rumbo por mediana; ×1.3 18/20 → 19/20, K sin bus 28/30 → 29/30; control OK**. **§3:** la palmada no la ve
   la ToF; **se graba con `herramientas/rig_unas/grabar_unas.py` (un solo reloj)** y `percepcion/lector_rethink.py` afina la
   demora con los arranques del pantógrafo: hora a 21 ms, extensión p95 1.2 cm por cuadro, control con la ToF ajena «no
   confiable». Sin `_cuadros.csv` (ffmpeg) se confundió 1.4 s en un control.
