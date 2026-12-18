@@ -142,6 +142,13 @@ cd ~/tata && git pull origin main
 `DISPLAY=:0 ./sim-gazebo/lanzar.sh`.
 
 - Gráfica vieja o WSL2 que se ve mal: `./sim-gazebo/lanzar.sh ogre`.
+- **El piso (18-dic):** la franja amarilla de RETHINK al pie de cada cara (y 1.42–1.52, sin medir) y un protector naranja
+  en cada poste: el line follower vigente (H/J). ~~Las dos cintas de carril con cortes del lado del centro (G, y
+  ∓0.331)~~: eran el sensor de línea del 06-dic, superado por la franja que ya está pintada en RETHINK. Siguen con
+  `./sim-gazebo/lanzar.sh --carril`. El equipo de `correr.py` navega con odometría + ArUco: la franja se ve, pero este
+  programa no la sigue (el que la sigue es `campo_linea.py`).
+- **Dos Gazebo a la vez se cruzan:** si hay uno abierto con `lanzar.sh`, cualquier otra corrida de `correr.py` (por ssh,
+  una prueba) usa la misma partición y mueve el equipo del otro. Correr la otra con `GZ_PARTITION=otra`.
 - Si va lento: `./sim-gazebo/lanzar.sh --liviano`. No procesa las imágenes: el ArUco sale de la geometría, con el ruido
   medido en la prueba de visión.
 - **«seguir al equipo»** (consola) prende y apaga una cámara 3D que va 7 m detrás del equipo y 8 m arriba, sobre el eje

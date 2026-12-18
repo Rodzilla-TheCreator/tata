@@ -4,12 +4,16 @@
 #   ./sim-gazebo/lanzar.sh                 # normal
 #   ./sim-gazebo/lanzar.sh ogre            # si la gráfica es vieja o en WSL2 se ve mal
 #   ./sim-gazebo/lanzar.sh --liviano       # sin procesar imágenes: el ArUco sale de la geometría (con el ruido medido)
+#   ./sim-gazebo/lanzar.sh --carril        # las cintas de carril de G (06-dic) en vez de la franja de RETHINK
+# (18-dic) El piso lleva el line follower vigente: la franja amarilla al pie de cada cara y un protector naranja en
+# cada poste (encargos H y J). El mundo se regenera cada vez.
 cd "$(dirname "$0")"
-MOTOR=ogre2; EXTRA=()
+MOTOR=ogre2; EXTRA=(); LINEAS=franja
 for a in "$@"; do
   case "$a" in
     ogre|ogre2) MOTOR="$a";;
     --liviano) EXTRA+=(--aruco-geometrico);;
+    --carril) LINEAS=carril;;
   esac
 done
 # el Python que tiene los bindings de Gazebo (los de apt van al Python del sistema; un venv activo no los ve)
@@ -22,5 +26,5 @@ if [ -z "$PY" ]; then echo "Ningún python3 encuentra gz.transport13: correr pri
 if command -v nvidia-smi > /dev/null && nvidia-smi > /dev/null 2>&1; then
   export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia
 fi
-"$PY" generar_mundo.py --motor "$MOTOR"
+"$PY" generar_mundo.py --motor "$MOTOR" --lineas "$LINEAS"
 exec "$PY" correr.py "${EXTRA[@]}"

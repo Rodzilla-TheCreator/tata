@@ -149,10 +149,16 @@ def png_aruco(mid, ruta):
 
 
 def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', lidar=False, nombre='pasillo.sdf',
-         cam_linea=False, cinta='normal', sombras=False):
+         cam_linea=False, cinta='normal', sombras=False, lineas=None):
     """cam_linea (07-dic, G paso 4): las dos cámaras de línea en la columna, mirando al piso, con su luz (camara_linea.py).
     cinta: 'normal' · 'ninguna' (el control: cero detecciones) · 'gastada' (huecos de 1–3 cm, más oscura).
-    sombras: el sol hace sombra (el chasis y las ruedas sobre el piso)."""
+    sombras: el sol hace sombra (el chasis y las ruedas sobre el piso).
+    lineas (18-dic): 'franja' · la franja amarilla de RETHINK al pie de cada cara y un protector naranja en cada poste
+    (el line follower vigente, encargos H y J: franja_mundo.py, sitios/rethink.json) · 'carril' · las dos cintas de
+    carril con cortes del lado del centro (G, mundo/linea.json; las cámaras de línea de cam_linea las miran) ·
+    'ninguna'. Por omisión: 'carril' con cam_linea, 'franja' sin."""
+    if lineas is None:
+        lineas = 'carril' if cam_linea else 'franja'
     with open(ruta_datos, encoding='utf-8') as fh:
         D = json.load(fh)
     G, EQ = D['geo'], D['equipo']
@@ -185,8 +191,9 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', 
 
     # ── 06-dic · las dos líneas de carril con sus cortes (mundo/linea.json, de linea.py): cinta amarilla de 5 cm, 1 mm.
     # Solo para verlas; el sensor de línea es geométrico (linea.py). Si no hay linea.json, no se dibujan.
+    # (18-dic: ya no es el line follower; ahora va solo con lineas='carril')
     ruta_linea = os.path.join(SALIDA, 'linea.json')
-    if os.path.exists(ruta_linea) and cinta != 'ninguna':
+    if lineas == 'carril' and os.path.exists(ruta_linea) and cinta != 'ninguna':
         with open(ruta_linea, encoding='utf-8') as fh:
             LN = json.load(fh)
         x_a, x_b = max(LN['x_desde'], -G['ZONA_ATRAS'] + 0.05), min(LN['x_hasta'], x_fondo - 0.05)
@@ -216,6 +223,32 @@ def main(ruta_datos=os.path.join(RAIZ, 'sim', 'sim_datos.json'), motor='ogre2', 
                         n_seg += 1
                 x = max(x, c1)
         m.append(f"<model name='lineas'><static>true</static><link name='l'>{''.join(cintas)}</link></model>")
+
+    # ── 18-dic · el line follower vigente (H/J): la franja amarilla de RETHINK al pie de cada cara y un protector naranja
+    # en cada poste, como franja_mundo.py, corridos con la cara (allá la cara está en ±1.50; acá en ±HALF). La franja
+    # va donde hay rack (de poste a poste, sin cruzar el hueco de 2.66: SUPUESTO, falta ver en RETHINK). Limpia: la
+    # sucia y mal pintada está en franja_mundo.py (rethink). SIN MEDIR: y de la franja, ancho y el protector
+    if lineas == 'franja':
+        import franja_mundo as FMu
+        dy = HALF - FMu.MEDIA
+        y_in, w_fr = FMu.YF + dy, FMu.WF
+        yprot = FMu.YF + FMu.WF + 0.03 + dy
+        fr, prot = [], []
+        tramos, a = [], G['postes'][0]
+        for p0, p1 in zip(G['postes'], G['postes'][1:]):
+            if p1 - p0 > G['BAHIA'] + G['POSTE'] + 0.05:          # el hueco del pasillo B: ahí no hay rack
+                tramos.append((a, p0 + G['POSTE']))
+                a = p1
+        tramos.append((a, G['postes'][-1] + G['POSTE']))
+        for s in (1, -1):
+            for j, (x0, x1) in enumerate(tramos):
+                fr.append(caja(f'fr{s}_{j}', x1 - x0, w_fr, 0.001, (x0 + x1) / 2, s * (y_in + w_fr / 2), 0.0012,
+                               FMu.AMARILLO))
+            for k, xp in enumerate(G['postes']):
+                prot.append(caja(f'prot{s}_{k}', FMu.PROT[0], FMu.PROT[1], FMu.PROT[2], xp + G['POSTE'] / 2,
+                                 s * (yprot + FMu.PROT[1] / 2), FMu.PROT[2] / 2, FMu.NARANJA))
+        m.append(f"<model name='franja'><static>true</static><link name='l'>{''.join(fr)}</link></model>")
+        m.append(f"<model name='protectores'><static>true</static><link name='l'>{''.join(prot)}</link></model>")
 
     # ── los racks: postes (adelante y atrás) y plataformas de N2 a N5 ────────────────────────────────────
     alt = G['ALTURAS']
@@ -369,8 +402,10 @@ if __name__ == '__main__':
     ap.add_argument('--lidar', action='store_true', help='con el L2 (gpu_lidar); escribe mundo/pasillo_lidar.sdf')
     ap.add_argument('--cam-linea', default=None, choices=['normal', 'ninguna', 'gastada'],
                     help='(G paso 4) las cámaras de línea; escribe mundo/pasillo_cam_<cinta>.sdf, con sombras')
+    ap.add_argument('--lineas', default=None, choices=['franja', 'carril', 'ninguna'],
+                    help='franja (por omisión): la de RETHINK y los protectores (H/J) · carril: las cintas de G')
     a = ap.parse_args()
     if a.cam_linea:
         main(a.datos, a.motor, False, f'pasillo_cam_{a.cam_linea}.sdf', cam_linea=True, cinta=a.cam_linea, sombras=True)
         sys.exit()
-    main(a.datos, a.motor, a.lidar, 'pasillo_lidar.sdf' if a.lidar else 'pasillo.sdf')
+    main(a.datos, a.motor, a.lidar, 'pasillo_lidar.sdf' if a.lidar else 'pasillo.sdf', lineas=a.lineas)
