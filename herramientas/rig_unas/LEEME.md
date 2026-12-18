@@ -1,6 +1,10 @@
 # El rig de las uñas: cámara + ToF → la laptop (17-dic-2026)
 
-Para ir a **RETHINK con lo que hay**: se monta en un equipo del cliente sin tocar nada (`docs/25`, nivel «escuchar»), el
+> **18-dic: a RETHINK no se va a grabar** (`docs/26`, «Regla»). Donde abajo dice «en RETHINK», léase **«en el
+> taller, con un EDR del taller»**: el rig, la grabación y el lector son los mismos. Lo de tomar el video de la cámara
+> de fábrica de RETHINK con una Y queda descartado.
+
+~~Para ir a **RETHINK con lo que hay**:~~ se monta en un equipo del cliente sin tocar nada (`docs/25`, nivel «escuchar»), el
 operador trabaja normal, y nosotros **grabamos**: el video de la cámara de las uñas, la extensión del pantógrafo (ToF)
 y, si se puede, el bus en LISTEN_ONLY. Todo se analiza después en superspeed. **No se manda nada al equipo. No se toma
 energía del equipo**: todo va con batería propia.

@@ -43,5 +43,6 @@ servicio (`herramientas/Codigos de error reach color_*.pdf`, leído con `pdftote
 2. **Físicamente:** foto del interruptor. Suele ser un sensor de proximidad en el mástil, que detecta cuando la
    sección interior deja su apoyo de abajo, o cuando el carro llega arriba del cilindro de elevación libre. Preguntarle
    a Miguel dónde está.
+(18-dic: todo esto **en el taller**, no en RETHINK.)
 3. **En el equipo del cliente no se lee por SDO** (eso es transmitir; `docs/25`). En un EDR del taller, cuando vuelva
    uno, sí: `0x23BB` y `0x23BA` con `herramientas/can/sdo_lee/`, que es solo lectura.

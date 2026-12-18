@@ -59,7 +59,8 @@ la uña**, con el lente girado **~10° hacia la otra uña**. El giro exacto no h
 `camara_unas.py --giro` (punto de fuga de los cantos de las uñas, ≤ 0.10° en Gazebo). Lo que sí se mide con flexómetro
 es la altura.
 
-**Lo más rápido para tener «la misma calidad»:** el EDR de RETHINK ya trae cámara. Una foto de su etiqueta da el modelo
+~~**Lo más rápido para tener «la misma calidad»:** el EDR de RETHINK ya trae cámara.~~ **(18-dic: no; a RETHINK solo
+con el prototipo. Se compra con la tabla de arriba.)** Una foto de su etiqueta da el modelo
 exacto, y su video se puede tomar con una Y.
 
 **Calibrar (en el banco, con la capturadora):**

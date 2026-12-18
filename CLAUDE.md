@@ -313,7 +313,10 @@ de la ficha; vacío gira sin retranqueo, cargado con ≥ 1 cm, margen 7 / 5 cm.
 > (Pasillo 0 en el piso, fase 1 en el banco, cámara de las uñas con el IBC Schütz, un sensor para el pantógrafo,
 > el rig de producto en el banco, superspeed solo): `docs/26`, al principio.
 
-> **17-dic-2026 · META NUEVA: IR A RETHINK A GRABAR.** Sin mandar nada al equipo, con batería propia: cámara de las
+> **18-dic-2026 · A RETHINK SOLO CON UN PROTOTIPO.** Nada de visitas para medir o preguntar: lo que dependía del sitio
+> lo mide el prototipo al instalarse; lo demás se resuelve en el taller o el banco. `docs/26`, «Regla (18-dic)».
+
+> ~~**17-dic-2026 · META NUEVA: IR A RETHINK A GRABAR.**~~ *(tumbada el 18-dic)* Sin mandar nada al equipo, con batería propia: cámara de las
 > uñas (analógica de ~50°, como la de fábrica), ToF de la extensión **en el carro** (el pantógrafo sube con él), las
 > webcams en la franja. Rig: `herramientas/rig_unas/`. Sim: encargo **L**. `docs/26`, arriba.
 

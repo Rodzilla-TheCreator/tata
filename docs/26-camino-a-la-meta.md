@@ -13,7 +13,24 @@ superspeed** (el mismo fierro, RTX 4070). Gazebo corre siempre en superspeed.
 
 ---
 
-## Meta nueva (17-dic, maje): ir a RETHINK con lo que hay
+## Regla (18-dic, maje): a RETHINK se va con un prototipo, no con preguntas ni medidas
+
+No hay «visita a RETHINK para averiguar» y no la va a haber. Todo lo que se iba a medir o grabar allá se resuelve
+**antes, en el taller o en el banco**. Lo que de verdad depende del sitio (dónde está la franja, los extrínsecos de las
+cámaras, el catálogo de ocupación) **lo mide el propio prototipo al instalarse**, con `calibrar_sitio.py`, como parte
+de su puesta en marcha. El prototipo no depende de opciones que traiga o no el EDR de RETHINK (su cámara, sensor de
+altura, peso): **lleva lo suyo**.
+
+| Lo que se había mandado «a RETHINK» | Dónde se resuelve ahora |
+|---|---|
+| Comparar la ToF con el MPU (el golpe del tope del pantógrafo) | en el taller, cuando haya un EDR |
+| Cómo vuelve a nivel la inclinación de verdad, y la flexión de las uñas con carga | en el taller, con un IBC con agua |
+| El bus: el bit de la elevación libre, la bomba, la altura | en el taller (subir de 0 a 3 m, solo escuchando) |
+| El modelo de la cámara de fábrica | no hace falta: se compra con las specs de `percepcion/camara_unas_fabrica.md` |
+| Medir la franja con flexómetro | lo hace el prototipo al instalarse (`calibrar_sitio.py`; `campo/linea/LEEME.md`) |
+| Las bases de los IBC | el Schütz que ya hay, en el banco; las fotos de RETHINK que ya están (`campo/rethink/`) |
+
+~~Meta nueva (17-dic, maje): ir a RETHINK con lo que hay~~ **Tumbada el 18-dic por la regla de arriba.** Lo que decía:
 
 Grabar en un equipo del cliente sin mandarle nada (`docs/25`, nivel «escuchar»), con batería propia. Se graba:
 - la cámara de las uñas;
@@ -31,7 +48,7 @@ Antes de grabar, medir la franja con flexómetro.
   con el catálogo bien, pero **una bahía mal catalogada solo la para si el pantógrafo se frena a la mitad al tocar** (si
   empuja a 0.75 de su velocidad, corre el IBC ajeno ~1 m): buscar la presión hidráulica en el bus; la banderita de 6 cm
   llena el 5 % del cono (≥ 25–30 cm); se graba con **`grabar_unas.py`** (un solo reloj) y se lee con `lector_rethink.py`.
-- [ ] El permiso del cliente para la visita. Para la primera vez, solo N1 y N2.
+- [ ] ~~El permiso del cliente para la visita.~~ **Ya no: la visita es con el prototipo (fase 5).**
 
 ## ⚠ 16-dic: sin EDR funcional hasta nuevo aviso
 
