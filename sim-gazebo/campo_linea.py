@@ -4,7 +4,7 @@
 TaTa · campo_linea.py — el programa de campo del line follower (encargo J, 07-dic-2026). NO es otra simulación: es lo
 que corre en la i3, con tres fuentes intercambiables y el mismo código en el medio (sin un solo «if sim»):
 
-    python3 sim-gazebo/campo_linea.py --sim [--gz] [--sitio taller] [--semilla 0] [--grabar <carpeta>]
+    python3 sim-gazebo/campo_linea.py --sim [--gz [--ventana]] [--sitio taller] [--semilla 0] [--grabar <carpeta>]
     py sim-gazebo\\campo_linea.py --equipo COM6 --sitio taller [--grabar <carpeta>]          # en la i3
     python3 sim-gazebo/campo_linea.py --repetir <carpeta>       # lo grabado, por el mismo programa: tiene que dar igual
     python3 sim-gazebo/campo_linea.py --aceptacion [--n 30]      # la prueba de aceptación del taller, en la sim
@@ -749,6 +749,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--sim', action='store_true')
     ap.add_argument('--gz', action='store_true')
+    ap.add_argument('--ventana', action='store_true', help='(con --gz) Gazebo con ventana, para verlo (lanzar.sh --linea)')
     ap.add_argument('--equipo', default=None, help='el puerto del ESP (COM6)')
     ap.add_argument('--repetir', default=None)
     ap.add_argument('--sitio', default='taller')
@@ -762,6 +763,8 @@ if __name__ == '__main__':
                     help='(sim) el ciclo completo: toma en la bahía A, deja en B, y vuelta (ciclo.py)')
     ap.add_argument('--sin-bus', action='store_true', help='(con --ciclo) sin la lectura de altura y pantógrafo')
     a = ap.parse_args()
+    if a.ventana:
+        CF.VENTANA = True
     if a.ciclo:
         import ciclo as CI
         r = CI.un_ciclo(sitio=a.sitio, ks=tuple(a.ciclo), semilla=a.semilla, bus=not a.sin_bus, gz=a.gz, gz_unas=a.gz)

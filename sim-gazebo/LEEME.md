@@ -147,6 +147,12 @@ cd ~/tata && git pull origin main
   ∓0.331)~~: eran el sensor de línea del 06-dic, superado por la franja que ya está pintada en RETHINK. Siguen con
   `./sim-gazebo/lanzar.sh --carril`. El equipo de `correr.py` navega con odometría + ArUco: la franja se ve, pero este
   programa no la sigue (el que la sigue es `campo_linea.py`).
+- **Ver andar el line follower (18-dic): `./sim-gazebo/lanzar.sh --linea`.** Abre con ventana el mundo de la franja
+  (`franja_mundo.py`, RETHINK sucia y mal pintada) y corre `campo_linea.py --sim --gz --ventana`: sigue la franja, cuenta
+  los protectores, para frente a la bahía y gira, leyendo las dos cámaras renderizadas (se ven en los dos paneles). Va
+  ~4 veces más lento que el tiempo real, porque espera cada cuadro. Al final imprime el resultado y espera un Enter para
+  cerrar. `--linea taller` usa el sitio del taller; también acepta `--semilla N`, `--bahia K` y `--mal`. Corre en su
+  propia partición (`tata_franja`): no se cruza con un `lanzar.sh` normal abierto, pero sí con otro `--linea`.
 - **Dos Gazebo a la vez se cruzan:** si hay uno abierto con `lanzar.sh`, cualquier otra corrida de `correr.py` (por ssh,
   una prueba) usa la misma partición y mueve el equipo del otro. Correr la otra con `GZ_PARTITION=otra`.
 - Si va lento: `./sim-gazebo/lanzar.sh --liviano`. No procesa las imágenes: el ArUco sale de la geometría, con el ruido

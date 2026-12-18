@@ -311,6 +311,9 @@ def verdad_protectores(V, q, lado):
 # ── Gazebo ──────────────────────────────────────────────────────────────────────────────────────────────────
 GUARDAR = os.environ.get('FRANJA_GUARDAR')     # una carpeta: guarda cada imagen de la prueba (para depurar)
 PARTICION = 'tata_franja'      # aparte de cualquier Gazebo abierto (maje con lanzar.sh usa el mundo «pasillo»)
+# (18-dic) FRANJA_VENTANA=1: Gazebo con ventana (lanzar.sh --linea), para VER al line follower andar. Las imágenes que lee
+# el programa son las mismas: las renderiza el servidor igual, con o sin ventana. Al terminar espera un Enter
+VENTANA = os.environ.get('FRANJA_VENTANA', '') not in ('', '0')
 
 
 class Gz:
@@ -324,7 +327,8 @@ class Gz:
         ruta = FM.main(variante, cams=cams)     # (11-dic) cams: el montaje verdadero; None: el nominal
         with open(ruta.replace('.sdf', '.json'), encoding='utf-8') as fh:
             self.V = json.load(fh)
-        self.proc = subprocess.Popen(['gz', 'sim', '-s', '-r', '--headless-rendering', ruta], cwd=os.path.dirname(ruta),
+        cmd = ['gz', 'sim', '-r', ruta] if VENTANA else ['gz', 'sim', '-s', '-r', '--headless-rendering', ruta]
+        self.proc = subprocess.Popen(cmd, cwd=os.path.dirname(ruta),
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                      env=dict(os.environ, GZ_PARTITION=PARTICION), start_new_session=True)
         self.node = Node()
@@ -387,6 +391,11 @@ class Gz:
     def cerrar(self):
         """Solo el Gazebo que lanzó este objeto (su grupo de procesos: el servidor es un hijo de «gz sim»)."""
         import signal
+        if VENTANA and sys.stdin.isatty():
+            try:
+                input('Terminó. Enter cierra Gazebo… ')
+            except EOFError:
+                pass
         try:
             os.killpg(self.proc.pid, signal.SIGTERM)
             self.proc.wait(10)

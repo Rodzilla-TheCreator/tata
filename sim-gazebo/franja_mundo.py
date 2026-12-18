@@ -129,7 +129,10 @@ def main(variante='rethink', semilla=7, cams=None):
     rng = np.random.default_rng(semilla)
     taller = variante.startswith('taller')
     m = [GM.ENCABEZADO.replace('<world name="pasillo">', '<world name="franja">').replace('{motor}', 'ogre2').replace('{cam}', f"{f(-3)} 0 4 0 0.6 0")
-         .replace('<ambient>0.55 0.55 0.55 1</ambient>', '<ambient>0.45 0.45 0.45 1</ambient>')]
+         .replace('<ambient>0.55 0.55 0.55 1</ambient>', '<ambient>0.45 0.45 0.45 1</ambient>')
+         # (18-dic) la ventana (lanzar.sh --linea) muestra las dos cámaras de la franja, no las de ArUco del pasillo
+         .replace('/tata/cam_lateral', '/tata/cam_franja_izq').replace('/tata/cam_trasera', '/tata/cam_franja_der')
+         .replace('<title>lateral</title>', '<title>franja izq.</title>').replace('<title>trasera diag.</title>', '<title>franja der.</title>')]
     verdad = dict(variante=variante, generado='sim-gazebo/franja_mundo.py (07-dic-2026)', lineas={}, borrados={},
                   protectores=[], tapados={}, cam=dict(x=CAM_X, y=CAM_Y, h=CAM_H, alfa=CAM_ALFA),
                   **({'cams': {k: dict(x=v[0], y=v[1], h=v[2], alfa=v[3]) for k, v in mont.items()}} if cams else {}))
