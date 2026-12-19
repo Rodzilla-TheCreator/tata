@@ -187,6 +187,10 @@ Todo lo **[EQ]** queda en pausa. Lo que avanza sin equipo, en orden:
 
 ## Fase 5 · RETHINK
 
+**19-dic, maje: la instalación es parte de la demostración** (`docs/27`): el rig en ≤ 30 min, y mientras maje habla, superspeed
+recalibra con las fotos y arma el sitio con las medidas de la franja. Lo de abajo se hace **ese día**, no en una visita
+previa.
+
 - [ ] La aprobación de Omar y el permiso del cliente.
 - [ ] **[EQ]** Medir la franja amarilla:
   - distancia de la cara del poste a la franja y su ancho;
