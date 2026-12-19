@@ -37,8 +37,15 @@ abrazadera rápida, **un conector con llave y con etiqueta**, y nada suelto.
 - una carcasa, un cable y un conector;
 - el lente con su giro de ~10° ya fijo en la carcasa, y el MPU pegado adentro, con el cero ajustado en el banco;
 - la altura sobre el fondo de la uña la da la carcasa (0.20–0.25 m), no se ajusta en el sitio;
-- la versión sin cable para la placa: el MPU con su batería y ESP-NOW. Se elige en el banco según cuánto tarde y cómo
-  se vea cada una.
+- ~~la versión sin cable para la placa: el MPU con su batería y ESP-NOW. Se elige en el banco según cuánto tarde y cómo
+  se vea cada una.~~ **19-dic, decidido: el MPU va inalámbrico, pero sin batería.** Al pod ya llegan los 12 V de la
+  cámara. Un ESP32-C3 chico adentro, con un buck de 12 a 5 V, lee el MPU y manda por **ESP-NOW** al ESP del rig:
+  - no hacen falta hilos de datos ni carga de batería;
+  - el cable del pod sigue siendo el de la cámara (coaxial + 2 de alimentación);
+  - **si se cae el enlace**, el programa lo toma como «inclinómetro muerto» y para antes de NIVELA. No sigue a tiempo,
+    que es lo que rozaba en la sim.
+  - El inclinómetro comercial con batería y Bluetooth (tipo BWT901CL) sirve **para el banco ya mismo**, mientras se arma
+    el pod.
 
 ## Lo que hay que preparar (banco)
 
