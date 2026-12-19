@@ -34,6 +34,9 @@ abrazadera rápida, **un conector con llave y con etiqueta**, y nada suelto.
 | Calibración en sitio | ver arriba | 10 min |
 
 **El pod de las uñas** es la pieza que más se ve, y la que tiene que dar mejor impresión:
+- **una luz (19-dic, maje):** LED blanco difuso en la carcasa, en paralelo con la cámara a 12 V. Da la misma imagen
+  siempre y deja ver adentro de la base con las uñas metidas. El cuidado es el brillo sobre la galva: va de costado o
+  arriba del lente, no en línea con él. La posición la elige superspeed (L §5);
 - una carcasa, un cable y un conector;
 - el lente con su giro de ~10° ya fijo en la carcasa, y el MPU pegado adentro, con el cero ajustado en el banco;
 - la altura sobre el fondo de la uña la da la carcasa (0.20–0.25 m), no se ajusta en el sitio;

@@ -64,3 +64,29 @@ Qué hacer:
    - un golpe al equipo con el pantógrafo quieto no tiene que leerse como movimiento.
 4. Si el brazo se abre en **vertical** (maje lo confirma con una foto), además: el ángulo absoluto con el acelerómetro
    del brazo, sin deriva.
+
+## 5 · Agregado (19-dic, maje): una luz en el pod de las uñas
+
+maje quiere ponerle un LED a la carcasa de la cámara, alimentado en paralelo con ella (12 V). Para qué: ver siempre
+igual, también en la segunda posición de una bahía oscura, y **ver adentro de la base del IBC con las uñas ya
+metidas**, para seguir corrigiendo durante la entrada.
+
+Qué hacer:
+1. **La luz en el mundo**, un `spot` en el pod, para cada una de estas:
+   - blanca difusa, ~300 lm, cono de 60°, al lado del lente (2 cm);
+   - lo mismo arriba del lente (5 cm);
+   - **control:** apagada.
+2. `barrido_unas.py` con las tres bases y fondos oscuros: la bahía de atrás llena y en sombra, y la galva contra luz.
+   - **El riesgo es el brillo en la base galvanizada.** Contá los cuadros con zonas saturadas y si el detector inventa o
+     pierde huecos por eso.
+   - ¿Mejora la mixta (la débil)?
+3. **Adentro de la base**, con las uñas metidas 0.2, 0.6 y 1.0 m: ¿se ven los costados del hueco y la punta de la uña?
+   ¿Alcanza para medir el lateral de la uña dentro del hueco (±1 cm) mientras entra? Si sí, un `detectar_dentro()`
+   con sus controles:
+   - uña centrada da 0;
+   - uña corrida 2 cm da 2;
+   - sin IBC da None.
+4. Decí qué posición y qué cono de luz recomendás, y si conviene que se apague cuando no se está tomando (para no
+   encandilar a nadie en el pasillo).
+
+Resultados en `resultados_superspeed.md` (L §5).
