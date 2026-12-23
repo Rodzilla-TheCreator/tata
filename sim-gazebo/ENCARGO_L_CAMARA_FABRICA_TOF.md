@@ -104,3 +104,6 @@ Ver `herramientas/rig_unas/LEEME.md`, DECISIÓN v2.
    - el láser muerto → para;
    - el láser y la bomba en desacuerdo por 5 cm → para;
    - la ToF muerta → no extiende.
+6. **(23-dic, v3) El láser de la altura va en el chasis, mirando hacia arriba**, a una banderita lateral del carro. En el
+   mundo: ¿hay línea libre del chasis al carro, por fuera del perfil del mástil, de 0 a 7 m? ¿Qué tamaño de banderita
+   aguanta la flexión supuesta del mástil con carga en N5? Reportá dónde ponerlo (x, y respecto del eje de carga).

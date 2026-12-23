@@ -1,3 +1,36 @@
+# DECISIÓN v3 (23-dic-2026, maje: «el mástil es un vergueo»): ningún cable nuevo por el mástil
+
+**Ajusta la v2 en DÓNDE van las cosas.** Los sensores siguen siendo los mismos (láser, ToF, MPU, cámara + LED). Lo que
+cambia: **nada nuestro viaja por el mástil ni por las tijeras**, salvo lo que ya va por el arnés de la cámara.
+
+```
+            carro (sube)  ── banderita lateral, por fuera del perfil del mástil
+                 │                  ▲
+   pantógrafo ───┤                  │ haz del láser, vertical, por FUERA del mástil
+                 │                  │
+   [pod en la uña]                  │
+   cámara+LED+MPU+ToF+ESP32-C3      │
+     │  (arnés de cámara: video + 12 V, el que ya trae el equipo)
+     │                              │
+  ───┴──────── chasis ──────── [láser mirando ARRIBA] ── [caja del rig]
+```
+
+| Qué | Dónde | Cables |
+|---|---|---|
+| **Altura** | **el láser en el CHASIS, al pie del mástil, mirando hacia ARRIBA** a una banderita lateral del carro (unos 15 × 15 cm, blanca mate), por fuera del perfil del mástil | **un cable corto en el chasis**, hasta la caja del rig. Nada sube |
+| Extensión, inclinación, alineación | el pod de las uñas (ToF + MPU + cámara + LED + ESP32-C3) | **solo el arnés de la cámara**: video + 12 V. Los datos de la ToF y del MPU van por ESP-NOW |
+
+- **Por qué hacia arriba:** el láser no se mueve, y el carro sube derecho porque en el EDR el mástil no se inclina (se
+  inclina solo la placa de las uñas). Con carga arriba el mástil flexa unos cm: por eso la banderita es de 15 cm y no de
+  5. **A verificar:** que haya una línea libre del chasis al carro, por fuera del mástil, en todo el recorrido (sin
+  mangueras ni cadenas en el camino), y dónde se pega la banderita. Una foto del costado del mástil y del carro lo
+  resuelve.
+- **Si el equipo no trae el arnés de la cámara:** el pod va con batería propia (18650, se cambia a diario) y el video
+  sin cable (transmisor analógico de 5.8 GHz, el que se usa en drones, con su receptor a la capturadora). Igual no
+  cruza ningún cable. Más riesgo: interferencia entre racks y la carga de la batería. Es el plan B.
+
+---
+
 # DECISIÓN v2 (23-dic-2026, maje): se mide todo, nada «hasta el tope»
 
 **Manda sobre la DECISIÓN de abajo, que queda tachada.** maje: «mover hasta tope» y «la altura no importa» no son
