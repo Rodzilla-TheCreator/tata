@@ -1,3 +1,9 @@
+# Diagrama (23-dic): `donde_va_cada_sensor.png`
+
+Costado, arriba, y quién manda y quién corta. **La regla:** el pod le habla directo al ESP del rig; los lazos de la
+hidráulica se cierran en el ESP; un dato de más de 100 ms pone la hidráulica en neutro, con rearme manual. Detalle en
+`herramientas/rig/tarea_firmware.md`, «Agregado (23-dic)».
+
 # DECISIÓN v3 (23-dic-2026, maje: «el mástil es un vergueo»): ningún cable nuevo por el mástil
 
 **Ajusta la v2 en DÓNDE van las cosas.** Los sensores siguen siendo los mismos (láser, ToF, MPU, cámara + LED). Lo que

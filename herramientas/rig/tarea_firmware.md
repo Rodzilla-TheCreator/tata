@@ -104,3 +104,28 @@ el paso a paso en el `LEEME.md`, y marcalas «pendiente de banco» en la tabla. 
 - No es cambiar el circuito. Si el firmware pide un cambio de hardware, anotalo en el `LEEME.md` como
   propuesta, con el porqué.
 - No se tocan `multipiloto_campo.ino` ni `emulador_timon.ino`: quedan como están, de referencia.
+
+## Agregado (23-dic, maje): los sensores inalámbricos entran al watchdog del ESP
+
+El pantógrafo, la inclinación y la elevación se mandan por CAN (DB9) desde el ESP del rig. Los sensores de esas
+funciones llegan **sin cable** (el pod por ESP-NOW) o por cable aparte (el láser de altura). Si se corta el pod, eso
+**no** pasaba por el pie, ni por el paro, ni por el watchdog de 200 ms. Ahora sí, así:
+
+1. **El pod le habla directo al ESP del rig** (ESP-NOW), no a la laptop. Paquete: ToF, ángulo, número de secuencia,
+   latido a 50 Hz.
+2. **Los lazos de la hidráulica se cierran ADENTRO del ESP.** La laptop manda objetivos («extender a 1.067», «nivelar a
+   0°», «subir a 2.567»), no pulsos de válvula. El ESP corta cuando el sensor llega al objetivo.
+3. **Dato viejo = neutro.** Con un comando hidráulico activo, si el último paquete del pod (o del láser) tiene más de
+   100 ms, o salta el número de secuencia más de 3 veces seguidas:
+   - el ESP manda neutro por CAN en ese mismo ciclo;
+   - queda en FALLA_SENSOR, con **rearme manual**, igual que el watchdog;
+   - la marcha no se toca, porque el equipo ya está quieto (ver 4).
+4. **La hidráulica del pantógrafo y la inclinación solo con el equipo quieto**: `0x188` = 0 durante 0.5 s. Si la
+   marcha se mueve con un comando hidráulico activo, va a neutro.
+5. **Límites propios del ESP, aunque el sensor diga otra cosa:** tiempo máximo por movimiento (el de la ficha × 1.5) y
+   extensión pedida ≤ 1.067.
+6. **Pruebas de banco**, cada una con su control:
+   - apagar el pod en medio de una extensión → neutro en ≤ 100 ms;
+   - el pod con el número de secuencia congelado → neutro;
+   - un ESP-NOW ajeno con otra MAC → se ignora;
+   - el láser desconectado → no sube ni baja.
