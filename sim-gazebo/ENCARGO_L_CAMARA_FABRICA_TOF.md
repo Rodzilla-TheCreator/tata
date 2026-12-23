@@ -90,3 +90,17 @@ Qué hacer:
    encandilar a nadie en el pasillo).
 
 Resultados en `resultados_superspeed.md` (L §5).
+
+## 6 · Agregado (23-dic, maje): se mide la altura y la extensión, nada a tope
+
+Ver `herramientas/rig_unas/LEEME.md`, DECISIÓN v2.
+
+1. **Altura:** un láser en el carro mirando hacia abajo, a una placa en el chasis. Ruido σ 2 mm (supuesto), 10–20 Hz.
+   Cruzado con la bomba integrada (`0x187`) y el interruptor de elevación libre (`0x23BB`); si no coinciden, para.
+2. **Extensión:** la ToF de la placa, mirando a una banderita en el carro, cortando a la extensión pedida (no a tope).
+3. **Dejar** con «bajar hasta apoyar»: el último tramo despacio, hasta que el láser deja de bajar.
+4. **El ciclo** con esto, a ×0.7, ×1.0 y ×1.3, en N1 y en N2 (con la flexión supuesta).
+5. **Controles:**
+   - el láser muerto → para;
+   - el láser y la bomba en desacuerdo por 5 cm → para;
+   - la ToF muerta → no extiende.

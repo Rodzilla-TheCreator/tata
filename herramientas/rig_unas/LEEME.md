@@ -1,4 +1,34 @@
-# DECISIÓN (23-dic-2026): los sensores del pantógrafo y las uñas
+# DECISIÓN v2 (23-dic-2026, maje): se mide todo, nada «hasta el tope»
+
+**Manda sobre la DECISIÓN de abajo, que queda tachada.** maje: «mover hasta tope» y «la altura no importa» no son
+profesionales ni robustos. Se mide la posición de verdad, siempre.
+
+| Qué | Sensor | Dónde | Por qué así |
+|---|---|---|---|
+| **Altura de las uñas** | **láser de distancia de haz angosto** (módulo UART de ~40 m, del tipo telémetro; ±1–3 mm según el fabricante, **a verificar en el banco**) | en el **carro de elevación**, mirando **hacia abajo, a lo largo del mástil**, a una placa blanca mate en el chasis, al pie del mástil | mide la altura del carro directo, de 0 a 7 m, sin importar el pantógrafo ni la carga, y sin el piso de por medio (que cambia: patas, rack, IBC) |
+| **Extensión del pantógrafo** | **ToF VL53L1X** | en el pod de las uñas, mirando hacia atrás a una banderita de ~30 cm en el carro, por fuera de las tijeras | 0–1.07 m directo, a 25 Hz |
+| **Inclinación** | **MPU6050** | en el pod de las uñas | nivelar a ±0.25° |
+| **Alineación con el IBC** | cámara + LED | en el pod de las uñas | lateral, altura y distancia contra los huecos |
+
+**Cómo encajan:**
+- **Las dos medidas de altura se cruzan.** El láser es la medida. La bomba integrada (`0x187`, como lo hace el
+  Maestro) y el interruptor de elevación libre son el control. Si no coinciden, para y avisa.
+- **Dejar:** baja hasta la altura del nivel (catálogo + rack) más unos cm, y el último tramo despacio hasta que el
+  láser deja de bajar: ahí apoyó. No es «hasta abajo y ya».
+- **Pantógrafo:** se manda a la extensión que se quiere y se corta por la ToF. **El tope mecánico no se usa como
+  medida.**
+- **Lo que el láser del carro no ve:** cuánto se doblan las uñas y el mástil con carga. Eso lo corrige la cámara al
+  tomar, y al dejar en N2+ queda por medir (superspeed estimó 3–8 cm en N3).
+
+**Para ponerlo y sacarlo como el resto del rig:** el láser va en una caja con imanes en el carro, y la placa con imanes
+en el chasis. El cable sigue al de la cámara por el mástil. La ToF y el MPU van dentro del pod.
+
+**Alternativa del láser, si en el banco no da la precisión:** un encoder de hilo de 8 m, del chasis al carro. Es el
+estándar industrial para altura de elevación, pero el hilo queda expuesto.
+
+---
+
+~~DECISIÓN (23-dic-2026): los sensores del pantógrafo y las uñas~~ *(tumbada por la v2)*
 
 **Manda sobre todo lo de abajo**, que queda como el camino que llevó acá.
 
