@@ -1,3 +1,27 @@
+# DECISIÓN (23-dic-2026): los sensores del pantógrafo y las uñas
+
+**Manda sobre todo lo de abajo**, que queda como el camino que llevó acá.
+
+| Pieza | Qué es | Para qué |
+|---|---|---|
+| **El pod de las uñas** | una carcasa con imanes sobre la uña izquierda, con un cable (el de la cámara) que va por el mazo del pantógrafo | todo lo de abajo va adentro |
+| Cámara | analógica PAL, 12 V, ~50° (`percepcion/camara_unas_fabrica.md`) | alinear con los huecos antes de entrar |
+| LED | blanco difuso, 12 V, en paralelo con la cámara | la misma imagen siempre; ver adentro de la base |
+| **MPU6050** | con un ESP32-C3 adentro del pod, alimentado de los 12 V de la cámara; manda por ESP-NOW al ESP del rig | (1) **la inclinación**, para nivelar, con el equipo quieto; (2) **el pantógrafo: arrancó, para qué lado, y el golpe del tope** |
+
+**Nada más en el pantógrafo.**
+- El pantógrafo siempre va a un extremo: se manda extender o retraer hasta que el MPU ve el golpe del tope, con un
+  tiempo máximo de respaldo.
+- **La altura no hace falta en N1**: para dejar se baja hasta el piso.
+- **La ocupación la dice el catálogo.**
+- Afuera: la ToF, el giroscopio en el brazo, el AS5600 y el encoder de hilo.
+
+**La única prueba que puede cambiar esto** (en el taller, cuando haya un EDR): 10 extensiones y 10 retracciones. Si
+el golpe del tope se distingue de la vibración de la bomba en las 20, queda así. Si no, se suma **la ToF (VL53L1X) en
+la placa, mirando atrás a una banderita de ~30 cm en el carro**, y nada más.
+
+---
+
 # El rig de las uñas: cámara + ToF → la laptop (17-dic-2026)
 
 > **18-dic: a RETHINK no se va a grabar** (`docs/26`, «Regla»). Donde abajo dice «en RETHINK», léase **«en el
