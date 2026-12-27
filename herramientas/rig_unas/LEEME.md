@@ -1,3 +1,8 @@
+# Opciones de montaje (27-dic): `OPCIONES_MONTAJE.md`
+
+Cada sensor tiene 2–3 lugares y todos montan con rosca de 1/4" en bases magnéticas, brazos y pinzas. Se elige en el
+sitio en minutos. **El pod va en el respaldo** (maje: las uñas cambian, 1.06 en el 122 y 1.20 en RETHINK).
+
 # Diagrama (23-dic): `donde_va_cada_sensor.png`
 
 Costado, arriba, y quién manda y quién corta. **La regla:** el pod le habla directo al ESP del rig; los lazos de la
