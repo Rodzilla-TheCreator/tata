@@ -30,7 +30,24 @@ caja va en cualquiera de estos soportes:
 | **A3** | **Láser en el carro mirando ABAJO**, a una placa en la pata o el chasis, en una caja con batería y ESP-NOW | el carro sobresale del mástil y debajo hay chapa | batería en el carro |
 | A4 | Sin hardware: **la bomba integrada** (`0x187`) + **el interruptor de elevación libre** | siempre | ± varios cm: **solo como control cruzado** de A1/A2/A3 |
 
-**Regla en el sitio:** A1 si se ve línea libre; si no, A2; A3 si hay chapa abajo del carro y A1 no entra. **A4 va
+**28-dic, con las fotos del MT 113 (`campo/2026-12-28/`): ganadora A6, todo en el pod.** El mástil no deja línea
+libre en ningún lado: por fuera del canal exterior están los faros, por detrás las mangueras y por dentro las cadenas
+y los cilindros. A1 y A2 quedan en duda.
+
+| | Opción | Sirve si… | Contra |
+|---|---|---|---|
+| **A6** | **Un láser en el POD, mirando ABAJO al piso**, pegado a la cara de la placa, por fuera del talón de la uña izquierda | la elevación se hace con el pantógrafo **adentro** (así es el ciclo: sube o baja adentro y después extiende). Ahí abajo está el piso entre las patas, siempre igual | con el pantógrafo afuera ve lo que haya abajo (piso del rack en N1, viga o IBC en N2+). El programa **solo usa la altura con la extensión adentro** (la ToF lo dice), o espera el piso en N1 |
+
+- **La inclinación se corrige con el MPU del mismo pod:** altura = distancia × cos(ángulo) + lo que hay del láser al
+  fondo de la uña. Con 4° serían 1.7 cm a 7 m; corregido, nada.
+- **Con un IBC cargado:** el haz baja entre la cara de la placa y la cara de atrás del IBC, por fuera del talón de la
+  uña. Hay que comprobar que entre (el talón mide unos cm).
+- **Con esto el pod lleva todo:** cámara, LED, MPU, ToF y láser. **Por el mástil no sube nada nuestro**, solo el arnés
+  de cámara (o la batería, D3).
+- El láser: módulo de 10–40 m con salida UART y haz angosto. El piso refleja bien; la rejilla de la canaleta da un
+  salto (filtrar).
+
+**Regla en el sitio (vieja, para A1–A3):** A1 si se ve línea libre; si no, A2; A3 si hay chapa abajo del carro y A1 no entra. **A4 va
 siempre**, cruzada con la que se elija.
 
 ### Extensión del pantógrafo (0–1.07 m)
